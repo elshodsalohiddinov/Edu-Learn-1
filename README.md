@@ -93,17 +93,19 @@ erDiagram
   courses ||--o{ enrollments : "courseId"
   users ||--o{ lesson_progress : "studentId"
   lessons ||--o{ lesson_progress : "lessonId"
+  users ||--o{ teacher_requests : "userId"
 ```
 
 | Jadval | Asosiy maydonlar | Cheklovlar |
 |---|---|---|
 | `users` | firstName, lastName, email, passwordHash, role, bio, avatarUrl, isActive | email UNIQUE |
 | `categories` | name, slug | name, slug UNIQUE |
-| `courses` | title, slug, description, thumbnailUrl, level, status, teacherId, categoryId | slug UNIQUE; o'qituvchi/kategoriya o'chishi RESTRICT |
+| `courses` | title, slug, shortDescription, description, thumbnailUrl, level, status, teacherId, categoryId | slug UNIQUE; o'qituvchi/kategoriya o'chishi RESTRICT |
 | `lessons` | courseId, title, content, videoUrl, durationMinutes, orderIndex, isPreview | kurs o'chsa CASCADE |
 | `enrollments` | studentId, courseId, enrolledAt | UNIQUE(studentId, courseId) |
 | `lesson_progress` | studentId, lessonId, completedAt | UNIQUE(studentId, lessonId) |
 | `contact_messages` | name, email, subject, message, isRead | — |
+| `teacher_requests` | userId, expertise, experience, status, reviewedAt | foydalanuvchi o'chsa CASCADE |
 
 To'liq sxema: [backend/prisma/schema.prisma](backend/prisma/schema.prisma)
 
