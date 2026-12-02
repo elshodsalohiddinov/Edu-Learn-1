@@ -1,9 +1,9 @@
 // Frontend testlari: route guard, kurs kartasi, progress, video havolasi xavfsizligi.
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 import CourseCard from '../src/components/CourseCard';
-import { ProgressBar } from '../src/components/ui';
+import { Pagination, ProgressBar } from '../src/components/ui';
 import { toEmbedUrl } from '../src/utils/format';
 
 // AuthContext ni soxtalashtiramiz — har bir testda foydalanuvchini o'zimiz beramiz
@@ -80,5 +80,25 @@ describe('toEmbedUrl', () => {
   it('begona saytlarni iframe ga qo\'ymaydi', () => {
     expect(toEmbedUrl('https://evil.example.com/video')).toBeNull();
     expect(toEmbedUrl('javascript:alert(1)')).toBeNull();
+  });
+});
+
+describe('Pagination', () => {
+  it('faqat 1 sahifa bo\'lsa ko\'rinmaydi', () => {
+    const { container } = render(<Pagination meta={{ page: 1, totalPages: 1 }} onPage={() => {}} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('1-sahifada "Oldingi" o\'chiq, "Keyingi" bosilsa 2-sahifa so\'raladi', () => {
+    const onPage = vi.fn();
+    render(<Pagination meta={{ page: 1, totalPages: 5 }} onPage={onPage} />);
+    expect(screen.getByRole('button', { name: 'Oldingi sahifa' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keyingi sahifa' }));
+    expect(onPage).toHaveBeenCalledWith(2);
+  });
+
+  it('joriy sahifa tugmasini belgilaydi', () => {
+    render(<Pagination meta={{ page: 3, totalPages: 5 }} onPage={() => {}} />);
+    expect(screen.getByRole('button', { name: '3' })).toHaveAttribute('aria-current', 'page');
   });
 });
