@@ -67,3 +67,61 @@ export const qaApi = {
   inbox: (params) => api.get('/teacher/questions', { params }).then(unwrap),
 };
 
+export const quizApi = {
+  forCourse: (courseId) => api.get(`/courses/${courseId}/quizzes`).then(unwrap),
+  teacherList: () => api.get('/teacher/quizzes').then(dataOf),
+  manage: (id) => api.get(`/quizzes/${id}/manage`).then(dataOf),
+  create: (courseId, body) => api.post(`/courses/${courseId}/quizzes`, body).then(dataOf),
+  update: (id, body) => api.put(`/quizzes/${id}`, body).then(dataOf),
+  remove: (id) => api.delete(`/quizzes/${id}`),
+  start: (id) => api.post(`/quizzes/${id}/start`).then(dataOf),
+  submit: (id, body) => api.post(`/quizzes/${id}/submit`, body).then(dataOf),
+  myQuizzes: () => api.get('/students/me/quizzes').then(dataOf),
+};
+
+export const certificatesApi = {
+  mine: () => api.get('/certificates/me').then(dataOf),
+  status: (courseId) => api.get(`/courses/${courseId}/certificate`).then(dataOf),
+  claim: (courseId) => api.post(`/courses/${courseId}/certificate`).then(dataOf),
+  verify: (code) => api.get(`/certificates/verify/${encodeURIComponent(code)}`).then(dataOf),
+  pdfUrl: (code) => `/api/v1/certificates/${encodeURIComponent(code)}/pdf`,
+};
+
+export const reviewsApi = {
+  list: (courseId, params) => api.get(`/courses/${courseId}/reviews`, { params }).then(unwrap),
+  save: (courseId, body) => api.put(`/courses/${courseId}/review`, body).then(dataOf),
+  removeMine: (courseId) => api.delete(`/courses/${courseId}/review`),
+  moderate: (id, status) => api.patch(`/reviews/${id}/status`, { status }).then(dataOf),
+};
+
+export const materialsApi = {
+  list: (lessonId) => api.get(`/lessons/${lessonId}/materials`).then(dataOf),
+  addLink: (lessonId, body) => api.post(`/lessons/${lessonId}/materials/link`, body).then(dataOf),
+  upload: (lessonId, formData, onUploadProgress) => api.post(`/lessons/${lessonId}/materials/file`, formData, { onUploadProgress, timeout: 120000 }).then(dataOf),
+  remove: (id) => api.delete(`/materials/${id}`),
+  downloadUrl: (id) => `/api/v1/materials/${id}/download`,
+};
+
+export const notificationsApi = {
+  list: (params) => api.get('/notifications', { params }).then(unwrap),
+  count: () => api.get('/notifications/unread-count').then(dataOf),
+  read: (id) => api.patch(`/notifications/${id}/read`).then(dataOf),
+  readAll: () => api.post('/notifications/read-all').then(dataOf),
+};
+
+export const aiApi = {
+  status: () => api.get('/ai/status').then(dataOf),
+  chat: (body, signal) => api.post('/ai/chat', body, { signal, timeout: 100000 }).then(dataOf),
+  chatStream,
+};
+
+export const statsApi = {
+  student: () => api.get('/stats/student').then(dataOf),
+  teacher: () => api.get('/stats/teacher').then(dataOf),
+  admin: () => api.get('/admin/stats').then(dataOf),
+};
+
+export const emailApi = {
+  verify: (token) => api.post('/auth/verify-email', { token }).then(dataOf),
+  resend: () => api.post('/auth/resend-verification').then(dataOf),
+};
