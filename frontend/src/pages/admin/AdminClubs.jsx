@@ -146,3 +146,90 @@ function ClubEditor({ club, teachers, categories, onCancel, onSaved }) {
   const ch = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const num = (x) => (x === '' || x == null ? null : Number(x));
 
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true); setErrors({});
+    const body = {
+      ...v,
+      categoryId: num(v.categoryId), teacherId: num(v.teacherId),
+      minAge: num(v.minAge), maxAge: num(v.maxAge), capacity: num(v.capacity),
+      coverUrl: v.coverUrl.trim() || null, locationText: v.locationText.trim() || null, scheduleText: v.scheduleText.trim() || null,
+    };
+    try {
+      if (club.id) await clubsApi.adminUpdate(club.id, body); else await clubsApi.adminCreate(body);
+      toast.success(club.id ? "O'zgarishlar saqlandi" : "To'garak yaratildi");
+      onSaved();
+    } catch (err) {
+      setErrors(Object.fromEntries((err.errors || []).map((x) => [x.field, x.message])));
+      toast.error(err.message);
+    } finally { setSaving(false); }
+  };
+
+  const F = ({ k, label, children, className }) => (
+    <div className={cn('mb-4', className)}>
+      <label className="label" htmlFor={`ce-${k}`}>{label}</label>
+      {children}
+      {errors[k] && <p className="field-error" role="alert">{errors[k]}</p>}
+    </div>
+  );
+  const inp = (k, props = {}) => <input id={`ce-${k}`} className="input" value={v[k] ?? ''} onChange={ch(k)} aria-invalid={errors[k] ? 'true' : 'false'} {...props} />;
+
+  return (
+    <form onSubmit={submit} noValidate>
+      {F({ k: 'title', label: 'Nomi', children: inp('title', { maxLength: 120, required: true }) })}
+      {F({ k: 'shortDescription', label: 'Qisqa tavsif (kartada ko\'rinadi)', children: inp('shortDescription', { maxLength: 220 }) })}
+      {F({ k: 'description', label: "To'liq tavsif", children: <textarea id="ce-description" className="input" rows={5} maxLength={5000} value={v.description} onChange={ch('description')} aria-invalid={errors.description ? 'true' : 'false'} /> })}
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        {F({ k: 'teacherId', label: "To'garak rahbari", children: (
+          <select id="ce-teacherId" className="input" value={v.teacherId ?? ''} onChange={ch('teacherId')}>
+            <option value="">— Biriktirilmagan —</option>
+            {teachers.map((t) => <option key={t.id} value={t.id}>{fullName(t)}</option>)}
+          </select>
+        ) })}
+        {F({ k: 'categoryId', label: 'Yo\'nalish', children: (
+          <select id="ce-categoryId" className="input" value={v.categoryId ?? ''} onChange={ch('categoryId')}>
+            <option value="">— Tanlanmagan —</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        ) })}
+        {F({ k: 'mode', label: 'Format', children: (
+          <select id="ce-mode" className="input" value={v.mode} onChange={ch('mode')}>
+            {Object.entries(MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        ) })}
+        {F({ k: 'status', label: 'Holat', children: (
+          <select id="ce-status" className="input" value={v.status} onChange={ch('status')}>
+            {Object.entries(CLUB_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        ) })}
+        {F({ k: 'scheduleText', label: 'Jadval', children: inp('scheduleText', { maxLength: 200, placeholder: 'Masalan: Du, Chor, Ju — 16:00–17:30' }) })}
+        {F({ k: 'locationText', label: 'Manzil', children: inp('locationText', { maxLength: 200, placeholder: 'Masalan: 2-bino, 204-xona' }) })}
+      </div>
+      <div className="grid grid-cols-3 gap-x-3">
+        {F({ k: 'minAge', label: 'Yosh (dan)', children: inp('minAge', { type: 'number', inputMode: 'numeric', min: 3, max: 99 }) })}
+        {F({ k: 'maxAge', label: 'Yosh (gacha)', children: inp('maxAge', { type: 'number', inputMode: 'numeric', min: 3, max: 99 }) })}
+        {F({ k: 'capacity', label: 'Joylar soni', children: inp('capacity', { type: 'number', inputMode: 'numeric', min: 1, max: 1000, placeholder: '∞' }) })}
+      </div>
+      {F({ k: 'coverUrl', label: 'Muqova rasmi (https://, ixtiyoriy)', children: inp('coverUrl', { type: 'url', inputMode: 'url', maxLength: 500 }) })}
+      <label className="mb-5 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line p-3 text-sm">
+        <input type="checkbox" className="size-5 accent-brand-600" checked={v.enrollmentOpen} onChange={ch('enrollmentOpen')} />
+        Qabul ochiq (arizalar qabul qilinadi)
+      </label>
+      <div className="flex justify-end gap-2 max-sm:[&>.btn]:flex-1">
+        <button type="button" className="btn btn-outline" onClick={onCancel}>Bekor</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saqlanmoqda...' : 'Saqlash'}</button>
+      </div>
+    </form>
+  );
+}
+
+export function AdminClubApplications() {
+  useTitle("To'garak arizalari");
+  const clubs = useFetch(() => clubsApi.adminClubs({ limit: 50 }), []);
+  return (
+    <div>
+      <PageHeader title="To'garak arizalari" subtitle="Barcha to'garaklarga kelgan arizalar" actions={<Link to="/admin/clubs" className="btn btn-outline"><Users /> To'garaklar</Link>} />
+      <ClubApplicationsBoard load={clubsApi.adminApplications} decide={clubsApi.adminDecide} clubs={clubs.data || []} />
+    </div>
+  );
+}
