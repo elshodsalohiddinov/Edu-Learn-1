@@ -60,7 +60,71 @@ async function register(req, res) {
   sendSuccess(res, { user: publicUser(user), verification }, { status: 201 });
 }
 
-// POST /api/v1/auth/login
+// ================= Email tasdiqlash =================
+
+// Yangi bir martalik token yaratadi (eskilari bekor) va xat yuboradi.
+// Bazada faqat SHA-256 hash saqlanadi. Natija: { sent, mode }
+async function sendVerificationEmail(user) {
+  const token = crypto.randomBytes(32).toString('hex');
+  await prisma.$transaction([
+    prisma.emailVerificationToken.deleteMany({ where: { userId: user.id, usedAt: null } }),
+    prisma.emailVerificationToken.create({
+      data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + VERIFY_TOKEN_HOURS * 3600 * 1000) },
+    }),
+  ]);
+  const link = `${config.appUrl}/verify-email?token=${token}`;
+  const r = await sendMail({
+    to: user.email,
+    subject: 'EduLearn — emailingizni tasdiqlang',
+    ...actionEmail({
+      title: 'Emailingizni tasdiqlang',
+      intro: `Salom, ${user.firstName}! EduLearn'da ro'yxatdan o'tganingiz uchun rahmat. Email manzilingizni tasdiqlash uchun tugmani bosing.`,
+      buttonText: 'Emailni tasdiqlash',
+      link,
+      note: `Havola ${VERIFY_TOKEN_HOURS} soat amal qiladi va bir marta ishlatiladi. Agar siz ro'yxatdan o'tmagan bo'lsangiz, xatni e'tiborsiz qoldiring.`,
+    }),
+  });
+  return { sent: r.sent, mode: r.sent ? 'smtp' : r.mode };
+}
+
+// POST /api/v1/auth/verify-email — havola boshqa brauzerda ochilishi mumkin, shuning uchun kirish shart emas
+async function verifyEmail(req, res) {
+  const { token } = req.valid.body;
+  const record = await prisma.emailVerificationToken.findUnique({
+    where: { tokenHash: sha256(token) },
+    include: { user: { select: { id: true, isActive: true, emailVerified: true } } },
+  });
+  if (!record || record.usedAt || record.expiresAt < new Date() || !record.user.isActive) {
+    throw new ApiError(400, "Tasdiqlash havolasi yaroqsiz yoki muddati o'tgan. Profilingizdan yangi havola so'rang.", undefined, 'VERIFY_TOKEN_INVALID');
+  }
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: record.userId }, data: { emailVerified: true } }),
+    prisma.emailVerificationToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
+    prisma.emailVerificationToken.deleteMany({ where: { userId: record.userId, usedAt: null } }),
+  ]);
+  sendSuccess(res, { message: 'Email tasdiqlandi. Rahmat!' });
+}
+
+// POST /api/v1/auth/resend-verification — faqat kirgan, hali tasdiqlanmagan foydalanuvchi; 60 soniyada bir marta
+async function resendVerification(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { id: true, email: true, firstName: true, emailVerified: true } });
+  if (user.emailVerified) throw new ApiError(400, 'Emailingiz allaqachon tasdiqlangan', undefined, 'ALREADY_VERIFIED');
+  const last = await prisma.emailVerificationToken.findFirst({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } });
+  const wait = last ? Math.ceil(VERIFY_RESEND_COOLDOWN_SEC - (Date.now() - last.createdAt.getTime()) / 1000) : 0;
+  if (wait > 0) {
+    res.set('Retry-After', String(wait));
+    throw new ApiError(429, `Yangi xatni ${wait} soniyadan keyin so'rashingiz mumkin`, undefined, 'RESEND_COOLDOWN');
+  }
+  const verification = await sendVerificationEmail(user);
+  sendSuccess(res, {
+    verification,
+    message: verification.sent
+      ? 'Tasdiqlash xati yuborildi. Pochtangizni tekshiring.'
+      : 'Xat yuborilmadi: server pochta (SMTP) sozlanmagan. Administratorga murojaat qiling.',
+  });
+}
+
+// POST /api/v1/auth/login — talaba va o'qituvchilar uchun
 async function login(req, res) {
   const { email, password } = req.valid.body;
   const user = await prisma.user.findUnique({ where: { email } });
