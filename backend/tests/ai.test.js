@@ -12,3 +12,15 @@ const fake = (reply) => ({
   beta: { messages: { create: async (body) => { calls.push(body); return reply(body); } } },
 });
 
+beforeAll(async () => {
+  const course = await prisma.course.findFirst({
+    where: { status: 'PUBLISHED', enrollments: { some: { student: { email: 'talaba@edulearn.uz' } } } },
+    include: { lessons: { where: { isPublished: true }, take: 1 } },
+  });
+  lesson = course.lessons[0];
+  otherLesson = await prisma.lesson.findFirst({
+    where: { isPublished: true, course: { status: 'PUBLISHED', enrollments: { none: { student: { email: 'sevara@edulearn.uz' } } } } },
+  });
+});
+afterEach(() => ai._setTestClient(null));
+
