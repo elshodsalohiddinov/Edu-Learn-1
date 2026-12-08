@@ -70,10 +70,10 @@ export function StudentDashboard() {
           <h2 className="text-xl font-bold">Davom ettirish</h2>
           <Link to="/student/my-courses" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">Barchasini ko'rish <ArrowRight className="size-4" /></Link>
         </div>
-        {mine.loading && <SkeletonGrid count={2} className="h-36" />}
+        {mine.loading && <SkeletonGrid variant="course" count={4} />}
         {mine.error && <ErrorState error={mine.error} onRetry={mine.reload} />}
         {!mine.loading && !mine.error && (items.length ? (
-          <div className="grid gap-4 xl:grid-cols-2">{(active.length ? active : items).slice(0, 4).map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</div>
+          <CourseGrid>{(active.length ? active : items).slice(0, 4).map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</CourseGrid>
         ) : (
           <div className="card"><EmptyState icon={BookOpen} title="Hali hech qaysi kursga yozilmagansiz" text="Katalogdan o'zingizga yoqqan kursni tanlang." action={<Link to="/student/courses" className="btn btn-primary">Kurslarni ko'rish</Link>} /></div>
         ))}
