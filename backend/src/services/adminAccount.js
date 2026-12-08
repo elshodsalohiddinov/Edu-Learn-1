@@ -46,3 +46,41 @@ async function createSuperAdmin({ email, password, firstName = 'Super', lastName
   return { created: true, user };
 }
 
+// Mavjud super adminning parolini .env dagi yangi qiymatga almashtirish (masalan, eski standart parolni yo'qotish uchun)
+async function resetSuperAdminPassword({ email, password }) {
+  const normalized = normalizeEmail(email);
+  const problem = adminPasswordProblem(password);
+  if (problem) throw new Error(problem);
+  const user = await prisma.user.findUnique({ where: { email: normalized } });
+  if (!user || user.role !== 'SUPER_ADMIN') throw new Error(`${normalized} super admin emas yoki topilmadi`);
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: new Date(), tokenVersion: { increment: 1 } } });
+  return user;
+}
+
+// Loyiha egasi .env dagi ADMIN_EMAIL ni o'zining mavjud (oddiy) akkauntiga qo'ygan bo'lsa — faqat aniq buyruq bilan
+// (npm run admin:create -- --promote) shu akkauntni super admin qiladi. Jimgina hech qachon bajarilmaydi.
+// Parol .env dagi ADMIN_PASSWORD ga o'rnatiladi, eski sessiyalar bekor bo'ladi, amal audit jurnaliga yoziladi.
+async function promoteToSuperAdmin({ email, password }) {
+  const normalized = normalizeEmail(email);
+  if (!normalized || !normalized.includes('@')) throw new Error('ADMIN_EMAIL noto\'g\'ri');
+  const problem = adminPasswordProblem(password);
+  if (problem) throw new Error(problem);
+  const user = await prisma.user.findUnique({ where: { email: normalized } });
+  if (!user) throw new Error(`${normalized} topilmadi. Yangi admin uchun: npm run admin:create`);
+  if (user.role === 'SUPER_ADMIN') return { promoted: false, user };
+  if (!user.isActive) throw new Error(`${normalized} bloklangan — avval blokdan chiqaring`);
+  const updated = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.update({
+      where: { id: user.id },
+      data: {
+        role: 'SUPER_ADMIN', emailVerified: true, isActive: true,
+        passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: new Date(), tokenVersion: { increment: 1 },
+      },
+    });
+    await tx.adminAuditLog.create({ data: { actorId: user.id, targetUserId: user.id, action: 'ROLE_CHANGE', oldValue: user.role, newValue: 'SUPER_ADMIN (CLI --promote)' } });
+    return u;
+  });
+  return { promoted: true, user: updated, oldRole: user.role };
+}
+
+module.exports = { createSuperAdmin, resetSuperAdminPassword, promoteToSuperAdmin, adminPasswordProblem, normalizeEmail };
