@@ -68,3 +68,78 @@ function Author({ user, date, edited }) {
   );
 }
 
+function Question({ q, onChanged }) {
+  const confirm = useConfirm();
+  const [editing, setEditing] = useState(false);
+  const [answering, setAnswering] = useState(false);
+  const run = async (fn, msg) => {
+    try {
+      await fn();
+      if (msg) toast.success(msg);
+      onChanged();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
+
+  return (
+    <li className={cn('rounded-2xl border p-4', q.status === 'HIDDEN' ? 'border-dashed border-amber-300 bg-amber-50/50' : 'border-line')}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <Author user={q.author} date={q.createdAt} edited={q.edited} />
+        <div className="flex items-center gap-1">
+          {q.answerCount > 0
+            ? <span className="badge bg-emerald-50 text-emerald-700"><CheckCircle2 className="size-3.5" /> {q.answerCount} ta javob</span>
+            : <span className="badge bg-slate-100 text-slate-600">Javob kutilmoqda</span>}
+          {q.canEdit && !editing && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setEditing(true)} aria-label="Savolni tahrirlash"><Pencil className="size-4" /></button>}
+          {q.canDelete && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-icon text-red-600"
+              aria-label="Savolni o'chirish"
+              onClick={async () => { if (await confirm({ title: "Savolni o'chirish", message: "Savol butunlay o'chiriladi.", confirmText: "O'chirish", danger: true })) run(() => qaApi.remove(q.id), "Savol o'chirildi"); }}
+            >
+              <Trash2 className="size-4" />
+            </button>
+          )}
+          {q.canModerate && (
+            <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={q.status === 'HIDDEN' ? "Ko'rsatish" : 'Yashirish'} title={q.status === 'HIDDEN' ? "Ko'rsatish" : 'Yashirish'} onClick={() => run(() => qaApi.moderate(q.id, q.status === 'HIDDEN' ? 'VISIBLE' : 'HIDDEN'), q.status === 'HIDDEN' ? "Savol ko'rsatildi" : 'Savol yashirildi')}>
+              {q.status === 'HIDDEN' ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+            </button>
+          )}
+        </div>
+      </div>
+      {q.status === 'HIDDEN' && <p className="mt-2 text-xs font-semibold text-amber-800">Bu savol moderator tomonidan yashirilgan{q.isMine ? ' — uni faqat siz va o\'qituvchi ko\'rasiz' : ''}.</p>}
+      {editing ? (
+        <div className="mt-3">
+          <TextBox initial={q.text} placeholder="Savolni tahrirlash" submitText="Saqlash" autoFocus onCancel={() => setEditing(false)} onSubmit={(t) => run(() => qaApi.edit(q.id, t), 'Savol saqlandi').then(() => setEditing(false))} />
+        </div>
+      ) : (
+        <p className="mt-3 whitespace-pre-line break-words text-[15px] leading-relaxed text-ink/90">{q.text}</p>
+      )}
+      {q.isMine && q.canEdit && <p className="mt-1 text-xs text-muted">Savolni 15 daqiqa ichida, javob kelmaguncha tahrirlash mumkin.</p>}
+
+      {q.answers.length > 0 && (
+        <ul className="mt-4 grid gap-3 border-l-2 border-brand-200 pl-4">
+          {q.answers.map((a) => (
+            <li key={a.id} className={cn(a.status === 'HIDDEN' && 'opacity-60')}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <Author user={a.author} date={a.createdAt} edited={a.edited} />
+                <div className="flex gap-1">
+                  {a.canModerate && (
+                    <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={a.status === 'HIDDEN' ? "Javobni ko'rsatish" : 'Javobni yashirish'} onClick={() => run(() => qaApi.moderateAnswer(a.id, a.status === 'HIDDEN' ? 'VISIBLE' : 'HIDDEN'))}>
+                      {a.status === 'HIDDEN' ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                    </button>
+                  )}
+                  {a.canDelete && (
+                    <button type="button" className="btn btn-ghost btn-sm btn-icon text-red-600" aria-label="Javobni o'chirish" onClick={async () => { if (await confirm({ title: "Javobni o'chirish", message: "Javob o'chiriladi.", confirmText: "O'chirish", danger: true })) run(() => qaApi.removeAnswer(a.id), "Javob o'chirildi"); }}>
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-ink/90">{a.text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
