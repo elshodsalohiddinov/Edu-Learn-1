@@ -5,3 +5,10 @@ const prisma = require('../src/lib/prisma');
 const ai = require('../src/services/ai');
 const config = require('../src/config/env');
 
+let lesson;
+let otherLesson;
+const calls = [];
+const fake = (reply) => ({
+  beta: { messages: { create: async (body) => { calls.push(body); return reply(body); } } },
+});
+
