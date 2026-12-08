@@ -87,17 +87,33 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="courses" element={<Courses />} />
               <Route path="courses/:slug" element={<CourseDetail />} />
+              <Route path="clubs" element={<ClubsCatalog />} />
+              <Route path="clubs/:slug" element={<ClubDetail />} />
+              <Route path="privacy" element={<Privacy />} />
+              <Route path="certificates/verify" element={<VerifyCertificate />} />
+              <Route path="certificates/verify/:code" element={<VerifyCertificate />} />
               <Route path="teachers" element={<Teachers />} />
               <Route path="teachers/:id" element={<TeacherProfile />} />
               <Route path="about" element={<About />} />
               <Route path="contact" element={<Contact />} />
+              {/* Qisqa manzil: /favorites -> talaba kabinetidagi sevimlilar */}
+              <Route path="favorites" element={<Navigate to="/student/favorites" replace />} />
               <Route path="*" element={<NotFound />} />
             </Route>
+
+            {/* Email tasdiqlash havolasi — kirgan yoki kirmagan holda ham ochiladi */}
+            <Route path="verify-email" element={<VerifyEmail />} />
 
             {/* ---------- Faqat kirmaganlar uchun ---------- */}
             <Route element={<GuestOnly />}>
               <Route path="login" element={<Login />} />
               <Route path="register" element={<Register />} />
+              <Route path="forgot-password" element={<ForgotPassword />} />
+              <Route path="reset-password" element={<ResetPassword />} />
+              {/* Administrator uchun alohida kirish sahifasi */}
+              <Route path="admin/login" element={<AdminLogin />} />
+              {/* O'qituvchilar uchun alohida kirish sahifasi (faqat TEACHER) */}
+              <Route path="teacher/login" element={<TeacherLogin />} />
             </Route>
 
             {/* ---------- Talaba ---------- */}
