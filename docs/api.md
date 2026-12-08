@@ -75,3 +75,14 @@ Katalog: `GET /courses?q=&hasVideo=true` — ko'p so'zli qidiruv (kirillcha ham)
 
 Shart: barcha nashr qilingan darslar tugatilgan (kamida 1 ta) + nashr qilingan yakuniy test bo'lsa — undan o'tilgan.
 
+## Baholar va sharhlar
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/courses/:courseId/reviews` | hamma | `meta.summary { average\|null, count, distribution }`, `meta.mine`, `meta.canReview`, `meta.canModerate` |
+| PUT | `/courses/:courseId/review` | yozilgan S | `{ rating 1–5, comment ≤1000 }` — bitta talaba, bitta sharh (yangilanadi) |
+| DELETE | `/courses/:courseId/review` | S | O'z sharhini o'chirish |
+| PATCH | `/reviews/:reviewId/status` | egasi | `{ status: VISIBLE\|HIDDEN }` — yashirilgan sharh o'rtachaga kirmaydi |
+
+Kurs kartalari va kurs sahifasida `rating: { average, count }` qaytadi.
+
