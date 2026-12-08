@@ -1,10 +1,12 @@
 // Kutilgan (biznes) xatolar uchun klass. Controller ichida `throw ApiError.notFound('...')`
 // deyilsa, errorHandler uni to'g'ri HTTP status kod va yagona JSON formatda qaytaradi.
 class ApiError extends Error {
-  constructor(status, message, errors) {
+  // code — frontend aniq holatni tanishi uchun mashina o'qiydigan belgi (masalan AI_NOT_CONFIGURED)
+  constructor(status, message, errors, code) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.code = code;
   }
 
   static badRequest(message = 'So\'rov noto\'g\'ri', errors) { return new ApiError(400, message, errors); }
