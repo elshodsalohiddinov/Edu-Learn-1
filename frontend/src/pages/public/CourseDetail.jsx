@@ -90,19 +90,19 @@ export default function CourseDetail() {
   }
 
   return (
-    <div className="container-page pt-8">
+    <div className="container-page pt-4 sm:pt-8">
       <Breadcrumbs items={[["Bosh sahifa", "/"], ["Kurslar", "/courses"], [c.category.name, `/courses?category=${c.category.slug}`], [c.title]]} />
 
-      <section className="card grid gap-6 overflow-hidden p-5 md:grid-cols-[320px_1fr] md:p-6">
+      <section className="card grid gap-4 overflow-hidden p-3 sm:gap-6 sm:p-5 md:grid-cols-[320px_minmax(0,1fr)] md:p-6 [&>*]:min-w-0">
         <CourseThumb course={c} className="aspect-video rounded-xl md:self-start" iconSize="size-20" />
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Link to={`/courses?category=${c.category.slug}`} className="badge bg-brand-50 text-brand-700 hover:bg-brand-100">{c.category.name}</Link>
             {c.status !== 'PUBLISHED' && <StatusBadge status={c.status} />}
           </div>
-          <h1 className="mt-3 text-3xl font-bold leading-tight">{c.title}</h1>
-          <p className="mt-3 max-w-3xl whitespace-pre-line text-ink/75">{c.description}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink/75">
+          <h1 className="mt-2 break-words text-2xl font-bold leading-tight sm:mt-3 sm:text-3xl">{c.title}</h1>
+          <p className="mt-2 max-w-3xl whitespace-pre-line break-words text-[15px] text-ink/75 sm:mt-3 sm:text-base">{c.description}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink/75 sm:mt-5 sm:gap-x-5">
             <Link to={`/teachers/${c.teacher.id}`} className="inline-flex items-center gap-2 font-medium hover:text-brand-700">
               <Avatar user={c.teacher} size="size-7 text-[11px]" /> {fullName(c.teacher)}
             </Link>
