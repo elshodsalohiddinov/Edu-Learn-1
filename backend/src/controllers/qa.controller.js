@@ -176,3 +176,45 @@ async function editAnswer(req, res) {
   sendSuccess(res, toQuestion(q, req.user, true));
 }
 
+// DELETE /api/v1/answers/:answerId — muallif yoki admin
+async function deleteAnswer(req, res) {
+  const { a } = await findAnswer(req.user, req.valid.params.answerId);
+  if (a.userId !== req.user.id && req.user.role !== ROLES.SUPER_ADMIN) throw ApiError.forbidden('Javobni o\'chirish huquqi yo\'q');
+  await prisma.lessonAnswer.delete({ where: { id: a.id } });
+  res.status(204).end();
+}
+
+// PATCH /api/v1/answers/:answerId/status — moderatsiya
+async function moderateAnswer(req, res) {
+  const { a, manager } = await findAnswer(req.user, req.valid.params.answerId);
+  if (!manager) throw ApiError.forbidden('Faqat kurs o\'qituvchisi yoki admin');
+  await prisma.lessonAnswer.update({ where: { id: a.id }, data: { status: req.valid.body.status } });
+  const q = await prisma.lessonQuestion.findUnique({ where: { id: a.questionId }, include: INCLUDE });
+  sendSuccess(res, toQuestion(q, req.user, true));
+}
+
+// GET /api/v1/teacher/questions?status=unanswered — o'qituvchining barcha kurslaridagi savollar (admin — hammasi)
+async function inbox(req, res) {
+  const { status, ...q } = req.valid.query;
+  const where = {};
+  if (req.user.role !== ROLES.SUPER_ADMIN) where.lesson = { course: { teacherId: req.user.id } };
+  if (status === 'unanswered') where.answers = { none: { status: 'VISIBLE' } };
+  if (status === 'answered') where.answers = { some: { status: 'VISIBLE' } };
+  const page = paginate(q);
+  const [total, unanswered, rows] = await Promise.all([
+    prisma.lessonQuestion.count({ where }),
+    prisma.lessonQuestion.count({ where: { ...where, answers: { none: { status: 'VISIBLE' } }, status: 'VISIBLE' } }),
+    prisma.lessonQuestion.findMany({
+      where,
+      include: { ...INCLUDE, lesson: { select: { id: true, title: true, courseId: true, course: { select: { title: true } } } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: page.skip,
+      take: page.take,
+    }),
+  ]);
+  sendSuccess(res, rows.map((r) => toQuestion(r, req.user, true)), { meta: { ...pageMeta(page, total), unanswered } });
+}
+
+module.exports = {
+  list, ask, editQuestion, deleteQuestion, moderateQuestion, answer, editAnswer, deleteAnswer, moderateAnswer, inbox,
+};
