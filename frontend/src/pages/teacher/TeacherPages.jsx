@@ -55,7 +55,7 @@ function CoursesTable({ items, reload }) {
   return (
     <div className="grid gap-4">
       {items.map((c) => (
-        <div key={c.id} className="card flex flex-col gap-4 p-4 md:flex-row md:items-center">
+        <div key={c.id} className="card flex min-w-0 flex-col gap-4 p-4 md:flex-row md:items-center">
           <CourseThumb course={c} className="h-28 rounded-xl md:h-20 md:w-28 md:shrink-0" iconSize="size-10" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -107,7 +107,7 @@ export function TeacherDashboard() {
         </div>
         <Link to="/teacher/courses/new" className="btn btn-primary"><Plus /> Yangi kurs</Link>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={BookOpen} label="Mening kurslarim" value={loading ? '—' : items.length} />
         <StatCard icon={Users} label="Jami yozilishlar" value={loading ? '—' : sum('studentCount')} tone="blue" />
         <StatCard icon={PlayCircle} label="Jami darslar" value={loading ? '—' : sum('lessonCount')} tone="green" />
