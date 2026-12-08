@@ -185,12 +185,20 @@ export function CourseLessons() {
             <li key={l.id} className="flex flex-wrap items-center gap-3 p-4">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 font-bold text-brand-700">{i + 1}</span>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{l.title}</p>
-                <p className="text-sm text-muted">{l.durationMinutes} daqiqa{l.isPreview && ' · ochiq dars'}{l.videoUrl && ' · video bor'}</p>
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {l.title}
+                  {!l.isPublished && <span className="badge bg-slate-100 text-slate-600"><EyeOff className="size-3" /> Qoralama</span>}
+                </p>
+                <p className="flex items-center gap-1 text-sm text-muted">
+                  {l.durationMinutes} daqiqa{l.isPreview && ' · ochiq dars'}
+                  {l.videoId && <><span>·</span><PlayCircle className="size-3.5" /> {l.videoProvider === 'VIMEO' ? 'Vimeo' : 'YouTube'}</>}
+                </p>
               </div>
               <div className="flex gap-1">
                 <button type="button" className="btn btn-ghost btn-sm btn-icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Yuqoriga"><ArrowUp /></button>
                 <button type="button" className="btn btn-ghost btn-sm btn-icon" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="Pastga"><ArrowDown /></button>
+                <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => togglePublish(l)} aria-label={l.isPublished ? 'Qoralamaga qaytarish' : 'Nashr qilish'} title={l.isPublished ? 'Qoralamaga qaytarish' : 'Nashr qilish'}>{l.isPublished ? <EyeOff /> : <Send />}</button>
+                <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setMaterialsFor(l)} aria-label="Materiallar" title="Materiallar"><Paperclip /></button>
                 <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setModal(l)} aria-label="Tahrirlash"><Pencil /></button>
                 <button type="button" className="btn btn-danger btn-sm btn-icon" onClick={() => remove(l)} aria-label="O'chirish"><Trash2 /></button>
               </div>
