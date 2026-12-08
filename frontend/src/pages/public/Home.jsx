@@ -212,21 +212,6 @@ export default function Home() {
           ))}
         </div>
       </section>
-
-      {!user && (
-        <section className="container-page mt-16">
-          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-to-br from-brand-700 via-brand-600 to-brand-400 p-8 text-white sm:flex-row sm:items-center sm:p-10">
-            <div>
-              <h2 className="text-2xl font-bold sm:text-3xl">O'qishni bugun boshlang</h2>
-              <p className="mt-2 text-white/80">Ro'yxatdan o'ting va birinchi kursingizga bir daqiqada yoziling.</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/register" className="btn btn-lg bg-white text-brand-700 hover:bg-brand-50"><UserPlus /> Ro'yxatdan o'tish</Link>
-              <Link to="/login" className="btn btn-lg border-white/40 text-white hover:bg-white/10"><LogIn /> Kirish</Link>
-            </div>
-          </div>
-        </section>
-      )}
     </>
   );
 }
