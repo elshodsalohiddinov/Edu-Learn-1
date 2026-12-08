@@ -157,3 +157,76 @@ const textOf = (response) => response.content.filter((b) => b.type === 'text').m
 // Chuqurroq o'ylash kerak bo'lgan amallar (tushuntirish, test, reja) — "low"; oddiy suhbat — sozlamadagi (standart: minimal)
 const DEEP_ACTIONS = new Set(['explain', 'quiz', 'plan', 'example']);
 
+// Natija: { text, model, stopReason, truncated }
+// tools — createToolRunner(user) (berilmasa asboblarsiz oddiy suhbat)
+// onText(bo'lak) — javob oqim bilan keladi (Gemini); onTool() — sayt bazasidan qidirilmoqda; signal — mijoz uzilsa to'xtatish
+async function chat({ action, message, history, context, tools, onText, onTool, signal }) {
+  const gemini = !testClient && config.ai.provider === 'gemini';
+  const c = gemini ? null : getClient();
+  if (!c && !(gemini && config.ai.apiKey)) throw Object.assign(new Error('AI sozlanmagan'), { code: 'AI_NOT_CONFIGURED' });
+  const instruction = ACTIONS[action];
+  const userText = [contextBlock(context), instruction, message].filter(Boolean).join('\n\n');
+  const messages = [
+    ...history.map((m) => ({ role: m.role, content: m.content })),
+    { role: 'user', content: userText },
+  ];
+  // Tarix har doim "user" bilan boshlanishi kerak
+  while (messages.length && messages[0].role !== 'user') messages.shift();
+
+  // Google Gemini kaliti — Gemini API (fetch orqali); asboblar va tizim ko'rsatmasi bir xil
+  if (gemini) {
+    const base = config.ai.thinkingLevel;
+    return chatGemini({
+      apiKey: config.ai.apiKey, model: config.ai.model, fallbackModels: config.ai.fallbackModels, timeoutMs: config.ai.timeoutMs,
+      firstByteMs: config.ai.firstByteMs,
+      system: SYSTEM, messages, tools, maxRounds: MAX_TOOL_ROUNDS,
+      thinking: DEEP_ACTIONS.has(action) && base === 'minimal' ? 'low' : base,
+      onText, onTool, signal,
+    });
+  }
+
+  let response;
+  const texts = [];
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+    response = await c.beta.messages.create({
+      model: config.ai.model,
+      max_tokens: 8000,
+      system: SYSTEM,
+      output_config: { effort: 'low' }, // suhbat uchun yetarli; tez va arzon
+      // Xavfsizlik filtri rad etsa — server o'zi mos modelga o'tkazadi
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      ...(tools ? { tools: TOOLS } : {}),
+      messages,
+    }, signal ? { signal } : undefined);
+
+    if (response.stop_reason === 'refusal') {
+      return { text: "Kechirasiz, bu so'rovga javob bera olmayman. Savolni boshqacha shakllantirib ko'ring.", model: response.model, stopReason: 'refusal' };
+    }
+    const text = textOf(response);
+    if (text) texts.push(text);
+
+    const toolUses = response.content.filter((b) => b.type === 'tool_use');
+    if (response.stop_reason !== 'tool_use' || !toolUses.length || !tools) break;
+    // max_tokens da uzilgan asbob chaqiruvi bajarilmaydi
+    onTool?.(toolUses.map((t) => t.name));
+    messages.push({ role: 'assistant', content: response.content });
+    const results = [];
+    for (const t of toolUses) {
+      const out = await tools.run(t.name, t.input);
+      results.push({ type: 'tool_result', tool_use_id: t.id, content: JSON.stringify(out), ...(out?.xato ? { is_error: true } : {}) });
+    }
+    messages.push({ role: 'user', content: results });
+  }
+
+  // Oxirgi javob matni (oraliq "qidirib ko'raman" kabi gaplar emas)
+  const finalText = textOf(response) || texts.at(-1) || "Javob bo'sh qaytdi. Qayta urinib ko'ring.";
+  onText?.(finalText); // Claude yo'lida javob bir bo'lakda uzatiladi
+  return {
+    text: finalText,
+    model: response.model,
+    stopReason: response.stop_reason,
+    truncated: response.stop_reason === 'max_tokens',
+  };
+}
+
