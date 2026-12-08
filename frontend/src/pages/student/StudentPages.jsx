@@ -84,24 +84,9 @@ export function StudentDashboard() {
           <h2 className="text-xl font-bold">Tavsiya etilgan kurslar</h2>
           <Link to="/student/courses" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">Katalog <ArrowRight className="size-4" /></Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {recommended.map((c) => (
-            <div key={c.id} className="card flex flex-col gap-4 p-4">
-              <div className="flex gap-3">
-                <CourseThumb course={c} className="size-16 shrink-0 rounded-xl" iconSize="size-10" />
-                <div className="min-w-0">
-                  <h3 className="line-clamp-2 font-bold">{c.title}</h3>
-                  <p className="mt-1 flex gap-3 text-sm text-muted">
-                    <span className="inline-flex items-center gap-1"><BookOpen className="size-4" />{c.lessonCount} dars</span>
-                    <span className="inline-flex items-center gap-1"><Signal className="size-4" />{LEVELS[c.level]}</span>
-                  </p>
-                </div>
-              </div>
-              <Link to={`/courses/${c.slug}`} className="btn btn-outline mt-auto w-full">Kursga yozilish</Link>
-            </div>
-          ))}
-          {!rec.loading && !recommended.length && <p className="text-muted">Barcha kurslarga yozilgansiz — ajoyib!</p>}
-        </div>
+        {rec.loading && <SkeletonGrid variant="course" count={4} />}
+        {recommended.length > 0 && <CourseGrid>{recommended.map((c) => <CourseCard key={c.id} course={c} />)}</CourseGrid>}
+        {!rec.loading && !recommended.length && <p className="text-muted">Barcha kurslarga yozilgansiz — ajoyib!</p>}
       </section>
     </div>
   );
