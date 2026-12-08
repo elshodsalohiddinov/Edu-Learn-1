@@ -47,3 +47,25 @@ async function list(req, res) {
   sendSuccess(res, items, { meta: pageMeta(page, total) });
 }
 
+// POST /api/v1/favorites/:courseId — qo'shish. Idempotent: allaqachon saqlangan bo'lsa 200, yangi bo'lsa 201.
+async function add(req, res) {
+  const { courseId } = req.valid.params;
+  await findVisibleCourse(req.user, courseId); // yo'q yoki nashr qilinmagan kurs -> 404
+  try {
+    await prisma.favoriteCourse.create({ data: { userId: req.user.id, courseId } });
+    sendSuccess(res, { courseId, isFavorite: true }, { status: 201 });
+  } catch (err) {
+    // UNIQUE(userId, courseId): ikki marta tez bosilganda ham dublikat yaratilmaydi
+    if (err.code === 'P2002') return sendSuccess(res, { courseId, isFavorite: true });
+    throw err;
+  }
+}
+
+// DELETE /api/v1/favorites/:courseId — olib tashlash. Idempotent: yozuv bo'lmasa ham 204.
+async function remove(req, res) {
+  const { courseId } = req.valid.params;
+  await prisma.favoriteCourse.deleteMany({ where: { userId: req.user.id, courseId } });
+  res.status(204).end();
+}
+
+module.exports = { list, add, remove };
