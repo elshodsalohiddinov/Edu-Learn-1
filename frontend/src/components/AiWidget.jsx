@@ -124,3 +124,40 @@ export default function AiWidget() {
     }
   }, [open, mounted]);
 
+  // Esc — yopish; telefonda panel ochiq bo'lsa orqa sahifa aylanmaydi
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    if (phone) document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  }, [open, close, phone]);
+
+  // Sahifa almashsa (masalan, AI bergan havola bosilsa) telefonda panel yopiladi
+  useEffect(() => { if (phone) setOpen(false); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Birinchi tashrifda bir marta kichik taklif ("Savolingiz bormi?")
+  useEffect(() => {
+    let seen = true;
+    try { seen = localStorage.getItem(HINT_KEY) === '1'; } catch { /* */ }
+    if (seen || hidden) return undefined;
+    const t = setTimeout(() => setHint(true), 3500);
+    return () => clearTimeout(t);
+  }, [hidden]);
+  const dismissHint = () => { setHint(false); try { localStorage.setItem(HINT_KEY, '1'); } catch { /* */ } };
+  useEffect(() => { if (open) dismissHint(); }, [open]);
+
+  if (hidden) return null;
+
+  // Havola bosilganda telefonda panel yopiladi (sahifa ko'rinsin), kompyuterda ochiq qoladi
+  const onLink = () => { if (phone) setOpen(false); };
+
+  // O'lchamlar: telefonda — klaviatura yopiq bo'lsa ekranning 86% i (yuqorida sahifa ko'rinadi),
+  // ochiq bo'lsa klaviatura ustidagi butun ko'rinadigan joy. Planshetda klaviatura ochilsa — uning ustida.
+  // Past landshaftda (<560px) — ekran bo'yi.
+  const kbOpen = vp.kb > 80;
+  let style;
+  if (phone) style = kbOpen ? { bottom: vp.kb, height: vp.h - 8 } : { height: Math.min(Math.round(vp.h * 0.86), 760) };
+  else if (kbOpen && touch) style = { bottom: vp.kb + 8, height: Math.min(680, vp.h - 16) };
+  else if (vp.h < 560) style = { top: 8, bottom: 8, height: 'auto' };
+
