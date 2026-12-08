@@ -84,3 +84,16 @@ Ro'yxatning o'zi kodda: [`backend/prisma/video-lessons.data.js`](../backend/pris
 | 1 | [Git Tutorial for Beginners: Learn Git in 1 Hour](https://www.youtube.com/watch?v=8JJ101D3knE) | Programming with Mosh | YouTube | Inglizcha | 1 soat 9 daq | 200 | Ha (2.4 s) | **verified** |
 | 2 | [Git and GitHub for Beginners - Crash Course](https://www.youtube.com/watch?v=RGOj5yH7evk) | freeCodeCamp.org | YouTube | Inglizcha | 1 soat 9 daq | 200 | Ha (2.4 s) | **verified** |
 
+## Rad etilgan / ishlatilmagan nomzodlar
+
+| Video | Natija | Sabab |
+|---|---|---|
+| [YouTube G3e-cpL7ofc](https://www.youtube.com/watch?v=G3e-cpL7ofc) | oEmbed 401, pleer xatosi 150 | Egasi joylashtirishni taqiqlagan. Faqat «Video ishlamadi» holatini tekshirish uchun ishlatildi |
+| [YouTube kMT54MPz9iM](https://www.youtube.com/watch?v=kMT54MPz9iM) | oEmbed 404 | Video topilmadi |
+| [YouTube xAimadkTWCs](https://www.youtube.com/watch?v=xAimadkTWCs) | oEmbed 401 | Joylashtirish taqiqlangan |
+| [Vimeo 165468093](https://vimeo.com/165468093) | oEmbed 200, lekin brauzerda **o'ynamadi** | Ehtimol domen bo'yicha cheklov (Vimeo domain privacy). Ishlatilmadi |
+| [Vimeo 678158117](https://vimeo.com/678158117), [159989046](https://vimeo.com/159989046) | oEmbed 404 | Video yo'q yoki yopiq |
+
+Qo'shimcha tasdiqlangan, lekin seed'ga kiritilmagan Figma videolari: `HoKD1qIcchQ`, `WqWldGvZdNw`, `zbVrPZeXZc0`, `G2SacVzoqCs`, `iNXO24JFZy8`.
+Ular oEmbed 200 bergan, lekin brauzerda o'ynatib tekshirilmagan.
+
