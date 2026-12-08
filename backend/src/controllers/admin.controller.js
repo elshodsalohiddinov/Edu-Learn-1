@@ -1,8 +1,12 @@
-// Super admin: statistika, foydalanuvchilar, rollar, kurslar holati, xabarlar.
+// Super admin: statistika, foydalanuvchilar, o'qituvchilar, rollar, kurslar holati, xabarlar, amallar tarixi.
 const prisma = require('../lib/prisma');
 const ApiError = require('../utils/ApiError');
 const { sendSuccess, paginate, pageMeta } = require('../utils/http');
-const { ROLES, PUBLIC_USER_SELECT } = require('../utils/roles');
+const { ROLES, PUBLIC_USER_SELECT, USER_WITH_FLAGS_SELECT, publicUser } = require('../utils/roles');
+const { audit } = require('../services/audit');
+const { notifySafe } = require('../services/notify');
+const ROLE_UZ = { STUDENT: 'Talaba', TEACHER: "O'qituvchi", SUPER_ADMIN: 'Super admin' };
+
 const { toCard, CARD_INCLUDE } = require('./courses.controller');
 
 const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
@@ -79,28 +83,32 @@ async function stats(_req, res) {
 
 // GET /api/v1/admin/users?search=&role=&status=&page=
 async function users(req, res) {
-  const { search, role, status, ...p } = req.valid.query;
+  const { search, role, status, provider, ...p } = req.valid.query;
   const where = {};
   if (search) {
     where.OR = ['firstName', 'lastName', 'email'].map((f) => ({ [f]: { contains: search, mode: 'insensitive' } }));
   }
   if (role) where.role = role;
   if (status) where.isActive = status === 'active';
+  if (provider) where.provider = provider;
   const page = paginate(p);
   const [total, items] = await Promise.all([
     prisma.user.count({ where }),
     prisma.user.findMany({
       where,
-      select: { ...PUBLIC_USER_SELECT, _count: { select: { courses: true, enrollments: true } } },
+      // Parol hash'i va Google ID javobga chiqmaydi — faqat hasPassword / googleLinked belgilari
+      select: { ...USER_WITH_FLAGS_SELECT, _count: { select: { courses: true, enrollments: true } } },
       orderBy: { id: 'desc' },
       skip: page.skip,
       take: page.take,
     }),
   ]);
-  sendSuccess(res, items, { meta: pageMeta(page, total) });
+  sendSuccess(res, items.map(publicUser), { meta: pageMeta(page, total) });
 }
 
-// Admin o'zini yoki boshqa super adminni o'zgartira olmaydi (tasodifan tizimdan chiqib qolmaslik uchun)
+// Admin o'zini yoki boshqa super adminni o'zgartira olmaydi (tasodifan tizimdan chiqib qolmaslik uchun).
+// Shu sababli oxirgi faol SUPER_ADMIN ni API orqali bloklash yoki rolini tushirish umuman mumkin emas;
+// o'chirish (DELETE) endpointi esa foydalanuvchilar uchun yo'q.
 async function findEditableUser(actor, id) {
   if (id === actor.id) throw ApiError.badRequest('O\'z akkauntingizni bu yerdan o\'zgartira olmaysiz');
   const user = await prisma.user.findUnique({ where: { id }, include: { _count: { select: { courses: true } } } });
@@ -117,17 +125,86 @@ async function setRole(req, res) {
   if (user.role === ROLES.TEACHER && role === ROLES.STUDENT && user._count.courses > 0) {
     throw ApiError.conflict(`Bu o'qituvchining ${user._count.courses} ta kursi bor. Avval kurslarini o'chiring.`);
   }
-  const updated = await prisma.user.update({ where: { id }, data: { role }, select: PUBLIC_USER_SELECT });
-  sendSuccess(res, updated);
+  if (user.role === role) return sendSuccess(res, publicUser(await prisma.user.findUnique({ where: { id }, select: USER_WITH_FLAGS_SELECT })));
+  // Rol o'zgarishi va audit yozuvi bitta tranzaksiyada: yo ikkalasi saqlanadi, yo hech biri
+  const updated = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.update({ where: { id }, data: { role }, select: USER_WITH_FLAGS_SELECT });
+    await audit(tx, { actorId: req.user.id, targetUserId: id, action: 'ROLE_CHANGE', oldValue: user.role, newValue: role });
+    return u;
+  });
+  await notifySafe([id], {
+    type: 'ROLE_CHANGED',
+    title: `Rolingiz o'zgardi: ${ROLE_UZ[role] || role}`,
+    body: "Yangi imkoniyatlarni ko'rish uchun panelingizni oching.",
+    link: role === 'TEACHER' ? '/teacher/dashboard' : role === 'STUDENT' ? '/student/dashboard' : '/admin/dashboard',
+    dedupeKey: `role:${id}:${role}:${Date.now()}`,
+  });
+  sendSuccess(res, publicUser(updated));
 }
 
 // PATCH /api/v1/admin/users/:id/status — { isActive: false } bloklash
 async function setStatus(req, res) {
   const { id } = req.valid.params;
   const { isActive } = req.valid.body;
-  await findEditableUser(req.user, id);
-  const updated = await prisma.user.update({ where: { id }, data: { isActive }, select: PUBLIC_USER_SELECT });
-  sendSuccess(res, updated);
+  const user = await findEditableUser(req.user, id);
+  if (user.isActive === isActive) return sendSuccess(res, publicUser(await prisma.user.findUnique({ where: { id }, select: USER_WITH_FLAGS_SELECT })));
+  const label = (v) => (v ? 'ACTIVE' : 'BLOCKED');
+  const updated = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.update({ where: { id }, data: { isActive }, select: USER_WITH_FLAGS_SELECT });
+    await audit(tx, { actorId: req.user.id, targetUserId: id, action: 'STATUS_CHANGE', oldValue: label(user.isActive), newValue: label(isActive) });
+    return u;
+  });
+  sendSuccess(res, publicUser(updated));
+}
+
+// GET /api/v1/admin/teachers?search=&status=&page= — o'qituvchilar: kurslari va talabalari soni bilan
+async function teachers(req, res) {
+  const { search, status, ...p } = req.valid.query;
+  const where = { role: ROLES.TEACHER };
+  if (search) {
+    where.OR = ['firstName', 'lastName', 'email'].map((f) => ({ [f]: { contains: search, mode: 'insensitive' } }));
+  }
+  if (status) where.isActive = status === 'active';
+  const page = paginate(p);
+  const [total, rows] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.findMany({
+      where,
+      select: { ...USER_WITH_FLAGS_SELECT, courses: { select: { status: true, _count: { select: { enrollments: true } } } } },
+      orderBy: { id: 'desc' },
+      skip: page.skip,
+      take: page.take,
+    }),
+  ]);
+  const items = rows.map(({ courses: list, ...u }) => ({
+    ...publicUser(u),
+    courseCount: list.length,
+    publishedCourseCount: list.filter((c) => c.status === 'PUBLISHED').length,
+    studentCount: list.reduce((s, c) => s + c._count.enrollments, 0),
+  }));
+  sendSuccess(res, items, { meta: pageMeta(page, total) });
+}
+
+const BRIEF = { select: { id: true, firstName: true, lastName: true, email: true, role: true } };
+
+// GET /api/v1/admin/audit-logs?action=&targetUserId=&page= — kim, qachon, kimning rolini/holatini o'zgartirdi
+async function auditLogs(req, res) {
+  const { action, targetUserId, ...p } = req.valid.query;
+  const where = {};
+  if (action) where.action = action;
+  if (targetUserId) where.targetUserId = targetUserId;
+  const page = paginate(p);
+  const [total, items] = await Promise.all([
+    prisma.adminAuditLog.count({ where }),
+    prisma.adminAuditLog.findMany({
+      where,
+      include: { actor: BRIEF, target: BRIEF },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: page.skip,
+      take: page.take,
+    }),
+  ]);
+  sendSuccess(res, items, { meta: pageMeta(page, total) });
 }
 
 // GET /api/v1/admin/courses?search=&status=&page= — barcha holatdagi kurslar
