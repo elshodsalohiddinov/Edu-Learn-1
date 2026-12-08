@@ -26,3 +26,6 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 - Sertifikat: barcha darslar + yakuniy test (bo'lsa). PDF — A4, DejaVu shrifti (oʻ, gʻ, kirill harflari to'g'ri). Ochiq tekshirish sahifasi: `/certificates/verify/EL-XXXX-XXXX-XXXX` (email ko'rsatilmaydi).
 - Bu EduLearn ichki sertifikati, davlat namunasidagi hujjat emas (PDF da yozilgan).
 
+## 6. Baholar va sharhlar
+- Faqat kursga yozilgan talaba, bitta kursga bitta sharh (tahrirlanadi). O'rtacha baho katalog kartasi va kurs sahifasida; bo'lmasa "Hali baho yo'q". Kurs egasi sharhni yashira oladi — yashirilgan sharh o'rtachaga kirmaydi.
+
