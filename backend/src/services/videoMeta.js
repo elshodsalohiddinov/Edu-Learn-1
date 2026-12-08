@@ -113,3 +113,4 @@ async function searchYoutube({ q, pageToken, language }) {
   });
 }
 
+module.exports = { getVideoMeta, searchYoutube, canonicalUrl, isoDuration, _cache: cache };
