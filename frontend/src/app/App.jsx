@@ -44,7 +44,18 @@ const TeacherCourses = named(() => import('../pages/teacher/TeacherPages'), 'Tea
 const CourseForm = named(() => import('../pages/teacher/TeacherPages'), 'CourseForm');
 const CourseLessons = named(() => import('../pages/teacher/CourseLessons'), 'CourseLessons');
 const CourseStudents = named(() => import('../pages/teacher/CourseLessons'), 'CourseStudents');
+const TeacherQuizzes = lazy(() => import('../pages/teacher/TeacherQuizzes'));
+const StudentQuizzes = named(() => import('../pages/student/StudentQuizzes'), 'StudentQuizzes');
+const QuizTake = named(() => import('../pages/student/StudentQuizzes'), 'QuizTake');
+const StudentCertificates = lazy(() => import('../pages/student/StudentCertificates'));
+const VerifyCertificate = lazy(() => import('../pages/public/VerifyCertificate'));
+const SystemStatus = lazy(() => import('../pages/admin/SystemStatus'));
+const NotificationsPage = lazy(() => import('../pages/NotificationsPage'));
+const AiPage = lazy(() => import('../pages/AiPage'));
+const AiWidget = lazy(() => import('../components/AiWidget'));
+const TeacherStats = lazy(() => import('../pages/teacher/TeacherStats'));
 const TeacherStudents = named(() => import('../pages/teacher/CourseLessons'), 'TeacherStudents');
+const TeacherQuestions = lazy(() => import('../pages/teacher/TeacherQuestions'));
 const AdminOverview = lazy(() => import('../pages/admin/AdminOverview'));
 const AdminStats = lazy(() => import('../pages/admin/AdminDashboard'));
 const AdminTeacherRequests = named(() => import('../pages/admin/AdminPages'), 'AdminTeacherRequests');
