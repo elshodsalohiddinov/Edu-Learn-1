@@ -73,6 +73,21 @@ model User {
   enrollments     Enrollment[]
   progress        LessonProgress[]
   teacherRequests TeacherRequest[]
+  resetTokens     PasswordResetToken[]
+  auditActions    AdminAuditLog[]          @relation("AuditActor")
+  auditTargets    AdminAuditLog[]          @relation("AuditTarget")
+  favorites       FavoriteCourse[]
+  questions       LessonQuestion[]
+  answers         LessonAnswer[]
+  verifyTokens    EmailVerificationToken[]
+  quizAttempts    QuizAttempt[]
+  certificates    Certificate[]
+  reviews         CourseReview[]
+  notifications   Notification[]
+  // To'garaklar: o'qituvchiga biriktirilgan to'garaklar (faqat admin biriktiradi), yuborilgan va ko'rib chiqilgan arizalar
+  clubs              Club[]            @relation("TeacherClubs")
+  clubApplications   ClubApplication[] @relation("ClubApplicant")
+  reviewedClubApps   ClubApplication[] @relation("ClubReviewer")
 
   @@index([role])
   @@map("users")
