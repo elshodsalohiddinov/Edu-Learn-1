@@ -39,3 +39,13 @@ Katalog: `GET /courses?q=&hasVideo=true` — ko'p so'zli qidiruv (kirillcha ham)
 | PATCH | `/answers/:answerId/status` | egasi | Moderatsiya |
 | GET | `/teacher/questions?status=unanswered\|answered\|all` | T, A | Barcha kurslar bo'yicha savollar; `meta.unanswered` |
 
+## Dars materiallari
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/lessons/:lessonId/materials` | yozilgan S, egasi | Ro'yxat; `meta.canManage` |
+| POST | `/lessons/:lessonId/materials/link` | egasi | `{ title, url }`, faqat `https://` |
+| POST | `/lessons/:lessonId/materials/file` | egasi | `multipart/form-data`: `file`, `title`. 10 MB gacha; PDF, DOC(X), PPT(X), XLS(X), ZIP, TXT, MD, PNG, JPG — kengaytma + MIME + fayl imzosi tekshiriladi |
+| DELETE | `/materials/:materialId` | egasi | Fayl diskdan ham o'chadi |
+| GET | `/materials/:materialId/download` | yozilgan S, egasi | Har doim `attachment` |
+
