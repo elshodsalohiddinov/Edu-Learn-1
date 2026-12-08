@@ -168,6 +168,32 @@ export default function CourseCatalog() {
           </>
         )}
       </div>
+
+      {/* Telefon: pastdan chiqadigan filtrlar paneli */}
+      <div className={cn('fixed inset-0 z-50 md:hidden', !sheet && 'pointer-events-none')} aria-hidden={!sheet}>
+        <div className={cn('absolute inset-0 bg-slate-950/50 transition-opacity duration-200', sheet ? 'opacity-100' : 'opacity-0')} onClick={() => setSheet(false)} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filtrlar"
+          className={cn('absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,visibility] duration-[240ms] ease-out min-[360px]:p-5', sheet ? 'visible translate-y-0' : 'invisible translate-y-full')}
+        >
+          <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" aria-hidden="true" />
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-bold">Filtrlar</h2>
+            <button ref={sheetClose} type="button" className="btn btn-ghost btn-icon" onClick={() => setSheet(false)} aria-label="Yopish" tabIndex={sheet ? 0 : -1}><X /></button>
+          </div>
+          {sheet && (
+            <div className="grid gap-4">
+              <Filters query={query} update={update} idPrefix="m" />
+            </div>
+          )}
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button type="button" className="btn btn-outline" onClick={reset} tabIndex={sheet ? 0 : -1}>Tozalash</button>
+            <button type="button" className="btn btn-primary" onClick={() => setSheet(false)} tabIndex={sheet ? 0 : -1}>{courses.meta?.total ?? 0} ta natija</button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
