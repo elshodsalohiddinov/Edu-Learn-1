@@ -71,3 +71,8 @@ Namuna to'garaklar (faqat development uchun): `npm run seed:demo-clubs --prefix 
 - Admin: "To'garaklar" (statistika, yaratish/tahrirlash, rahbar biriktirish, arxivlash), "To'garak arizalari".
 - Arizalar paneli: holat vkladkalari (sonlari bilan), qidiruv (ism, familiya, raqam, telefon), to'garak filtri, kompyuterda jadval, telefonda kartalar; telefon raqami bosilsa qo'ng'iroq qilinadi.
 
+## 8. Tekshiruv (2026-12-04)
+
+- Backend: `tests/clubs.test.js` — 11 test (katalog, ariza, validatsiya xabarlari, takror, honeypot/qoralama/yopiq/o'qituvchi, IDOR va bekor qilish, o'qituvchi chegarasi, parallel qabul, noto'g'ri o'tish + bildirishnoma, admin 422/arxiv/statistika, AI asbobida PII yo'q).
+- Frontend: `tests/clubs.test.jsx` — 9 test (telefon niqobi/tekshiruvi, forma validatsiyasi, yuborish, 409 xabari, honeypot, oldindan to'ldirish, karta).
+- Brauzer (Edge, Playwright): 11 ta ekran o'lchami × 3 sahifa — gorizontal siljish yo'q; telefonda kartalar 2 ustun. Forma orqali haqiqiy ariza yuborildi va PostgreSQL'da tekshirildi; admin panelida qabul qilish → bekor qilish va sabab bilan rad etish ishladi, har biri audit jurnalida.
