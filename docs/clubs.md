@@ -63,3 +63,11 @@ Namuna to'garaklar (faqat development uchun): `npm run seed:demo-clubs --prefix 
 | GET / PATCH | `/api/v1/admin/club-applications`, `.../:id/status` | super admin |
 | GET | `/api/v1/admin/clubs/statistics` | super admin |
 
+## 7. Sahifalar
+
+- Ochiq: `/clubs`, `/clubs/:slug`, `/privacy`. Bosh sahifada "To'garaklarni ko'rish" tugmasi va to'garaklar bo'limi (nashr qilingan to'garak bo'lsagina ko'rinadi).
+- Talaba: "To'garak arizalarim".
+- O'qituvchi: "To'garaklarim" (yangi arizalar soni, jadval/tavsifni tahrirlash), "To'garak arizalari".
+- Admin: "To'garaklar" (statistika, yaratish/tahrirlash, rahbar biriktirish, arxivlash), "To'garak arizalari".
+- Arizalar paneli: holat vkladkalari (sonlari bilan), qidiruv (ism, familiya, raqam, telefon), to'garak filtri, kompyuterda jadval, telefonda kartalar; telefon raqami bosilsa qo'ng'iroq qilinadi.
+
