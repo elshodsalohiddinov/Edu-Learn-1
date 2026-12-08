@@ -12,21 +12,28 @@ export const api = axios.create({
 
 // Backend xatosini bir xil ko'rinishga keltiramiz: { status, message, errors }
 export class ApiError extends Error {
-  constructor(status, message, errors = []) {
+  constructor(status, message, errors = [], code) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.code = code; // masalan AI_NOT_CONFIGURED — aniq holatni bilish uchun
   }
 }
 
 api.interceptors.response.use(
   (res) => res,
   (err) => {
+    // Foydalanuvchi so'rovni o'zi bekor qilgan (masalan, yangi harf yozdi) — bu xato emas
+    if (err.code === 'ERR_CANCELED') return Promise.reject(err);
     if (!err.response) {
       return Promise.reject(new ApiError(0, 'Server bilan aloqa yo\'q. Internetni tekshiring.'));
     }
     const { status, data } = err.response;
-    return Promise.reject(new ApiError(status, data?.message || 'Xatolik yuz berdi', data?.errors || []));
+    // API umuman javob bermadi (server o'chiq — dev proksi bo'sh 500/502/504 qaytaradi)
+    if (!data?.message && status >= 500) {
+      return Promise.reject(new ApiError(status, "Server vaqtincha ishlamayapti. Bir ozdan keyin qayta urinib ko'ring.", [], 'SERVER_DOWN'));
+    }
+    return Promise.reject(new ApiError(status, data?.message || 'Xatolik yuz berdi', data?.errors || [], data?.code));
   },
 );
 
