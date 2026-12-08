@@ -42,3 +42,9 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 - Kontekst: kurs, darslar ro'yxati, joriy dars matni, talaba progressi — kirish huquqi tekshirilgandan keyin. Kurs tavsiyalari bazadan (AI o'ylab topgan havola emas). Javob xavfsiz markdown bilan ko'rsatiladi (HTML bajarilmaydi, havolalar bosilmaydi).
 - **SOZLASH KERAK:** `AI_API_KEY`. Kalit yo'q — "AI yordamchi hozircha sozlanmagan", hech qanday soxta javob yo'q. Haqiqiy API bilan javob olish **tekshirilmagan** (kalit yo'q); avtomatik testlar soxta mijoz bilan so'rov shaklini va xatolarni tekshiradi.
 
+## 10. Statistika
+- Talaba: Progress sahifasida 14 kunlik faollik grafigi, ketma-ket kunlar, testlar, sertifikatlar.
+- O'qituvchi: "Statistika" — talabalar, o'rtacha progress, tugatganlar, 6 oylik yozilishlar, kurslar kesimida jadval, test o'tish ulushi, o'rtacha baho.
+- Admin: mavjud statistika + "Tizim holati" (baza, papka, integratsiyalar — kalitlarsiz).
+- Hamma raqam bazadan; ma'lumot yo'q bo'lsa — bo'sh holat matni. Grafik ostida "Jadval ko'rinishi".
+
