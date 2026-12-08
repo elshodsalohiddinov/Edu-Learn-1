@@ -181,3 +181,4 @@ async function chatStream(req, res) {
   res.end();
 }
 
+module.exports = { status, chat, chatStream, buildContext };
