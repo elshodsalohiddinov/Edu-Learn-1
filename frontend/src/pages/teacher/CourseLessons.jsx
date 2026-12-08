@@ -6,35 +6,66 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, Paperclip, Pencil, PlayCircle, Plus, Search, Send, Trash2, Users } from 'lucide-react';
+import LessonMaterials from '../../components/LessonMaterials';
 import { TextField, applyServerErrors } from '../../components/FormField';
 import { Modal, useConfirm } from '../../components/Modal';
 import { Avatar, EmptyState, ErrorState, PageHeader, PageLoader, ProgressBar, StatusBadge } from '../../components/ui';
 import { coursesApi, lessonsApi, teacherApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
-import { formatDate, fullName } from '../../utils/format';
+import { VideoCheck, VideoSearchModal } from './LessonVideo';
+import { VIDEO_LANGUAGES, formatDate, fullName, parseVideoUrl } from '../../utils/format';
 import NotFound from '../public/NotFound';
 
 const lessonSchema = z.object({
   title: z.string().trim().min(3, 'Kamida 3 ta belgi').max(150),
   content: z.string().trim().min(1, 'Dars matni bo\'sh bo\'lmasligi kerak'),
-  videoUrl: z.union([z.literal(''), z.string().trim().url('To\'g\'ri havola kiriting')]).optional(),
+  // Faqat YouTube (watch, youtu.be, shorts, live, embed) yoki Vimeo havolasi. Server ham xuddi shunday tekshiradi.
+  videoUrl: z.string().trim().max(500).optional()
+    .refine((v) => !v || parseVideoUrl(v), 'Faqat YouTube yoki Vimeo havolasi (masalan: https://youtu.be/PkZNo7MFNFg)'),
+  videoTitle: z.string().max(200).optional(),
+  videoAuthor: z.string().max(120).optional(),
+  videoLanguage: z.string().optional(),
   durationMinutes: z.coerce.number().int().min(1, 'Kamida 1 daqiqa').max(600),
   isPreview: z.boolean().optional(),
+  isPublished: z.boolean().optional(),
 });
 
 function LessonModal({ open, onClose, lesson, courseId, onSaved }) {
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
+  const [searchOpen, setSearchOpen] = useState(false);
+  const {
+    register, handleSubmit, setError, watch, setValue, getValues, formState: { errors, isSubmitting, dirtyFields },
+  } = useForm({
     resolver: zodResolver(lessonSchema),
+    mode: 'onTouched', // xato maydondan chiqqanda darhol ko'rinadi
     values: lesson
-      ? { title: lesson.title, content: lesson.content || '', videoUrl: lesson.videoUrl || '', durationMinutes: lesson.durationMinutes, isPreview: lesson.isPreview }
-      : { title: '', content: '', videoUrl: '', durationMinutes: 10, isPreview: false },
+      ? {
+        title: lesson.title, content: lesson.content || '', videoUrl: lesson.originalVideoUrl || '',
+        videoTitle: lesson.videoTitle || '', videoAuthor: lesson.videoAuthor || '', videoLanguage: lesson.videoLanguage || '',
+        durationMinutes: lesson.durationMinutes, isPreview: lesson.isPreview, isPublished: lesson.isPublished,
+      }
+      : {
+        title: '', content: '', videoUrl: '', videoTitle: '', videoAuthor: '', videoLanguage: '',
+        durationMinutes: 10, isPreview: false, isPublished: true,
+      },
   });
+  const videoUrl = watch('videoUrl');
+
+  // Server video ma'lumotini qaytarsa — manba (nom, muallif) saqlanadi; bo'sh maydonlar avtomatik to'ldiriladi
+  const onMeta = (m) => {
+    if (!m?.embeddable) return;
+    setValue('videoTitle', m.title || '');
+    setValue('videoAuthor', m.author || '');
+    if (!getValues('title')?.trim() && m.title) setValue('title', m.title.slice(0, 150), { shouldValidate: true });
+    if (m.durationSeconds && !dirtyFields.durationMinutes) setValue('durationMinutes', Math.min(600, Math.max(1, Math.round(m.durationSeconds / 60))));
+  };
 
   const onSubmit = async (values) => {
+    const body = { ...values };
+    if (!body.videoUrl) Object.assign(body, { videoTitle: null, videoAuthor: null, videoLanguage: null });
     try {
-      if (lesson) await lessonsApi.update(lesson.id, values);
-      else await lessonsApi.create(courseId, values);
+      if (lesson) await lessonsApi.update(lesson.id, body);
+      else await lessonsApi.create(courseId, body);
       toast.success(lesson ? 'Dars saqlandi' : 'Dars qo\'shildi');
       onSaved();
       onClose();
