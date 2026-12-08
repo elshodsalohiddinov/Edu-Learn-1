@@ -123,3 +123,37 @@ function scopeBlock(scope) {
   return `<yonalishlar>\nKurs yo'nalishlari: ${dirs}\nTo'garaklar: ${clubs}\n</yonalishlar>`;
 }
 
+function contextBlock({ course, lesson, lessons, recommendations, progress, user, page, club, scope } = {}) {
+  const parts = [];
+  if (user) parts.push(`Foydalanuvchi: ${user.firstName || ''} (${{ STUDENT: 'talaba', TEACHER: "o'qituvchi", SUPER_ADMIN: 'administrator' }[user.role] || user.role})`);
+  else parts.push("Foydalanuvchi: mehmon (tizimga kirmagan; kursga yozilish uchun ro'yxatdan o'tishi kerak)");
+  if (page) parts.push(`Foydalanuvchi hozir turgan sahifa: ${page}`);
+  if (club) {
+    parts.push(`To'garak sahifasi: ${club.title} — ${club.shortDescription}`);
+    if (club.scheduleText) parts.push(`Jadval: ${club.scheduleText}`);
+    parts.push(`Format: ${club.mode}; qabul: ${club.enrollmentOpen ? 'ochiq' : 'yopiq'}${club.minAge || club.maxAge ? `; yosh: ${club.minAge ?? '?'}–${club.maxAge ?? '?'}` : ''}`);
+  }
+  if (course) {
+    parts.push(`Kurs: ${course.title}`);
+    if (course.shortDescription) parts.push(`Qisqacha: ${course.shortDescription}`);
+    if (course.level) parts.push(`Daraja: ${course.level}`);
+  }
+  if (lessons?.length) parts.push(`Kurs darslari: ${lessons.map((l, i) => `${i + 1}) ${l.title}`).join('; ')}`);
+  if (progress) parts.push(`Talaba progressi: ${progress.completed}/${progress.total} dars tugatilgan`);
+  if (lesson) {
+    parts.push(`Joriy dars: ${lesson.title}`);
+    if (lesson.videoTitle) parts.push(`Dars videosi: «${lesson.videoTitle}»${lesson.videoAuthor ? ` — ${lesson.videoAuthor}` : ''}`);
+    if (lesson.content) parts.push(`Dars matni:\n${String(lesson.content).slice(0, 6000)}`);
+  }
+  let out = `${scopeBlock(scope)}\n<kontekst>\n${parts.join('\n') || "Kontekst yo'q — umumiy savol."}\n</kontekst>`;
+  if (recommendations?.length) {
+    out += `\n<tavsiyalar>\n${recommendations.map((c) => `- ${c.title} (${c.category || 'kurs'}, ${c.level})`).join('\n')}\n</tavsiyalar>`;
+  }
+  return out;
+}
+
+const MAX_TOOL_ROUNDS = 4;
+const textOf = (response) => response.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+// Chuqurroq o'ylash kerak bo'lgan amallar (tushuntirish, test, reja) — "low"; oddiy suhbat — sozlamadagi (standart: minimal)
+const DEEP_ACTIONS = new Set(['explain', 'quiz', 'plan', 'example']);
+
