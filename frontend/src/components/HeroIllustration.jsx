@@ -66,7 +66,7 @@ export default function HeroIllustration() {
         {/* kitoblar va krujka */}
         <rect x="108" y="282" width="62" height="12" rx="3" fill="#f472b6" />
         <rect x="114" y="270" width="56" height="12" rx="3" fill="#38bdf8" />
-        <rect x="104" y="294" width="70" height="12" rx="3" fill="#6236f5" />
+        <rect x="104" y="294" width="70" height="12" rx="3" fill="#4f46e5" />
         <rect x="378" y="276" width="26" height="30" rx="6" fill="#fff" />
         <path d="M404 284c10 0 10 14 0 14" fill="none" stroke="#fff" strokeWidth="4" />
         <path d="M386 266c-4-6 4-8 0-14M396 266c-4-6 4-8 0-14" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity=".8" />
