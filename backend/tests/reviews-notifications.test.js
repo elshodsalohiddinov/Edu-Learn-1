@@ -60,3 +60,45 @@ describe('Sharhlar', () => {
   });
 });
 
+describe('Bildirishnomalar', () => {
+  it('dars nashr qilinganda yozilgan talabalarga NEW_LESSON — bir marta', async () => {
+    const t = await asTeacher();
+    const r = await t.post(`${API}/courses/${course.id}/lessons`).send({ title: 'Bildirishnoma uchun yangi dars', content: 'Matn '.repeat(10), durationMinutes: 5, isPublished: false });
+    expect(r.status).toBe(201);
+    const id = r.body.data.id;
+    expect(await prisma.notification.count({ where: { userId: me.id, dedupeKey: `lesson-published:${id}` } })).toBe(0);
+    await t.patch(`${API}/lessons/${id}`).send({ isPublished: true });
+    await t.patch(`${API}/lessons/${id}`).send({ isPublished: false });
+    await t.patch(`${API}/lessons/${id}`).send({ isPublished: true });
+    expect(await prisma.notification.count({ where: { userId: me.id, dedupeKey: `lesson-published:${id}` } })).toBe(1);
+  });
+
+  it('ro\'yxat, o\'qilmaganlar soni, o\'qildi, hammasi o\'qildi; begonaniki — 404', async () => {
+    const s = await asStudent();
+    const c = await s.get(`${API}/notifications/unread-count`);
+    expect(c.body.data.unread).toBeGreaterThan(0);
+    const list = await s.get(`${API}/notifications`).query({ unread: 'true' });
+    const n = list.body.data[0];
+    expect((await (await asStudent2()).patch(`${API}/notifications/${n.id}/read`)).status).toBe(404);
+    expect((await s.patch(`${API}/notifications/${n.id}/read`)).status).toBe(200);
+    await s.post(`${API}/notifications/read-all`);
+    expect((await s.get(`${API}/notifications/unread-count`)).body.data.unread).toBe(0);
+    expect((await guest().get(`${API}/notifications`)).status).toBe(401);
+  });
+
+  it('yozilish — o\'qituvchiga ENROLLED; rol o\'zgarishi — ROLE_CHANGED', async () => {
+    const s2 = await asStudent2();
+    const s2user = await prisma.user.findUnique({ where: { email: 'sevara@edulearn.uz' } });
+    const target = await prisma.course.findFirst({ where: { status: 'PUBLISHED', enrollments: { none: { studentId: s2user.id } } } });
+    const e = await s2.post(`${API}/courses/${target.id}/enroll`);
+    expect(e.status).toBe(201);
+    expect(await prisma.notification.count({ where: { userId: target.teacherId, type: 'ENROLLED', dedupeKey: `enrolled:${e.body.data.id}` } })).toBe(1);
+    await s2.delete(`${API}/courses/${target.id}/enroll`);
+
+    const a = await asAdmin();
+    const before = await prisma.notification.count({ where: { userId: s2user.id, type: 'ROLE_CHANGED' } });
+    await a.patch(`${API}/admin/users/${s2user.id}/role`).send({ role: 'TEACHER' });
+    await a.patch(`${API}/admin/users/${s2user.id}/role`).send({ role: 'STUDENT' });
+    expect(await prisma.notification.count({ where: { userId: s2user.id, type: 'ROLE_CHANGED' } })).toBe(before + 2);
+  });
+});
