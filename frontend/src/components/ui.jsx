@@ -16,7 +16,27 @@ export function PageLoader() {
   );
 }
 
-export function SkeletonGrid({ count = 6, className = 'h-72' }) {
+// variant="course" — kurs kartalari bilan bir xil to'r (telefonda 2 ustun) va karta shaklidagi skelet
+export function SkeletonGrid({ count = 6, className = 'h-72', variant }) {
+  if (variant === 'course') {
+    return (
+      <div className="card-grid-wrap" aria-busy="true" aria-label="Yuklanmoqda">
+        <div className="card-grid">
+          {Array.from({ length: count }, (_, i) => (
+            <div key={i} className="card overflow-hidden rounded-[14px]">
+              <div className="skeleton aspect-[16/10] rounded-none" />
+              <div className="space-y-2 p-2.5">
+                <div className="skeleton h-2.5 w-1/2 rounded" />
+                <div className="skeleton h-3.5 w-full rounded" />
+                <div className="skeleton h-3.5 w-3/4 rounded" />
+                <div className="skeleton mt-3 h-10 rounded-xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Yuklanmoqda">
       {Array.from({ length: count }, (_, i) => <div key={i} className={cn('skeleton', className)} />)}
@@ -109,13 +129,14 @@ export function StatCard({ icon: Icon, label, value, tone = 'brand' }) {
     red: 'bg-red-50 text-red-600',
   };
   return (
-    <div className={cn('flex items-center gap-4 rounded-2xl p-5', tones[tone])}>
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/80">
-        <Icon className="size-6" aria-hidden="true" />
+    // Telefonda: ikon tepada, matn pastda (2 ustunga sig'adi); planshetdan boshlab yonma-yon
+    <div className={cn('flex min-w-0 flex-col items-start gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-5', tones[tone])}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface/80 sm:size-12">
+        <Icon className="size-5 sm:size-6" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm text-ink/80">{label}</p>
-        <p className="text-2xl font-bold text-ink tabular-nums">{value}</p>
+        <p className="line-clamp-2 break-words text-[11px] leading-tight text-ink/80 min-[400px]:text-xs sm:text-sm">{label}</p>
+        <p className="mt-0.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{value}</p>
       </div>
     </div>
   );
@@ -140,7 +161,7 @@ export function Breadcrumbs({ items }) {
 export function PageHeader({ title, subtitle, actions }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="min-w-0">
         <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
       </div>
