@@ -103,3 +103,11 @@ r.get('/courses/:courseId/lessons/count', validate({ params: s.courseIdParam }),
 });
 ```
 
+## Kim qaysi fayllarni bilishi shart
+
+| Rol | Fayllar |
+|---|---|
+| Backend | `src/app.js`, `src/routes/index.js`, `src/middleware/*`, `src/controllers/*`, `src/validators/*`, `tests/*` |
+| Ma'lumotlar bazasi | `prisma/schema.prisma`, `prisma/migrations/*`, `prisma/seed.js`, `src/services/progress.js`, `controllers/admin.controller.js` (stats so'rovlari), `scripts/db.mjs` |
+| Frontend | `src/app/App.jsx`, `src/contexts/AuthContext.jsx`, `src/services/*`, `src/components/*`, `src/pages/**` |
+| Team lead | `README.md`, `docs/*`, GitHub jarayoni, demo ssenariysi va qolgan qismlarning umumiy arxitekturasi |
