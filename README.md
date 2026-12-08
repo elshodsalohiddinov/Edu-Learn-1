@@ -454,3 +454,11 @@ O'qituvchi talabi: loyihaning qaysi qismida AI ishlatilgani, unga nima so'ralgan
 
 Har bir yozuv bir qatordan iborat bo'lsin. AI kodida topilgan xatoni tuzatgan commit xabarida ham buni ko'rsating, masalan: `fix(auth): ... (AI ... qilgan edi)`.
 
+## Jamoa
+
+| A'zo | GitHub | Rol |
+|---|---|---|
+| _Ism Familiya_ | @username | Team lead |
+| _Ism Familiya_ | @username | Backend dasturchi |
+| _Ism Familiya_ | @username | Ma'lumotlar bazasi |
+| _Ism Familiya_ | @username | Frontend dasturchi |
