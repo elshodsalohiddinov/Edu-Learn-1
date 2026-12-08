@@ -203,3 +203,179 @@ export function Register() {
     </AuthShell>
   );
 }
+
+// ---------- Parolni unutdim ----------
+const forgotSchema = z.object({ email: z.string().trim().min(1, 'Email kiriting').email('Email noto\'g\'ri formatda') });
+
+export function ForgotPassword() {
+  useTitle('Parolni tiklash');
+  const [sent, setSent] = useState(false);
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(forgotSchema) });
+
+  const onSubmit = async ({ email }) => {
+    try {
+      await authApi.forgotPassword(email);
+      setSent(true);
+    } catch (e) {
+      applyServerErrors(e, setError);
+      setError('root', { message: e.message });
+    }
+  };
+
+  return (
+    <AuthShell title="Parolni tiklash" subtitle="Email manzilingizni kiriting — parolni yangilash havolasini yuboramiz.">
+      {sent ? (
+        <div>
+          <Alert tone="success"><MailCheck className="mr-1 inline size-4" /> Agar bu email ro'yxatdan o'tgan bo'lsa, parolni tiklash havolasi yuborildi. Havola 30 daqiqa amal qiladi.</Alert>
+          <Link to="/login" className="btn btn-outline w-full"><ArrowLeft /> Kirish sahifasiga qaytish</Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          {errors.root && <Alert>{errors.root.message}</Alert>}
+          <TextField label="Email" type="email" autoComplete="email" placeholder="siz@gmail.com" {...register('email')} error={errors.email?.message} />
+          <button type="submit" className="btn btn-primary btn-lg w-full" disabled={isSubmitting}>
+            <KeyRound /> {isSubmitting ? 'Yuborilmoqda...' : 'Havola yuborish'}
+          </button>
+          <p className="mt-6 text-center text-sm text-muted">
+            Parol esingizga tushdimi? <Link to="/login" className="font-semibold text-brand-700 hover:underline">Kirish</Link>
+          </p>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
+
+// ---------- Yangi parol o'rnatish (havoladagi token bilan) ----------
+const resetSchema = z
+  .object({ password: newPassword, confirmPassword: z.string().min(1, 'Parolni tasdiqlang') })
+  .refine((d) => d.password === d.confirmPassword, { path: ['confirmPassword'], message: 'Parollar mos kelmadi' });
+
+export function ResetPassword() {
+  useTitle('Yangi parol');
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const token = params.get('token') || '';
+  const validToken = /^[a-f0-9]{64}$/.test(token);
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(resetSchema) });
+
+  const onSubmit = async (values) => {
+    try {
+      await authApi.resetPassword({ token, ...values });
+      toast.success('Parol yangilandi. Endi yangi parol bilan kiring.');
+      navigate('/login', { replace: true });
+    } catch (e) {
+      applyServerErrors(e, setError);
+      setError('root', { message: e.message });
+    }
+  };
+
+  return (
+    <AuthShell title="Yangi parol o'rnatish" subtitle="Yangi parolni kiriting va tasdiqlang.">
+      {!validToken ? (
+        <div>
+          <Alert>Havola noto'g'ri yoki buzilgan. Parolni tiklashni qaytadan so'rang.</Alert>
+          <Link to="/forgot-password" className="btn btn-primary w-full">Qaytadan so'rash</Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          {errors.root && <Alert>{errors.root.message}</Alert>}
+          <PasswordField label="Yangi parol" autoComplete="new-password" hint="Kamida 8 ta belgi, harf va raqam" {...register('password')} error={errors.password?.message} />
+          <PasswordField label="Parolni tasdiqlang" autoComplete="new-password" {...register('confirmPassword')} error={errors.confirmPassword?.message} />
+          <button type="submit" className="btn btn-primary btn-lg w-full" disabled={isSubmitting}>
+            <KeyRound /> {isSubmitting ? 'Saqlanmoqda...' : 'Parolni saqlash'}
+          </button>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
+
+// ---------- /admin/login — "EduLearn Control Center" ----------
+// Oddiy kirish sahifasidan ataylab farq qiladi: to'q fon, Google tugmasi yo'q, ro'yxatdan o'tish yo'q.
+export function AdminLogin() {
+  useTitle('EduLearn Control Center');
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(loginSchema) });
+
+  const onSubmit = async (values) => {
+    try {
+      const user = await login(values, { admin: true });
+      navigate(targetAfterLogin(user, location.state?.from), { replace: true });
+    } catch (e) {
+      applyServerErrors(e, setError);
+      setError('root', { message: e.message });
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <LogoMark className="size-14" />
+          <h1 className="mt-4 text-2xl font-bold text-white">EduLearn Control Center</h1>
+          <p className="mt-1 text-sm text-slate-400">Faqat platforma administratorlari uchun</p>
+        </div>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:p-8 [&_.label]:text-slate-200 [&_.input]:border-slate-700 [&_.input]:bg-slate-950 [&_.input]:text-white">
+          {errors.root && <Alert>{errors.root.message}</Alert>}
+          <TextField label="Administrator email" type="email" autoComplete="username" {...register('email')} error={errors.email?.message} />
+          <PasswordField autoComplete="current-password" {...register('password')} error={errors.password?.message} />
+          <button type="submit" className="btn btn-primary btn-lg mt-2 w-full" disabled={isSubmitting}>
+            <ShieldCheck /> {isSubmitting ? 'Tekshirilmoqda...' : 'Boshqaruv paneliga kirish'}
+          </button>
+        </form>
+        <p className="mt-6 text-center text-sm text-slate-500">
+          O'qituvchimisiz? <Link to="/teacher/login" className="font-semibold text-brand-300 hover:underline">O'qituvchilar kirishi</Link>
+          {' · '}Talabamisiz? <Link to="/login" className="font-semibold text-brand-300 hover:underline">Oddiy kirish</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ---------- /teacher/login — "O'qituvchilar paneli" ----------
+// Faqat TEACHER kiradi (server /auth/teacher/login). Ko'rinishi o'qituvchi paneliga mos — och indigo.
+// O'qituvchi bo'lish uchun ariza talaba akkauntidan yuboriladi, shuning uchun bu yerda ro'yxatdan o'tish yo'q.
+export function TeacherLogin() {
+  useTitle("O'qituvchilar paneli — kirish");
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(loginSchema) });
+
+  const onSubmit = async (values) => {
+    try {
+      const user = await login(values, { teacher: true });
+      navigate(targetAfterLogin(user, location.state?.from), { replace: true });
+    } catch (e) {
+      applyServerErrors(e, setError);
+      setError('root', { message: e.message });
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-violet-100 px-4 py-10 dark:from-[#0b1020] dark:via-[#10163a] dark:to-[#1a1240]">
+      <div className="w-full max-w-md">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <LogoMark className="size-14" />
+          <h1 className="mt-4 text-2xl font-bold">O'qituvchilar paneli</h1>
+          <p className="mt-1 text-sm text-muted">Kurslar, darslar, testlar va to'garak arizalarini boshqarish</p>
+        </div>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="card p-6 shadow-pop sm:p-8">
+          {errors.root && <Alert>{errors.root.message}</Alert>}
+          <TextField label="O'qituvchi email" type="email" autoComplete="username" inputMode="email" {...register('email')} error={errors.email?.message} />
+          <PasswordField autoComplete="current-password" {...register('password')} error={errors.password?.message} />
+          <button type="submit" className="btn btn-primary btn-lg mt-2 w-full" disabled={isSubmitting}>
+            <Presentation /> {isSubmitting ? 'Tekshirilmoqda...' : "O'qituvchi paneliga kirish"}
+          </button>
+          <Link to="/forgot-password" className="mt-4 block text-center text-sm font-semibold text-brand-700 hover:underline">Parolni unutdingizmi?</Link>
+        </form>
+        <div className="mt-6 grid gap-1.5 text-center text-sm text-muted">
+          <p>O'qituvchi bo'lmoqchimisiz? Talaba sifatida kiring va <b>Profil</b> sahifasidan "O'qituvchi bo'lish uchun ariza" yuboring.</p>
+          <p><Link to="/login" className="font-semibold text-brand-700 hover:underline">Oddiy kirish sahifasi</Link> · <Link to="/" className="font-semibold text-brand-700 hover:underline">Bosh sahifa</Link></p>
+        </div>
+      </div>
+    </div>
+  );
+}
