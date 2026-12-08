@@ -186,3 +186,92 @@ erDiagram
 
 To'liq sxema: [backend/prisma/schema.prisma](backend/prisma/schema.prisma)
 
+## REST API
+
+ULTRA 5.0 endpointlarining to'liq ro'yxati: [docs/api.md](docs/api.md).
+
+Prefiks: `/api/v1`. Autentifikatsiya **HttpOnly cookie** orqali ishlaydi: login javobida cookie o'rnatiladi va brauzer uni avtomatik yuboradi.
+
+**Javob formati**
+```json
+{ "success": true, "data": { }, "meta": { "page": 1, "limit": 12, "total": 9, "totalPages": 1 } }
+{ "success": false, "message": "Ma'lumotlar noto'g'ri", "errors": [{ "field": "email", "message": "Email noto'g'ri formatda" }] }
+```
+
+**Status kodlar:**
+- `200` OK
+- `201` yaratildi
+- `204` o'chirildi
+- `400` noto'g'ri JSON yoki ID
+- `401` kirilmagan
+- `403` ruxsat yo'q
+- `404` topilmadi
+- `409` takroriy yoki bog'liq ma'lumot bor
+- `422` validatsiya xatosi
+- `429` juda ko'p urinish
+- `500` server xatosi
+
+| Metod | Manzil | Kim | Tavsif |
+|---|---|---|---|
+| **Auth** ||||
+| POST | `/auth/register` | mehmon | `{firstName, lastName, email, password, confirmPassword}` → 201, rol har doim STUDENT |
+| POST | `/auth/login` | mehmon | `{email, password}` → cookie + `{user}`; super admin → 403 |
+| POST | `/auth/admin/login` | mehmon | faqat SUPER_ADMIN; boshqa rol → 401 (umumiy xabar) |
+| POST | `/auth/logout` | hamma | cookie o'chiriladi → 204 |
+| GET | `/auth/me` | kirgan | joriy foydalanuvchi (`hasPassword`, `googleLinked` belgilari bilan) |
+| GET | `/auth/config` | hamma | `{google: true\|false}` — Google tugmasini ko'rsatish uchun |
+| POST | `/auth/forgot-password` | mehmon | `{email}` → har doim 200 |
+| POST | `/auth/reset-password` | mehmon | `{token, password, confirmPassword}`; yaroqsiz/eskirgan token → 400 |
+| GET | `/auth/google?mode=login\|link&returnTo=` | brauzer | Google sahifasiga 302 (state + nonce cookie'da) |
+| GET | `/auth/google/callback` | Google | code → id_token tekshiruvi → cookie → panelga 302 |
+| **Profil** ||||
+| GET / PATCH | `/users/me` | kirgan | profil; `{firstName, lastName, bio, avatarUrl}` |
+| PATCH | `/users/me/password` | kirgan | `{currentPassword, newPassword, confirmPassword}` |
+| **Kategoriyalar (CRUD)** ||||
+| GET | `/categories`, `/categories/:id` | hamma | ro'yxat (nashr qilingan kurslar soni bilan) |
+| POST / PATCH / DELETE | `/categories`, `/categories/:id` | admin | kursi bor kategoriyani o'chirish → 409 |
+| **Kurslar (CRUD)** ||||
+| GET | `/courses?search=&category=&level=&sort=newest\|popular\|title\|oldest&page=&limit=` | hamma | faqat PUBLISHED, sahifalangan |
+| GET | `/courses/:idOrSlug` | hamma | kurs + syllabus + `viewer` (isEnrolled, canManage, progress) |
+| POST | `/courses` | o'qituvchi | `{title, shortDescription, description, categoryId, level, thumbnailUrl?}` → DRAFT |
+| PATCH / DELETE | `/courses/:id` | egasi, admin | `status`: DRAFT yoki PUBLISHED; darssiz kurs nashr qilinmaydi (422), admin yashirgan kursni o'qituvchi ocholmaydi (403) |
+| **Darslar** ||||
+| GET | `/courses/:courseId/lessons` | hamma | yopiq darslar uchun `content: null, locked: true`; nashr qilinmagan darslar faqat egasi va adminga; video `videoProvider` + `videoId` ko'rinishida |
+| POST | `/courses/:courseId/lessons` | egasi, admin | `{title, content, videoUrl?, durationMinutes, isPreview, isPublished}`; videoUrl faqat YouTube (watch, youtu.be, shorts, embed) yoki Vimeo → aks holda 422 |
+| PUT | `/courses/:courseId/lessons/order` | egasi, admin | `{lessonIds: [...]}` — tartibni o'zgartirish |
+| PATCH / DELETE | `/lessons/:lessonId` | egasi, admin | darsni yangilash / o'chirish |
+| **Yozilish va progress** ||||
+| POST / DELETE | `/courses/:courseId/enroll` | talaba | yozilish (takror → 409) / chiqish (progress ham o'chadi) |
+| GET | `/students/me/enrollments` | talaba | kurslarim + har biri bo'yicha progress |
+| GET | `/courses/:courseId/progress` | talaba | `{total, completed, percent, completedLessonIds, nextLessonId}` |
+| PATCH | `/lessons/:lessonId/progress` | talaba | `{completed: true\|false}` — takroriy yozuv yaratmaydi; nashr qilinmagan dars → 404 |
+| **Sevimli kurslar (talaba)** ||||
+| GET | `/favorites?sort=newest\|oldest\|title&page=&limit=` | talaba | faqat o'z saqlagan (nashr qilingan) kurslari |
+| POST | `/favorites/:courseId` | talaba | yangi → 201, allaqachon saqlangan → 200 (dublikat yo'q); nashr qilinmagan/yo'q kurs → 404 |
+| DELETE | `/favorites/:courseId` | talaba | → 204 (takror o'chirish ham 204) |
+| **O'qituvchi** ||||
+| GET | `/teacher/courses` | o'qituvchi | o'z kurslari (barcha holatlar) |
+| GET | `/teacher/courses/:courseId/students` | egasi, admin | yozilgan talabalar va progress |
+| GET | `/teacher/students` | o'qituvchi | barcha kurslarimdagi talabalar (kurs, progress, sana) |
+| **O'qituvchi bo'lish arizasi** ||||
+| POST | `/teacher-requests` | talaba | `{expertise, experience}` → 201; ko'rib chiqilayotgan ariza bo'lsa 409 |
+| GET | `/teacher-requests/my` | talaba | o'z arizalari va holati |
+| GET | `/admin/teacher-requests?status=PENDING` | admin | arizalar ro'yxati |
+| PATCH | `/admin/teacher-requests/:id` | admin | `{status: "APPROVED"\|"REJECTED"}` — qabul qilinsa rol TEACHER bo'ladi; qayta qaror 409 |
+| **Admin** ||||
+| GET | `/admin/stats` | admin | jamlangan ko'rsatkichlar, so'nggi foydalanuvchilar va kurslar, oylik yozilishlar, kategoriyalar |
+| GET | `/admin/users?search=&role=&status=&provider=&page=` | admin | foydalanuvchilar: email, kirish usuli, rol, oxirgi kirish |
+| GET | `/admin/teachers?search=&status=&page=` | admin | o'qituvchilar: kurslar va talabalar soni |
+| GET | `/admin/audit-logs?action=&targetUserId=&page=` | admin | rol/holat o'zgarishlari tarixi |
+| PATCH | `/admin/users/:id/role` | admin | `{role: "TEACHER"\|"STUDENT"}` → audit log |
+| PATCH | `/admin/users/:id/status` | admin | `{isActive: false}` — bloklash → audit log |
+| GET | `/admin/courses?search=&status=&page=` | admin | barcha holatdagi kurslar |
+| PATCH | `/admin/courses/:id/status` | admin | `{status: "PUBLISHED"\|"ARCHIVED"\|...}` |
+| GET / PATCH | `/admin/messages`, `/admin/messages/:id/read` | admin | bog'lanish xabarlari |
+| **Ochiq** ||||
+| GET | `/teachers`, `/teachers/:id` | hamma | o'qituvchilar va ularning kurslari |
+| GET | `/stats` | hamma | bosh sahifa raqamlari |
+| POST | `/contact` | hamma | `{name, email, subject?, message}` → bazaga saqlanadi |
+
+Postman to'plami: [docs/EduLearn.postman_collection.json](docs/EduLearn.postman_collection.json) (ULTRA 4.0 dagi yangi endpointlar unga hali qo'shilmagan).
+
