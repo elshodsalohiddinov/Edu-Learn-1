@@ -76,3 +76,73 @@ export function AdminClubs() {
         </label>
       </div>
 
+      {list.loading && <SkeletonGrid count={3} className="h-20" />}
+      {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
+      {list.data && (list.data.length === 0 ? (
+        <EmptyState icon={Users} title="To'garaklar topilmadi" text="Yangi to'garak qo'shing yoki filtrni o'zgartiring." action={<button type="button" className="btn btn-primary" onClick={() => setEdit({})}><Plus /> Yangi to'garak</button>} />
+      ) : (
+        <div className="card table-wrap overflow-x-auto">
+          <table className="table-stack w-full text-sm">
+            <thead className="text-left text-muted">
+              <tr className="border-b border-line">
+                <th className="px-4 py-3 font-semibold">To'garak</th>
+                <th className="px-4 py-3 font-semibold">Rahbar</th>
+                <th className="px-4 py-3 font-semibold">Holat</th>
+                <th className="px-4 py-3 font-semibold">Joylar</th>
+                <th className="px-4 py-3 font-semibold">Arizalar</th>
+                <th className="px-4 py-3 text-right font-semibold">Amallar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.data.map((c) => (
+                <tr key={c.id} className="border-b border-line align-top last:border-0">
+                  <td data-label="" className="px-4 py-3">
+                    <p className="font-semibold">{c.title} {c.isDemo && <span className="badge ml-1 bg-amber-100 text-amber-800">Namuna</span>}</p>
+                    <p className="text-xs text-muted">{MODES[c.mode]}{c.category ? ` · ${c.category.name}` : ''}</p>
+                  </td>
+                  <td data-label="Rahbar" className="px-4 py-3">{c.teacher ? fullName(c.teacher) : <span className="text-amber-700">Biriktirilmagan</span>}</td>
+                  <td data-label="Holat" className="px-4 py-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className={cn('badge', STATUS_TONE[c.status])}>{CLUB_STATUS[c.status]}</span>
+                      {c.status === 'PUBLISHED' && <EnrollmentBadge state={c.enrollment} />}
+                    </div>
+                  </td>
+                  <td data-label="Joylar" className="px-4 py-3 tabular-nums">{c.capacity != null ? `${c.capacity - c.seatsLeft} / ${c.capacity}` : 'Cheklanmagan'}</td>
+                  <td data-label="Arizalar" className="px-4 py-3"><Link to={`/admin/club-applications?clubId=${c.id}`} className="font-semibold text-brand-700 hover:underline">{c.applicationCount} ta</Link></td>
+                  <td data-label="Amallar" className="px-4 py-3">
+                    <div className="flex justify-end gap-1.5">
+                      {c.status === 'PUBLISHED' && <Link to={`/clubs/${c.slug}`} className="btn btn-ghost btn-sm" aria-label={`${c.title} sahifasi`} title="Sahifasi"><ExternalLink className="size-4" /></Link>}
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => setEdit(c)}><Pencil className="size-4" /> Tahrirlash</button>
+                      {c.status !== 'ARCHIVED' || c.applicationCount === 0 ? (
+                        <button type="button" className="btn btn-ghost btn-sm text-red-600 hover:bg-red-50" onClick={() => remove(c)} aria-label={`${c.title}ni o'chirish yoki arxivlash`} title={c.applicationCount ? 'Arxivlash' : "O'chirish"}><Archive className="size-4" /></button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <Pagination meta={list.meta} onPage={(p) => set({ page: String(p) })} />
+
+      <Modal open={edit !== null} onClose={() => setEdit(null)} title={edit?.id ? "To'garakni tahrirlash" : "Yangi to'garak"} size="max-w-2xl">
+        {edit !== null && <ClubEditor club={edit} teachers={teachers.data || []} categories={categories.data || []} onCancel={() => setEdit(null)} onSaved={() => { setEdit(null); refresh(); }} />}
+      </Modal>
+    </div>
+  );
+}
+
+const EMPTY = { title: '', shortDescription: '', description: '', categoryId: '', teacherId: '', coverUrl: '', mode: 'OFFLINE', locationText: '', scheduleText: '', minAge: '', maxAge: '', capacity: '', status: 'DRAFT', enrollmentOpen: true };
+
+function ClubEditor({ club, teachers, categories, onCancel, onSaved }) {
+  const [v, setV] = useState(() => {
+    const base = { ...EMPTY };
+    for (const k of Object.keys(EMPTY)) if (club[k] != null) base[k] = club[k];
+    return base;
+  });
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const ch = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const num = (x) => (x === '' || x == null ? null : Number(x));
+
