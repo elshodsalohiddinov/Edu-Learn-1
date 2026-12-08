@@ -207,3 +207,61 @@ async function start(req, res) {
   });
 }
 
+// POST /api/v1/quizzes/:quizId/submit
+async function submit(req, res) {
+  const quiz = await studentQuiz(req.user, req.valid.params.quizId);
+  const { attemptId, answers } = req.valid.body;
+  const attempt = await prisma.quizAttempt.findUnique({ where: { id: attemptId } });
+  // Boshqa talabaning urinishi yoki boshqa test — mavjud emasdek javob (IDOR)
+  if (!attempt || attempt.userId !== req.user.id || attempt.quizId !== quiz.id) throw ApiError.notFound('Urinish topilmadi');
+  if (attempt.submittedAt) throw new ApiError(409, 'Bu urinish allaqachon topshirilgan', undefined, 'ATTEMPT_SUBMITTED');
+
+  const full = await prisma.quiz.findUnique({ where: { id: quiz.id }, include: FULL });
+  const deadline = deadlineOf(quiz, attempt);
+  const late = deadline && Date.now() > deadline.getTime() + GRACE_MS;
+
+  // Har bir savolga bitta javob; boshqa testning savol/varianti hisobga olinmaydi
+  const chosen = new Map();
+  for (const a of answers) if (!chosen.has(a.questionId)) chosen.set(a.questionId, a.optionId);
+  let correct = 0;
+  const review = full.questions.map((q) => {
+    const optionId = late ? null : (q.options.some((o) => o.id === chosen.get(q.id)) ? chosen.get(q.id) : null);
+    const right = q.options.find((o) => o.isCorrect);
+    if (optionId && optionId === right?.id) correct += 1;
+    return { questionId: q.id, optionId, correctOptionId: right?.id ?? null };
+  });
+  const total = full.questions.length;
+  const percent = total ? Math.round((correct / total) * 100) : 0;
+  const passed = percent >= quiz.passPercent;
+
+  // Poyga holati: ikki parallel "topshirish" — faqat bittasi o'tadi
+  const upd = await prisma.quizAttempt.updateMany({
+    where: { id: attempt.id, submittedAt: null },
+    data: { submittedAt: late ? deadline : new Date(), correct, total, percent, passed, answers: review.map(({ questionId, optionId }) => ({ questionId, optionId })) },
+  });
+  if (!upd.count) throw new ApiError(409, 'Bu urinish allaqachon topshirilgan', undefined, 'ATTEMPT_SUBMITTED');
+
+  const used = await prisma.quizAttempt.count({ where: { quizId: quiz.id, userId: req.user.id } });
+  const noAttemptsLeft = quiz.maxAttempts > 0 && used >= quiz.maxAttempts;
+  const reveal = passed || noAttemptsLeft;
+
+  await notifySafe([req.user.id], {
+    type: 'QUIZ_GRADED',
+    title: `Test natijasi: ${quiz.title} — ${percent}%`,
+    body: passed ? "Tabriklaymiz, testdan o'tdingiz!" : `O'tish uchun ${quiz.passPercent}% kerak edi.`,
+    link: `/student/quizzes/${quiz.id}`,
+    dedupeKey: `quiz-graded:${attempt.id}`,
+  });
+
+  let certificate = null;
+  if (passed && quiz.isFinal) certificate = await tryIssueCertificate(req.user.id, quiz.courseId);
+
+  sendSuccess(res, {
+    correct, total, percent, passed, late: Boolean(late), passPercent: quiz.passPercent,
+    attemptsLeft: quiz.maxAttempts === 0 ? null : Math.max(0, quiz.maxAttempts - used),
+    // To'g'ri javoblar faqat o'tganda yoki urinishlar tugaganda
+    review: review.map((r) => ({ questionId: r.questionId, optionId: r.optionId, correct: r.optionId != null && r.optionId === r.correctOptionId, ...(reveal ? { correctOptionId: r.correctOptionId } : {}) })),
+    certificate,
+  });
+}
+
