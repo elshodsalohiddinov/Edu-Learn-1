@@ -116,6 +116,8 @@ model Course {
   status           CourseStatus @default(DRAFT)
   teacherId        Int
   categoryId       Int
+  // Demo (namuna) kurs: faqat development uchun seed:video-lessons yaratadi
+  isDemo           Boolean      @default(false)
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
