@@ -147,6 +147,13 @@ export default function App() {
                 <Route path="courses/:id/lessons" element={<CourseLessons />} />
                 <Route path="courses/:id/students" element={<CourseStudents />} />
                 <Route path="students" element={<TeacherStudents />} />
+                <Route path="stats" element={<TeacherStats />} />
+                <Route path="quizzes" element={<TeacherQuizzes />} />
+                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="ai" element={<AiPage />} />
+                <Route path="questions" element={<TeacherQuestions />} />
+                <Route path="clubs" element={<TeacherClubs />} />
+                <Route path="club-applications" element={<TeacherClubApplications />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
             </Route>
