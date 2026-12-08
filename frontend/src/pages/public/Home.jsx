@@ -142,16 +142,16 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="container-page mt-16 grid gap-10 lg:grid-cols-[1.2fr_1fr]">
+      <section className="container-page mt-10 grid gap-8 sm:mt-16 sm:gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div>
           <SectionHead icon={BookOpen} title="Yo'nalishlar" subtitle="O'zingizga mos yo'nalishni tanlang" />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {(cats.data || []).map((c) => {
               const { icon: Icon } = categoryStyle(c.slug);
               return (
-                <Link key={c.id} to={`/courses?category=${c.slug}`} className="card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-300">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><Icon className="size-5" aria-hidden="true" /></span>
-                  <span className="min-w-0"><span className="block truncate font-semibold">{c.name}</span><span className="text-sm text-muted">{c.courseCount} ta kurs</span></span>
+                <Link key={c.id} to={`/courses?category=${c.slug}`} className="card flex flex-col items-start gap-2 p-3.5 transition hover:-translate-y-0.5 hover:border-brand-300 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+                  <span className="grid size-10 shrink-0 sm:size-11 place-items-center rounded-xl bg-brand-50 text-brand-600"><Icon className="size-5" aria-hidden="true" /></span>
+                  <span className="min-w-0"><span className="block truncate font-semibold leading-tight">{c.name}</span><span className="text-sm text-muted">{c.courseCount} ta kurs</span></span>
                 </Link>
               );
             })}
