@@ -59,7 +59,7 @@ export function StudentDashboard() {
         <p className="mt-1 text-muted">Kurslaringizni davom ettiring, yangi bilimlar o'rganing.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
         <StatCard icon={GraduationCap} label="Mening kurslarim" value={mine.meta?.total ?? '—'} />
         <StatCard icon={PlayCircle} label="Jarayondagi kurslar" value={mine.meta?.inProgress ?? '—'} tone="blue" />
         <StatCard icon={CheckCircle2} label="Yakunlangan kurslar" value={mine.meta?.completed ?? '—'} tone="green" />
