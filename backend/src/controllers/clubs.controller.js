@@ -225,3 +225,44 @@ async function adminCreateClub(req, res) {
   sendSuccess(res, C.toClub(row, 0, { full: true }), { status: 201 });
 }
 
+async function adminUpdateClub(req, res) {
+  const { id } = req.valid.params;
+  const data = req.valid.body;
+  const old = await prisma.club.findUnique({ where: { id } });
+  if (!old) throw ApiError.notFound("To'garak topilmadi");
+  if (data.teacherId !== undefined) await assertTeacher(data.teacherId);
+  const min = data.minAge !== undefined ? data.minAge : old.minAge;
+  const max = data.maxAge !== undefined ? data.maxAge : old.maxAge;
+  if (min != null && max != null && min > max) throw ApiError.unprocessable("Ma'lumotlar noto'g'ri", [{ field: 'maxAge', message: "Minimal yosh maksimaldan katta bo'lmasin" }]);
+  if (data.capacity != null) {
+    const taken = (await C.approvedCounts([id])).get(id) || 0;
+    if (data.capacity < taken) throw ApiError.unprocessable("Ma'lumotlar noto'g'ri", [{ field: 'capacity', message: `Allaqachon ${taken} kishi qabul qilingan — joylar soni undan kam bo'lmasin` }]);
+  }
+  const row = await prisma.$transaction(async (tx) => {
+    const club = await tx.club.update({ where: { id }, data, include: C.CLUB_INCLUDE });
+    if (data.teacherId !== undefined && data.teacherId !== old.teacherId) {
+      await audit(tx, { actorId: req.user.id, targetUserId: data.teacherId, action: 'CLUB_TEACHER_ASSIGNED', oldValue: `club#${id} teacher#${old.teacherId ?? '-'}`, newValue: `teacher#${data.teacherId ?? '-'}` });
+    }
+    if (data.status && data.status !== old.status) {
+      await audit(tx, { actorId: req.user.id, action: 'CLUB_STATUS', oldValue: `club#${id} ${old.status}`, newValue: data.status });
+    }
+    return club;
+  });
+  const approved = (await C.approvedCounts([id])).get(id) || 0;
+  sendSuccess(res, { ...C.toClub(row, approved, { full: true }), status: row.status, enrollmentOpen: row.enrollmentOpen });
+}
+
+// O'chirish: arizasi bo'lsa — faqat arxivlanadi (ariza tarixi yo'qolmaydi)
+async function adminDeleteClub(req, res) {
+  const { id } = req.valid.params;
+  const club = await prisma.club.findUnique({ where: { id }, include: { _count: { select: { applications: true } } } });
+  if (!club) throw ApiError.notFound("To'garak topilmadi");
+  const archived = club._count.applications > 0;
+  await prisma.$transaction(async (tx) => {
+    if (archived) await tx.club.update({ where: { id }, data: { status: 'ARCHIVED', enrollmentOpen: false } });
+    else await tx.club.delete({ where: { id } });
+    await audit(tx, { actorId: req.user.id, action: archived ? 'CLUB_ARCHIVED' : 'CLUB_DELETED', oldValue: `club#${id} ${club.status}` });
+  });
+  sendSuccess(res, { id, archived });
+}
+
