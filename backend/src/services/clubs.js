@@ -73,3 +73,38 @@ async function adminIds() {
 // Ko'rib chiquvchi (admin yoki to'garak o'qituvchisi) uchun ruxsat etilgan o'tishlar
 const REVIEW_TRANSITIONS = { PENDING: ['APPROVED', 'REJECTED'], APPROVED: ['CANCELLED'] };
 
+// Arizani ko'rib chiqish. scopeTeacherId berilsa — faqat shu o'qituvchining to'garagi (boshqasi 404, borligi oshkor bo'lmaydi).
+async function decide({ actor, appId, status, note, scopeTeacherId = null }) {
+  const result = await prisma.$transaction(async (tx) => {
+    const app = await tx.clubApplication.findUnique({ where: { id: appId }, include: { club: true } });
+    if (!app || (scopeTeacherId && app.club.teacherId !== scopeTeacherId)) throw ApiError.notFound('Ariza topilmadi');
+    // To'garak qatorini qulflaymiz: bir vaqtda ikki "qabul qilish" kelsa, ular navbat bilan bajariladi
+    await tx.$queryRaw`SELECT id FROM clubs WHERE id = ${app.clubId} FOR UPDATE`;
+    const cur = await tx.clubApplication.findUnique({ where: { id: appId } });
+    if (!(REVIEW_TRANSITIONS[cur.status] || []).includes(status)) {
+      throw ApiError.conflict(`"${STATUS_LABEL[cur.status]}" holatidagi arizani "${STATUS_LABEL[status]}" holatiga o'tkazib bo'lmaydi`);
+    }
+    if (status === 'APPROVED' && app.club.capacity != null) {
+      const taken = await tx.clubApplication.count({ where: { clubId: app.clubId, status: 'APPROVED' } });
+      if (taken >= app.club.capacity) throw ApiError.conflict("Bo'sh joy qolmagan: to'garak to'lgan");
+    }
+    const updated = await tx.clubApplication.update({
+      where: { id: appId },
+      data: { status, reviewedById: actor.id, reviewedAt: new Date(), decisionNote: note ?? null },
+    });
+    // Audit: shaxsiy ma'lumotsiz — faqat ariza raqami va holatlar
+    await audit(tx, { actorId: actor.id, targetUserId: app.userId, action: `CLUB_APP_${status}`, oldValue: `${cur.status} ${app.code}`, newValue: `${status} club#${app.clubId}` });
+    return { updated, club: app.club };
+  });
+  if (result.updated.userId && status !== 'CANCELLED') {
+    notifySafe([result.updated.userId], {
+      type: 'CLUB_APPLICATION_DECIDED',
+      title: status === 'APPROVED' ? `Arizangiz qabul qilindi: ${result.club.title}` : `Arizangiz rad etildi: ${result.club.title}`,
+      body: note || (status === 'APPROVED' ? "Mashg'ulot jadvali to'garak sahifasida." : "Boshqa to'garaklarni ko'rib chiqishingiz mumkin."),
+      link: '/student/club-applications',
+    });
+  }
+  return result.updated;
+}
+
+module.exports = { CLUB_INCLUDE, STATUS_LABEL, approvedCounts, enrollmentState, toClub, toClubs, newCode, dedupeKey, adminIds, decide };
