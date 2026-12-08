@@ -1,5 +1,6 @@
 // Progress hisoblash: tugatilgan darslar / jami darslar * 100.
 // Jami dars 0 bo'lsa — 0% (nolga bo'lish xatosi bo'lmasligi uchun).
+// Faqat NASHR QILINGAN darslar hisobga olinadi: qoralama dars talabaning foizini tushirmaydi.
 const prisma = require('../lib/prisma');
 
 function percent(completed, total) {
@@ -8,9 +9,9 @@ function percent(completed, total) {
 
 async function getCourseProgress(studentId, courseId) {
   const [lessons, done] = await Promise.all([
-    prisma.lesson.findMany({ where: { courseId }, select: { id: true }, orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }] }),
+    prisma.lesson.findMany({ where: { courseId, isPublished: true }, select: { id: true }, orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }] }),
     prisma.lessonProgress.findMany({
-      where: { studentId, lesson: { courseId } },
+      where: { studentId, lesson: { courseId, isPublished: true } },
       select: { lessonId: true },
     }),
   ]);
@@ -31,12 +32,12 @@ async function getCourseProgress(studentId, courseId) {
 async function getProgressMap(studentIds, courseIds) {
   const [lessons, done] = await Promise.all([
     prisma.lesson.findMany({
-      where: { courseId: { in: courseIds } },
+      where: { courseId: { in: courseIds }, isPublished: true },
       select: { id: true, courseId: true },
       orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
     }),
     prisma.lessonProgress.findMany({
-      where: { studentId: { in: studentIds }, lesson: { courseId: { in: courseIds } } },
+      where: { studentId: { in: studentIds }, lesson: { courseId: { in: courseIds }, isPublished: true } },
       select: { studentId: true, lessonId: true },
     }),
   ]);
