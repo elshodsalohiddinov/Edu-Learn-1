@@ -1,7 +1,7 @@
 // O'qituvchilar ro'yxati va o'qituvchi profili
 import { Link, useParams } from 'react-router';
 import { BookOpen, Users } from 'lucide-react';
-import CourseCard from '../../components/CourseCard';
+import CourseCard, { CourseGrid } from '../../components/CourseCard';
 import { Avatar, Breadcrumbs, EmptyState, ErrorState, PageLoader, SkeletonGrid } from '../../components/ui';
 import { publicApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
@@ -60,7 +60,7 @@ export function TeacherProfile() {
       </section>
       <h2 className="mb-5 mt-10 text-2xl font-bold">Kurslari</h2>
       {t.courses.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{t.courses.map((c) => <CourseCard key={c.id} course={c} />)}</div>
+        <CourseGrid>{t.courses.map((c) => <CourseCard key={c.id} course={c} />)}</CourseGrid>
       ) : <div className="card"><EmptyState title="Nashr qilingan kurslar hali yo'q" /></div>}
     </div>
   );
