@@ -59,3 +59,51 @@ export function ClubsCatalog() {
         </div>
       </div>
 
+      <div className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {[["Qiziqishimga mos to'garak top", "Menga qaysi to'garak mos? Qiziqishim va yoshimni so'rab, mos to'garak toping."], ["Dasturlash to'garaklari", "Dasturlash bo'yicha qanday to'garaklar bor?"], ["Mashg'ulot jadvali qanday?", "To'garaklarning mashg'ulot jadvali va formati qanday?"]].map(([label, msg]) => (
+          <button key={label} type="button" onClick={() => openAiTutor({ message: msg })} className="btn btn-soft btn-sm shrink-0 rounded-full"><Sparkles className="size-4" /> {label}</button>
+        ))}
+      </div>
+
+      {list.loading && <SkeletonGrid variant="course" count={8} />}
+      {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
+      {list.data && (list.data.length ? (
+        <>
+          <p className="mb-3 text-sm text-muted" aria-live="polite">{list.meta?.total ?? list.data.length} ta to'garak</p>
+          <CourseGrid>{list.data.map((c) => <ClubCard key={c.id} club={c} />)}</CourseGrid>
+          <Pagination meta={list.meta} onPage={(p) => set({ page: String(p) })} />
+        </>
+      ) : (
+        <EmptyState icon={Users} title="Hozircha mos to'garak topilmadi" text={q || mode || open ? "Filtrlarni o'zgartirib ko'ring." : "To'garaklar tez orada qo'shiladi."}
+          action={(q || mode || open) && <button type="button" className="btn btn-outline" onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>Filtrlarni tozalash</button>} />
+      ))}
+    </div>
+  );
+}
+
+function Info({ icon: Icon, label, children }) {
+  return (
+    <div className="flex min-w-0 gap-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><Icon className="size-5" aria-hidden="true" /></span>
+      <div className="min-w-0"><dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt><dd className="break-words font-medium">{children}</dd></div>
+    </div>
+  );
+}
+
+export function ClubDetail() {
+  const { slug } = useParams();
+  const { user } = useAuth();
+  const club = useFetch(() => clubsApi.get(slug), [slug]);
+  useTitle(club.data?.title || "To'garak");
+  if (club.loading) return <PageLoader />;
+  if (club.error) return <div className="container-page pt-10"><ErrorState error={club.error} onRetry={club.reload} /></div>;
+  const c = club.data;
+  const age = ageText(c);
+  const mine = c.myApplication;
+  const canApply = c.enrollment === 'OPEN' && (!user || user.role === 'STUDENT') && !mine;
+
+  return (
+    <div className="container-page pt-5 sm:pt-8">
+      <Breadcrumbs items={[['Bosh sahifa', '/'], ["To'garaklar", '/clubs'], [c.title]]} />
+      {c.status && c.status !== 'PUBLISHED' && <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Oldindan ko'rish: bu to'garak hali nashr qilinmagan ({c.status === 'DRAFT' ? 'qoralama' : 'arxivda'}).</p>}
+
