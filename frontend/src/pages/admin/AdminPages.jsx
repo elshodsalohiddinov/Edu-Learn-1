@@ -1,8 +1,8 @@
-// Super admin: foydalanuvchilar (rol, bloklash), kurslar (tasdiqlash/yashirish), kategoriyalar CRUD, xabarlar.
+// Super admin: foydalanuvchilar (rol, bloklash), o'qituvchilar, amallar tarixi, kurslar (tasdiqlash/yashirish), kategoriyalar CRUD, xabarlar.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
-import { Ban, Check, CheckCircle2, Eye, EyeOff, FolderTree, Mail, Pencil, Plus, Rocket, Search, Trash2, UserCheck, Users, X } from 'lucide-react';
+import { Ban, Check, CheckCircle2, Eye, EyeOff, FolderTree, History, Mail, Pencil, Plus, Rocket, Search, Trash2, UserCheck, Users, X } from 'lucide-react';
 import { Modal, useConfirm } from '../../components/Modal';
 import { TextField } from '../../components/FormField';
 import { CourseThumb } from '../../components/CourseCard';
@@ -10,7 +10,7 @@ import { Avatar, EmptyState, ErrorState, PageHeader, Pagination, RoleBadge, Skel
 import { adminApi, categoriesApi, coursesApi, teacherRequestsApi } from '../../services/coursesApi';
 import { useDebounce, useFetch, useTitle } from '../../hooks/useFetch';
 import { useAuth } from '../../contexts/AuthContext';
-import { STATUSES, formatDate, fullName } from '../../utils/format';
+import { PROVIDERS, ROLES, STATUSES, formatDate, formatDateTime, fullName } from '../../utils/format';
 
 function SearchInput({ value, onChange, placeholder }) {
   return (
@@ -30,9 +30,13 @@ export function AdminUsers() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
+  const [provider, setProvider] = useState('');
   const [page, setPage] = useState(1);
   const q = useDebounce(search.trim());
-  const { data, meta, loading, error, reload } = useFetch(() => adminApi.users({ search: q || undefined, role: role || undefined, status: status || undefined, page, limit: 10 }), [q, role, status, page]);
+  const { data, meta, loading, error, reload } = useFetch(
+    () => adminApi.users({ search: q || undefined, role: role || undefined, status: status || undefined, provider: provider || undefined, page, limit: 10 }),
+    [q, role, status, provider, page],
+  );
 
   const changeRole = async (u, newRole) => {
     const ok = await confirm({
@@ -73,17 +77,24 @@ export function AdminUsers() {
           <option value="active">Faol</option>
           <option value="blocked">Bloklangan</option>
         </select>
+        <select className="input w-auto" value={provider} onChange={filter(setProvider)} aria-label="Kirish usuli bo'yicha filtr">
+          <option value="">Barcha kirish usullari</option>
+          <option value="PASSWORD">Email va parol</option>
+          <option value="GOOGLE">Google</option>
+        </select>
       </div>
       {loading && <SkeletonGrid count={1} className="h-96" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.length ? (
-        <div className="card overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+        <div className="card table-wrap overflow-x-auto">
+          <table className="w-full text-sm table-stack">
             <thead className="text-left text-muted">
               <tr className="border-b border-line">
                 <th className="px-4 py-3 font-semibold">Foydalanuvchi</th>
                 <th className="px-4 py-3 font-semibold">Rol</th>
+                <th className="px-4 py-3 font-semibold">Kirish usuli</th>
                 <th className="px-4 py-3 font-semibold">Faollik</th>
+                <th className="px-4 py-3 font-semibold">Oxirgi kirish</th>
                 <th className="px-4 py-3 font-semibold">Ro'yxatdan o'tgan</th>
                 <th className="px-4 py-3 text-right font-semibold">Amallar</th>
               </tr>
@@ -93,7 +104,7 @@ export function AdminUsers() {
                 const locked = u.id === me.id || u.role === 'SUPER_ADMIN';
                 return (
                   <tr key={u.id} className="border-b border-line last:border-0">
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar user={u} size="size-9 text-xs" />
                         <div>
@@ -102,10 +113,15 @@ export function AdminUsers() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3"><RoleBadge role={u.role} /></td>
-                    <td className="px-4 py-3 text-muted">{u.role === 'TEACHER' ? `${u._count.courses} kurs` : u.role === 'STUDENT' ? `${u._count.enrollments} ta yozilish` : '—'}</td>
-                    <td className="px-4 py-3 text-muted">{formatDate(u.createdAt)}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Rol" className="px-4 py-3"><RoleBadge role={u.role} /></td>
+                    <td data-label="Kirish usuli" className="px-4 py-3 text-muted">
+                      {PROVIDERS[u.provider] || u.provider}
+                      {u.provider === 'PASSWORD' && u.googleLinked && <span className="block text-xs">+ Google ulangan</span>}
+                    </td>
+                    <td data-label="Faollik" className="px-4 py-3 text-muted">{u.role === 'TEACHER' ? `${u._count.courses} kurs` : u.role === 'STUDENT' ? `${u._count.enrollments} ta yozilish` : '—'}</td>
+                    <td data-label="Oxirgi kirish" className="px-4 py-3 text-muted">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Hali kirmagan'}</td>
+                    <td data-label="Ro'yxatdan o'tgan" className="px-4 py-3 text-muted">{formatDate(u.createdAt)}</td>
+                    <td data-label="Amallar" className="px-4 py-3">
                       {locked ? <p className="text-right text-xs text-muted">O'zgartirib bo'lmaydi</p> : (
                         <div className="flex justify-end gap-2">
                           {u.role === 'STUDENT'
@@ -124,6 +140,133 @@ export function AdminUsers() {
           </table>
         </div>
       ) : <div className="card"><EmptyState icon={Users} title="Foydalanuvchi topilmadi" /></div>)}
+      <Pagination meta={meta} onPage={setPage} />
+    </div>
+  );
+}
+
+// ======================= O'qituvchilar =======================
+export function AdminTeachers() {
+  useTitle('O\'qituvchilar');
+  const confirm = useConfirm();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const q = useDebounce(search.trim());
+  const { data, meta, loading, error, reload } = useFetch(() => adminApi.teachers({ search: q || undefined, page, limit: 10 }), [q, page]);
+
+  const demote = async (t) => {
+    if (t.courseCount > 0) return toast.error(`Bu o'qituvchining ${t.courseCount} ta kursi bor. Avval kurslarini o'chiring.`);
+    const ok = await confirm({ title: 'Talabaga qaytarish', message: `${fullName(t)} yana talaba bo'lsinmi?`, confirmText: 'Tasdiqlash' });
+    if (!ok) return;
+    try { await adminApi.setRole(t.id, 'STUDENT'); toast.success('Rol o\'zgartirildi'); reload(); } catch (e) { toast.error(e.message); }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="O'qituvchilar"
+        subtitle={meta ? `Jami: ${meta.total}` : undefined}
+        actions={<Link to="/admin/teacher-requests" className="btn btn-outline"><UserCheck /> O'qituvchi so'rovlari</Link>}
+      />
+      <div className="mb-4"><SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Ism yoki email..." /></div>
+      {loading && <SkeletonGrid count={1} className="h-80" />}
+      {error && <ErrorState error={error} onRetry={reload} />}
+      {data && (data.length ? (
+        <div className="card table-wrap overflow-x-auto">
+          <table className="w-full text-sm table-stack">
+            <thead className="text-left text-muted">
+              <tr className="border-b border-line">
+                <th className="px-4 py-3 font-semibold">O'qituvchi</th>
+                <th className="px-4 py-3 font-semibold">Kurslar</th>
+                <th className="px-4 py-3 font-semibold">Talabalar</th>
+                <th className="px-4 py-3 font-semibold">Oxirgi kirish</th>
+                <th className="px-4 py-3 text-right font-semibold">Amallar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((t) => (
+                <tr key={t.id} className="border-b border-line last:border-0">
+                  <td data-label="" className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar user={t} size="size-9 text-xs" />
+                      <div>
+                        <p className="font-semibold">{fullName(t)} {!t.isActive && <span className="badge ml-1 bg-red-50 text-red-600">Bloklangan</span>}</p>
+                        <p className="text-muted">{t.email}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Kurslar" className="px-4 py-3 text-muted">{t.courseCount} ta <span className="text-xs">({t.publishedCourseCount} nashrda)</span></td>
+                  <td data-label="Talabalar" className="px-4 py-3 text-muted">{t.studentCount} ta</td>
+                  <td data-label="Oxirgi kirish" className="px-4 py-3 text-muted">{t.lastLoginAt ? formatDateTime(t.lastLoginAt) : 'Hali kirmagan'}</td>
+                  <td data-label="Amallar" className="px-4 py-3 text-right">
+                    <div className="flex justify-end gap-2">
+                      <Link to={`/teachers/${t.id}`} className="btn btn-ghost btn-sm"><Eye /> Profil</Link>
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => demote(t)}>Talaba qilish</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <div className="card"><EmptyState icon={Users} title="O'qituvchi topilmadi" text="Talabani o'qituvchi qilish uchun Foydalanuvchilar yoki O'qituvchi so'rovlari bo'limidan foydalaning." /></div>)}
+      <Pagination meta={meta} onPage={setPage} />
+    </div>
+  );
+}
+
+// ======================= Amallar tarixi (audit log) =======================
+const AUDIT_LABELS = {
+  ROLE_CHANGE: 'Rol o\'zgartirildi',
+  STATUS_CHANGE: 'Holat o\'zgartirildi',
+  TEACHER_REQUEST_APPROVED: 'O\'qituvchi arizasi qabul qilindi',
+  TEACHER_REQUEST_REJECTED: 'O\'qituvchi arizasi rad etildi',
+};
+const VALUE_LABELS = { ...ROLES, ACTIVE: 'Faol', BLOCKED: 'Bloklangan' };
+
+export function AdminAuditLog() {
+  useTitle('Amallar tarixi');
+  const [action, setAction] = useState('');
+  const [page, setPage] = useState(1);
+  const { data, meta, loading, error, reload } = useFetch(() => adminApi.auditLogs({ action: action || undefined, page, limit: 15 }), [action, page]);
+
+  return (
+    <div>
+      <PageHeader title="Amallar tarixi" subtitle="Kim, qachon va kimning rolini yoki holatini o'zgartirgani" />
+      <div className="mb-4">
+        <select className="input w-auto" value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} aria-label="Amal turi bo'yicha filtr">
+          <option value="">Barcha amallar</option>
+          {Object.entries(AUDIT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
+      {loading && <SkeletonGrid count={1} className="h-80" />}
+      {error && <ErrorState error={error} onRetry={reload} />}
+      {data && (data.length ? (
+        <div className="card table-wrap overflow-x-auto">
+          <table className="w-full text-sm table-stack">
+            <thead className="text-left text-muted">
+              <tr className="border-b border-line">
+                <th className="px-4 py-3 font-semibold">Vaqt</th>
+                <th className="px-4 py-3 font-semibold">Amal</th>
+                <th className="px-4 py-3 font-semibold">Foydalanuvchi</th>
+                <th className="px-4 py-3 font-semibold">O'zgarish</th>
+                <th className="px-4 py-3 font-semibold">Kim bajardi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((l) => (
+                <tr key={l.id} className="border-b border-line last:border-0">
+                  <td data-label="" className="whitespace-nowrap px-4 py-3 text-muted">{formatDateTime(l.createdAt)}</td>
+                  <td data-label="Amal" className="px-4 py-3 font-medium">{AUDIT_LABELS[l.action] || l.action}</td>
+                  <td data-label="Foydalanuvchi" className="px-4 py-3">{l.target ? <><p className="font-semibold">{fullName(l.target)}</p><p className="text-muted">{l.target.email}</p></> : '—'}</td>
+                  <td data-label="O'zgarish" className="px-4 py-3 text-muted">{VALUE_LABELS[l.oldValue] || l.oldValue || '—'} → <span className="font-semibold text-ink">{VALUE_LABELS[l.newValue] || l.newValue || '—'}</span></td>
+                  <td data-label="Kim bajardi" className="px-4 py-3 text-muted">{l.actor ? fullName(l.actor) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <div className="card"><EmptyState icon={History} title="Hali amallar yo'q" text="Rol yoki holat o'zgartirilganda shu yerda ko'rinadi." /></div>)}
       <Pagination meta={meta} onPage={setPage} />
     </div>
   );
@@ -173,7 +316,7 @@ export function AdminCourses() {
       {data && (data.length ? (
         <div className="grid gap-3">
           {data.map((c) => (
-            <div key={c.id} className="card flex flex-col gap-4 p-4 lg:flex-row lg:items-center">
+            <div key={c.id} className="card flex min-w-0 flex-col gap-4 p-4 lg:flex-row lg:items-center">
               <CourseThumb course={c} className="h-24 rounded-xl lg:h-16 lg:w-24 lg:shrink-0" iconSize="size-9" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><StatusBadge status={c.status} /><span className="text-xs text-muted">{c.category.name}</span></div>
