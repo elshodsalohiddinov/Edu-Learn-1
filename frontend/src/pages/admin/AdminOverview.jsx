@@ -18,27 +18,29 @@ export default function AdminOverview() {
   return (
     <div>
       <PageHeader title={`Xush kelibsiz, ${user.firstName}!`} subtitle="Platformaning umumiy holati — barcha raqamlar bazadan olinadi." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Users} label="Jami talabalar" value={s.users.students} />
         <StatCard icon={UserCog} label="O'qituvchilar" value={s.users.teachers} tone="blue" />
         <StatCard icon={GraduationCap} label="Kurslar" value={s.courses.total} tone="green" />
         <StatCard icon={Layers} label="Yozilishlar" value={s.enrollments} tone="amber" />
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Link to="/admin/teacher-requests" className="card flex items-center gap-3 p-4 hover:border-brand-300">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
+        {/* Telefonda: yuqorida belgi va son, pastda matn — tor kartada son kesilmaydi */}
+        <Link to="/admin/teacher-requests" className="card grid min-w-0 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 p-3 transition hover:border-brand-300 active:scale-[0.98] max-sm:grid-cols-[auto_1fr] sm:p-4">
           <UserCheck className="size-5 text-brand-600" aria-hidden="true" />
-          <span className="flex-1">Ko'rib chiqilmagan o'qituvchi so'rovlari</span>
-          <span className="badge bg-brand-50 text-brand-700">{s.pendingRequests}</span>
+          <span className="min-w-0 break-words text-sm max-sm:col-span-2 max-sm:row-start-2 sm:text-base">Ko'rib chiqilmagan o'qituvchi so'rovlari</span>
+          <span className="badge justify-self-end bg-brand-50 text-brand-700 max-sm:col-start-2 max-sm:row-start-1">{s.pendingRequests}</span>
         </Link>
-        <Link to="/admin/messages" className="card flex items-center gap-3 p-4 hover:border-brand-300">
+        {/* Telefonda: yuqorida belgi va son, pastda matn — tor kartada son kesilmaydi */}
+        <Link to="/admin/messages" className="card grid min-w-0 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 p-3 transition hover:border-brand-300 active:scale-[0.98] max-sm:grid-cols-[auto_1fr] sm:p-4">
           <Mail className="size-5 text-brand-600" aria-hidden="true" />
-          <span className="flex-1">O'qilmagan xabarlar</span>
-          <span className="badge bg-brand-50 text-brand-700">{s.unreadMessages}</span>
+          <span className="min-w-0 break-words text-sm max-sm:col-span-2 max-sm:row-start-2 sm:text-base">O'qilmagan xabarlar</span>
+          <span className="badge justify-self-end bg-brand-50 text-brand-700 max-sm:col-start-2 max-sm:row-start-1">{s.unreadMessages}</span>
         </Link>
       </div>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-2">
+      <div className="mt-6 grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <section className="card p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-bold">So'nggi foydalanuvchilar</h2>
