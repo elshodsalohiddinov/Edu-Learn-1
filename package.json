@@ -9,6 +9,7 @@
     "db": "npm run db:start --prefix backend",
     "dev": "concurrently -k -n db,api,web -c gray,magenta,cyan \"npm run db:start --prefix backend\" \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
     "build": "npm run build --prefix frontend",
+    "prod": "npm run build && concurrently -k -n db,api,web -c gray,magenta,cyan \"npm run db:start --prefix backend\" \"npm start --prefix backend\" \"npm run preview --prefix frontend\"",
     "start": "concurrently -k -n db,app -c gray,magenta \"npm run db:start --prefix backend\" \"npm start --prefix backend\"",
     "test": "npm test --prefix backend && npm test --prefix frontend",
     "test:e2e": "npm run test:e2e --prefix backend"
