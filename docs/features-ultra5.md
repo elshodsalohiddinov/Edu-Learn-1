@@ -48,3 +48,6 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 - Admin: mavjud statistika + "Tizim holati" (baza, papka, integratsiyalar — kalitlarsiz).
 - Hamma raqam bazadan; ma'lumot yo'q bo'lsa — bo'sh holat matni. Grafik ostida "Jadval ko'rinishi".
 
+## 11. Qorong'i mavzu
+- Yorug' / Qorong'i / Tizim — foydalanuvchi menyusida va sayt sarlavhasida. Tanlov saqlanadi, sahifa ochilishida "oq chaqnash" yo'q. Asosiy rang #4F46E5 o'zgarmaydi; grafik rangi qorong'i fonda #818CF8 (kontrast tekshirilgan).
+
