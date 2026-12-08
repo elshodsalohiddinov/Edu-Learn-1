@@ -40,7 +40,6 @@ export default function Learn() {
   const prev = list[idx - 1];
   const next = list[idx + 1];
   const isDone = done.has(lesson.id);
-  const embed = toEmbedUrl(lesson.videoUrl);
 
   const toggle = async () => {
     setSaving(true);
