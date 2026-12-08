@@ -38,3 +38,42 @@ const TYPES = {
 };
 const startsWith = (buf, sig) => sig.every((b, i) => buf[i] === b);
 
+function checkFile(file) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const t = TYPES[ext];
+  if (!t) throw ApiError.unprocessable(`Bu fayl turi ruxsat etilmagan. Ruxsat: ${Object.keys(TYPES).join(', ')}`);
+  if (!t.mime.includes(file.mimetype)) throw ApiError.unprocessable('Fayl turi kengaytmasiga mos emas');
+  if (t.magic && !startsWith(file.buffer, t.magic)) throw ApiError.unprocessable('Fayl mazmuni uning turiga mos emas');
+  if (t.text && file.buffer.includes(0)) throw ApiError.unprocessable('Matnli fayl ichida ikkilik ma\'lumot bor');
+  return ext;
+}
+
+// Fayl nomini xavfsiz holatga keltiradi (faqat ko'rsatish va yuklab olishdagi nom uchun)
+const safeName = (name) => path.basename(String(name || 'fayl'))
+  .replace(/[^\p{L}\p{N}._ ()-]/gu, '_')
+  .slice(0, 150) || 'fayl';
+
+// multer: fayl xotirada (10 MB gacha), keyin tekshirilib diskka yoziladi
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, files: 1, fields: 5 } }).single('file');
+function uploadMiddleware(req, res, next) {
+  upload(req, res, (err) => {
+    if (err?.code === 'LIMIT_FILE_SIZE') return next(ApiError.unprocessable('Fayl hajmi 10 MB dan oshmasligi kerak'));
+    if (err) return next(ApiError.badRequest('Faylni yuklab bo\'lmadi'));
+    return next();
+  });
+}
+
+function toMaterial(m) {
+  return {
+    id: m.id,
+    lessonId: m.lessonId,
+    title: m.title,
+    kind: m.kind,
+    url: m.kind === 'LINK' ? m.url : null,
+    fileName: m.fileName,
+    mimeType: m.mimeType,
+    sizeBytes: m.sizeBytes,
+    createdAt: m.createdAt,
+  };
+}
+
