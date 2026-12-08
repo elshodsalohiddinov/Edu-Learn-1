@@ -100,3 +100,24 @@ Many-to-many munosabatlar oraliq jadvallar orqali qurilgan:
 
 Issue'lar ro'yxati: [ISSUES.md](ISSUES.md).
 
+## H. Namuna loyihani mavzuga ko'chirish
+
+O'qituvchining namuna loyihasi (Universitet kutubxonasi) bilan solishtirish jadvali. 12-hafta tutorial boshida tekshiriladi.
+
+| Savol | Namuna: kutubxona | EduLearn |
+|---|---|---|
+| Qanday rollar bor? | `student`, `librarian` | `STUDENT`, `TEACHER`, `SUPER_ADMIN` |
+| Asosiy obyekt nima? | `books` | `courses` (ichida `lessons`) |
+| Bog'lovchi harakat nima? | `loans`: talaba kitobni bron qiladi | `enrollments`: talaba kursga yoziladi; `lesson_progress`: darsni tugatadi |
+| Qanday biznes qoida bor? | Nusxa qolmagan bo'lsa 409; bitta kitobni ikki marta olib bo'lmaydi | Bitta kursga ikki marta yozilib bo'lmaydi (409). Faqat `PUBLISHED` kursga yozilish mumkin. Darssiz kursni nashr qilib bo'lmaydi; yashirishni faqat admin qiladi. Yopiq dars matnini faqat yozilgan talaba ko'radi. Progress takrorlanmaydi |
+| API jadvali | 11 ta endpoint | [README → REST API](../README.md#rest-api) |
+
+**Uch rolning bog'lanishi (asosiy ssenariy):**
+
+1. Talaba o'qituvchi bo'lish uchun ariza yuboradi, super admin uni qabul qiladi — foydalanuvchi o'qituvchi bo'ladi.
+2. O'qituvchi kurs va darslarni yaratadi (`DRAFT`), keyin kursni nashr qiladi (`PUBLISHED`). Admin kerak bo'lsa kursni yashiradi (`ARCHIVED`).
+3. Talaba kursni katalogda ko'radi, kursga yoziladi va darslarni tugatadi. Progress foizda hisoblanadi.
+4. O'qituvchi o'z kursidagi talabalarni va ularning progressini ko'radi.
+5. Admin statistikasi yangilanadi. Admin istalgan talabaga o'qituvchi rolini bera oladi yoki uni bloklay oladi, o'zgarish darhol kuchga kiradi.
+
+Bu ssenariy `npm run test:e2e` buyrug'i bilan avtomatik tekshiriladi (36 ta tekshiruv): [backend/scripts/e2e-roles.mjs](../backend/scripts/e2e-roles.mjs).
