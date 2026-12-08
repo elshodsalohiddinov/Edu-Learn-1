@@ -114,3 +114,39 @@ Qoidalar:
 
 > **Email xizmati hali ulanmagan.** Ishlab chiqish rejimida havola backend konsoliga chiqadi: `[parolni tiklash] talaba@edulearn.uz: http://localhost:5173/reset-password?token=...`. Productionda havola yuborilmaydi — email xizmati (SMTP) ulanishi kerak.
 
+## Rollar va huquqlar (RBAC)
+
+| Amal | Mehmon | Talaba | O'qituvchi | Super admin |
+|---|:-:|:-:|:-:|:-:|
+| Katalog, qidiruv, kurs sahifasi, o'qituvchilar | ✅ | ✅ | ✅ | ✅ |
+| Ochiq (preview) darsni ko'rish | ✅ | ✅ | ✅ | ✅ |
+| Ro'yxatdan o'tish (faqat STUDENT bo'ladi) | ✅ | — | — | — |
+| Kursga yozilish / chiqish, dars tugatish, progress | — | ✅ | — | — |
+| Yopiq dars matnini o'qish | — | yozilgan kursida | o'z kursida | ✅ |
+| Kurs yaratish | — | — | ✅ | — |
+| Kursni tahrirlash/o'chirish, dars qo'shish/tartiblash | — | — | faqat o'ziniki | ✅ |
+| Kursni nashr qilish / qoralamaga qaytarish (kamida 1 dars bo'lsa) | — | — | faqat o'ziniki | ✅ |
+| Kursni yashirish (ARCHIVED) | — | — | — | ✅ |
+| O'qituvchi bo'lish uchun ariza yuborish | — | ✅ | — | — |
+| Arizani qabul qilish / rad etish | — | — | — | ✅ |
+| Kurs talabalari va ularning progressi | — | — | o'z kursida | ✅ |
+| Kategoriyalar CRUD | — | — | — | ✅ |
+| Foydalanuvchilar: rol berish, bloklash | — | — | — | ✅ |
+| O'qituvchilar ro'yxati, amallar tarixi (audit log) | — | — | — | ✅ |
+| Nashr qilinmagan (qoralama) darslarni ko'rish | — | — | o'z kursida | ✅ |
+| To'garaklar katalogi, to'garakka ariza yuborish | ✅ | ✅ | — | — |
+| O'z to'garak arizalarini ko'rish / bekor qilish | — | ✅ | — | — |
+| To'garak arizasini qabul qilish / rad etish / bekor qilish | — | — | o'ziga biriktirilgan to'garakda | ✅ |
+| To'garak tavsifi, jadvali, manzilini tahrirlash | — | — | o'ziga biriktirilgan to'garakda | ✅ |
+| To'garak yaratish, rahbar biriktirish, nashr, joylar soni, arxivlash | — | — | — | ✅ |
+
+- O'qituvchi rolini faqat super admin beradi. Har bir rol va holat o'zgarishi `admin_audit_logs` ga yoziladi (kim, kimni, qachon, eski → yangi qiymat).
+- Super admin faqat seed yoki `npm run admin:create` orqali yaratiladi: API orqali `SUPER_ADMIN` rolini berib bo'lmaydi.
+- Admin o'zini yoki boshqa super adminni bloklay olmaydi va rolini o'zgartira olmaydi — shuning uchun oxirgi faol super adminni bloklash ham imkonsiz. Foydalanuvchini o'chirish endpointi yo'q.
+- Admin oddiy `/auth/login` orqali kira olmaydi (403) — faqat `/auth/admin/login`.
+- O'qituvchilar uchun alohida kirish sahifasi: **`/teacher/login`** (`/auth/teacher/login`, faqat TEACHER; boshqa rolga umumiy "Email yoki parol noto'g'ri"). O'qituvchi oddiy `/login` orqali ham kira oladi. Kirmagan holda `/teacher/...` ochilsa — `/teacher/login` ga yo'naltiriladi.
+- Loyiha egasining akkauntlari: `backend/.env` da `ADMIN_EMAIL`/`ADMIN_PASSWORD` va `TEACHER_EMAIL`/`TEACHER_PASSWORD`/`TEACHER_FIRST_NAME`/`TEACHER_LAST_NAME` ni to'ldiring, so'ng `npm run accounts:setup --prefix backend`. Akkaunt bor bo'lsa — roli to'g'rilanadi (audit yoziladi) va paroli `.env` dagiga almashadi; super adminni o'qituvchiga tushirib bo'lmaydi. Namuna to'garaklardagi "Namuna ..." jadval/manzil matnlari tozalanadi — haqiqiysini o'qituvchi "To'garaklarim" sahifasida kiritadi. Parolni o'zgartirsangiz — buyruqni qayta ishga tushiring.
+- To'garak arizasini **to'garakka biriktirilgan o'qituvchi** (faqat o'z to'garaklari) yoki **super admin** (hammasi) tasdiqlaydi/rad etadi.
+
+Barcha tekshiruvlar **backendda** (`requireRole` middleware va egalik tekshiruvi). Frontenddagi yashirilgan menyular faqat qulaylik uchun.
+
