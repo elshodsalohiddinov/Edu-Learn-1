@@ -108,3 +108,11 @@ Ular oEmbed 200 bergan, lekin brauzerda o'ynatib tekshirilmagan.
   `demo.oqituvchi@edulearn.uz` akkauntiga tegishli. Haqiqiy o'qituvchilarning kurslariga tegilmagan.
 - `seed:video-lessons` productionda `--force` bayrog'isiz ishlamaydi.
 
+## Qo'lda qayta tekshirish
+
+```powershell
+# 1) oEmbed (200 bo'lishi kerak)
+curl "https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=PkZNo7MFNFg"
+# 2) Saytda: talaba sifatida demo kursga yoziling, darsni oching, «Videoni ko'rish» tugmasini bosing,
+#    video sahifaning o'zida o'ynashi va pastida «Manba: ...» chiqishi kerak.
+```
