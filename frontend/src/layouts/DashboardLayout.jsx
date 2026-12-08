@@ -21,7 +21,12 @@ export const MENUS = {
     ['/student/dashboard', LayoutDashboard, 'Bosh sahifa'],
     ['/student/courses', BookOpen, 'Kurslar'],
     ['/student/my-courses', Layers, 'Mening kurslarim'],
+    ['/student/favorites', Heart, 'Sevimlilar'],
     ['/student/progress', BarChart3, 'Progress'],
+    ['/student/quizzes', ClipboardCheck, 'Testlar'],
+    ['/student/certificates', Award, 'Sertifikatlar'],
+    ['/student/club-applications', Shapes, "To'garak arizalarim"],
+    ['/student/notifications', Bell, 'Bildirishnomalar'],
     ['/student/profile', UserRound, 'Profil'],
   ],
   TEACHER: [
