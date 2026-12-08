@@ -15,8 +15,16 @@ const envFile = path.join(backend, '.env');
 if (!fs.existsSync(envFile)) {
   const example = fs.readFileSync(path.join(backend, '.env.example'), 'utf8');
   const secret = crypto.randomBytes(48).toString('hex');
-  fs.writeFileSync(envFile, example.replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${secret}`));
-  console.log('backend/.env yaratildi (tasodifiy JWT_SECRET bilan).');
+  // Admin paroli har bir kompyuterda tasodifiy — repoda standart parol yo'q
+  const adminPassword = `Adm${crypto.randomBytes(9).toString('base64url')}7`;
+  fs.writeFileSync(
+    envFile,
+    example
+      .replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${secret}`)
+      .replace(/^ADMIN_PASSWORD=.*$/m, `ADMIN_PASSWORD=${adminPassword}`),
+  );
+  console.log('backend/.env yaratildi (tasodifiy JWT_SECRET va ADMIN_PASSWORD bilan).');
+  console.log('Admin paroli backend/.env faylidagi ADMIN_PASSWORD qatorida.');
 }
 
 console.log('PostgreSQL ishga tushirilmoqda...');
