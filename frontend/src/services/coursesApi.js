@@ -55,10 +55,25 @@ export const publicApi = {
 export const adminApi = {
   stats: () => api.get('/admin/stats').then(dataOf),
   users: (params) => api.get('/admin/users', { params }).then(unwrap),
+  teachers: (params) => api.get('/admin/teachers', { params }).then(unwrap),
+  auditLogs: (params) => api.get('/admin/audit-logs', { params }).then(unwrap),
   setRole: (id, role) => api.patch(`/admin/users/${id}/role`, { role }).then(dataOf),
   setStatus: (id, isActive) => api.patch(`/admin/users/${id}/status`, { isActive }).then(dataOf),
   courses: (params) => api.get('/admin/courses', { params }).then(unwrap),
   setCourseStatus: (id, status) => api.patch(`/admin/courses/${id}/status`, { status }).then(dataOf),
   messages: (params) => api.get('/admin/messages', { params }).then(unwrap),
   markRead: (id) => api.patch(`/admin/messages/${id}/read`).then(dataOf),
+};
+
+// Sevimli kurslar (faqat talaba). userId yuborilmaydi — server uni cookie'dagi sessiyadan oladi.
+export const favoritesApi = {
+  list: (params) => api.get('/favorites', { params }).then(unwrap),
+  add: (courseId) => api.post(`/favorites/${courseId}`).then(dataOf),
+  remove: (courseId) => api.delete(`/favorites/${courseId}`),
+};
+
+// Video yordamchi (o'qituvchi): havolani server orqali tekshirish va YouTube qidiruvi
+export const videosApi = {
+  preview: (url, signal) => api.get('/videos/preview', { params: { url }, signal }).then(dataOf),
+  search: (params) => api.get('/videos/search', { params }).then(dataOf),
 };
