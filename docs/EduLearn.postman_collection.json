@@ -8,6 +8,10 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
     }
   ],
   "item": [
@@ -96,7 +100,7 @@
           }
         },
         {
-          "name": "Login — admin",
+          "name": "Login — admin (/auth/admin/login)",
           "request": {
             "method": "POST",
             "header": [
@@ -106,19 +110,20 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/auth/admin/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "auth",
+                "admin",
                 "login"
               ],
               "query": []
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@edulearn.uz\",\n  \"password\": \"Admin12345\"\n}"
+              "raw": "{\n  \"email\": \"admin@edulearn.uz\",\n  \"password\": \"{{adminPassword}}\"\n}"
             }
           }
         },
