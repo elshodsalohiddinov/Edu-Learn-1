@@ -254,12 +254,12 @@ export function CourseStudents() {
             <tbody>
               {list.map((r) => (
                 <tr key={r.enrollmentId} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3">
+                  <td data-label="" className="px-4 py-3">
                     <div className="flex items-center gap-3"><Avatar user={r.student} size="size-9 text-xs" /><div><p className="font-semibold">{fullName(r.student)}</p><p className="text-muted">{r.student.email}</p></div></div>
                   </td>
-                  <td className="px-4 py-3 text-muted">{formatDate(r.enrolledAt)}</td>
-                  <td className="px-4 py-3">{r.progress.completed} / {r.progress.total}</td>
-                  <td className="px-4 py-3"><ProgressBar value={r.progress.percent} /></td>
+                  <td data-label="Yozilgan sana" className="px-4 py-3 text-muted">{formatDate(r.enrolledAt)}</td>
+                  <td data-label="Darslar" className="px-4 py-3">{r.progress.completed} / {r.progress.total}</td>
+                  <td data-label="Progress" className="px-4 py-3"><ProgressBar value={r.progress.percent} /></td>
                 </tr>
               ))}
             </tbody>
