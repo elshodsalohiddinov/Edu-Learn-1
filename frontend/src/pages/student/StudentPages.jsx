@@ -1,37 +1,42 @@
 // Talaba paneli: bosh sahifa, barcha kurslar, mening kurslarim, progress.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, BarChart3, BookOpen, CheckCircle2, GraduationCap, Layers, PlayCircle, Search, Signal } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, CheckCircle2, GraduationCap, Layers, PlayCircle, Search } from 'lucide-react';
 import CourseCatalog from '../../components/CourseCatalog';
-import { CourseThumb } from '../../components/CourseCard';
+import CourseCard, { CourseGrid, CourseThumb } from '../../components/CourseCard';
 import { EmptyState, ErrorState, PageHeader, ProgressBar, SkeletonGrid, StatCard } from '../../components/ui';
 import { coursesApi, enrollmentApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
 import { useAuth } from '../../contexts/AuthContext';
-import { LEVELS, cn, formatDate, fullName } from '../../utils/format';
+import StudentActivity from './StudentActivity';
+import { cn, formatDate, fullName } from '../../utils/format';
 
+// Yozilgan kurs kartasi: progress va "Davom ettirish". Telefonda 2 ustunli to'rda ixcham (≈144px),
+// kengroq joyda batafsilroq (o'z kengligiga qarab — @container)
 function MyCourseCard({ item }) {
   const { course, progress } = item;
   const url = progress.nextLessonId ? `/student/learn/${course.id}/${progress.nextLessonId}` : `/courses/${course.slug}`;
   return (
-    <div className="card flex flex-col gap-4 p-4 sm:flex-row">
-      <CourseThumb course={course} className="h-32 rounded-xl sm:h-28 sm:w-36 sm:shrink-0" iconSize="size-12" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <div>
-          <Link to={`/courses/${course.slug}`} className="text-[17px] font-bold hover:text-brand-700">{course.title}</Link>
-          <p className="text-sm text-muted">{fullName(course.teacher)} · {progress.total} dars</p>
+    <div className="@container card flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] @min-[220px]:rounded-[18px]">
+      <Link to={`/courses/${course.slug}`} className="block" tabIndex={-1} aria-hidden="true">
+        <CourseThumb course={course} className="aspect-[16/10] w-full" iconSize="size-10 @min-[220px]:size-12" />
+      </Link>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2.5 @min-[220px]:gap-2.5 @min-[220px]:p-4">
+        <div className="min-w-0">
+          <Link to={`/courses/${course.slug}`} className="line-clamp-2 break-words text-[13px] font-bold leading-[1.35] hover:text-brand-700 @min-[220px]:text-base">{course.title}</Link>
+          <p className="truncate text-[11px] text-muted @min-[220px]:text-sm">{fullName(course.teacher)}<span className="hidden @min-[220px]:inline"> · {progress.total} dars</span></p>
         </div>
         <ProgressBar value={progress.percent} />
-        <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[11px] text-muted @min-[220px]:text-sm">
           {progress.isCompleted
-            ? <span className="badge bg-emerald-50 text-emerald-700"><CheckCircle2 className="size-3.5" /> Yakunlangan</span>
-            : <span className="text-sm text-muted">{progress.completed} / {progress.total} dars tugatildi</span>}
-          {progress.total > 0 && (
-            <Link to={url} className="btn btn-primary btn-sm ml-auto">
-              {progress.isCompleted ? 'Qayta ko\'rish' : progress.completed ? 'Davom ettirish' : 'Boshlash'} <PlayCircle />
-            </Link>
-          )}
-        </div>
+            ? <span className="inline-flex items-center gap-1 font-semibold text-emerald-700"><CheckCircle2 className="size-3.5" /> Yakunlangan</span>
+            : `${progress.completed} / ${progress.total} dars`}
+        </p>
+        {progress.total > 0 && (
+          <Link to={url} className="btn btn-primary mt-auto h-10 w-full px-2 text-[13px] @min-[220px]:h-11 @min-[220px]:text-sm">
+            <PlayCircle className="size-4" /> {progress.isCompleted ? "Qayta ko'rish" : progress.completed ? 'Davom ettirish' : 'Boshlash'}
+          </Link>
+        )}
       </div>
     </div>
   );
