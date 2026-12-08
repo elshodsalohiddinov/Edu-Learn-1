@@ -129,6 +129,10 @@ async function login(req, res) {
   const { email, password } = req.valid.body;
   const user = await checkCredentials(email, password);
   if (!user.isActive) throw ApiError.forbidden('Akkauntingiz bloklangan. Administratorga murojaat qiling.');
+  // Administrator oddiy kirish sahifasidan kirmaydi — faqat /admin (alohida endpoint)
+  if (user.role === ROLES.SUPER_ADMIN) {
+    throw ApiError.forbidden('Administrator hisobi bilan /admin sahifasi orqali kiring.');
+  }
 
   // Rol PAROLDAN emas, bazadagi `role` maydonidan olinadi
   setAuthCookie(res, user);
