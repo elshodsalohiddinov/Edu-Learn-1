@@ -63,6 +63,7 @@ function UserMenu() {
           <Link role="menuitem" to={PROFILE_BY_ROLE[user.role]} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-700" onClick={() => setOpen(false)}>
             <UserRound className="size-4" /> Profil
           </Link>
+          <ThemeToggle className="my-1" />
           <button role="menuitem" type="button" onClick={onLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
             <LogOut className="size-4" /> Chiqish
           </button>
