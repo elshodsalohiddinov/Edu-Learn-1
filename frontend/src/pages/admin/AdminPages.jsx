@@ -316,7 +316,7 @@ export function AdminCourses() {
       {data && (data.length ? (
         <div className="grid gap-3">
           {data.map((c) => (
-            <div key={c.id} className="card flex flex-col gap-4 p-4 lg:flex-row lg:items-center">
+            <div key={c.id} className="card flex min-w-0 flex-col gap-4 p-4 lg:flex-row lg:items-center">
               <CourseThumb course={c} className="h-24 rounded-xl lg:h-16 lg:w-24 lg:shrink-0" iconSize="size-9" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><StatusBadge status={c.status} /><span className="text-xs text-muted">{c.category.name}</span></div>
