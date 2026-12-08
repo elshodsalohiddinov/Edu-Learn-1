@@ -153,3 +153,57 @@ async function create(req, res) {
 
 const normalize = (qs) => JSON.stringify(qs.map((q) => [q.text, q.options.map((o) => [o.text, o.isCorrect])]));
 
+// PUT /api/v1/quizzes/:quizId — urinishlar bo'lsa, savollarni o'zgartirib bo'lmaydi (eski natijalar buzilmasin)
+async function update(req, res) {
+  const quiz = await prisma.quiz.findUnique({ where: { id: req.valid.params.quizId }, include: { course: true, ...FULL, _count: { select: { attempts: true } } } });
+  if (!quiz) throw ApiError.notFound('Test topilmadi');
+  if (!canManage(req.user, quiz.course)) throw ApiError.forbidden('Faqat kurs muallifi yoki admin');
+  const b = req.valid.body;
+  const changed = normalize(b.questions) !== normalize(quiz.questions);
+  if (changed && quiz._count.attempts > 0) {
+    throw new ApiError(409, "Bu testni talabalar topshirgan — savollarni o'zgartirib bo'lmaydi. Sozlamalarni o'zgartirishingiz yoki yangi test yaratishingiz mumkin.", undefined, 'QUIZ_HAS_ATTEMPTS');
+  }
+  const updated = await prisma.$transaction(async (tx) => {
+    if (changed) {
+      await tx.quizQuestion.deleteMany({ where: { quizId: quiz.id } });
+      await tx.quiz.update({ where: { id: quiz.id }, data: { questions: { create: questionsData(b.questions) } } });
+    }
+    return tx.quiz.update({ where: { id: quiz.id }, data: settings(b), include: FULL });
+  });
+  sendSuccess(res, toManage(updated));
+}
+
+// DELETE /api/v1/quizzes/:quizId
+async function remove(req, res) {
+  const quiz = await loadQuiz(req.valid.params.quizId);
+  if (!canManage(req.user, quiz.course)) throw ApiError.forbidden('Faqat kurs muallifi yoki admin');
+  await prisma.quiz.delete({ where: { id: quiz.id } });
+  res.status(204).end();
+}
+
+// POST /api/v1/quizzes/:quizId/start — ochiq urinish bo'lsa o'shani qaytaradi (sahifa yangilansa ham davom etadi)
+async function start(req, res) {
+  const quiz = await studentQuiz(req.user, req.valid.params.quizId);
+  await closeExpired(quiz, req.user.id);
+  const attempts = await prisma.quizAttempt.findMany({ where: { quizId: quiz.id, userId: req.user.id } });
+  let attempt = attempts.find((a) => !a.submittedAt);
+  if (!attempt) {
+    if (attempts.some((a) => a.passed)) throw new ApiError(409, "Siz bu testdan allaqachon o'tgansiz", undefined, 'QUIZ_ALREADY_PASSED');
+    if (quiz.maxAttempts > 0 && attempts.length >= quiz.maxAttempts) {
+      throw new ApiError(409, 'Urinishlar soni tugagan', undefined, 'QUIZ_NO_ATTEMPTS');
+    }
+    attempt = await prisma.quizAttempt.create({ data: { quizId: quiz.id, userId: req.user.id } });
+  }
+  const full = await prisma.quiz.findUnique({ where: { id: quiz.id }, include: FULL });
+  if (!full.questions.length) throw ApiError.badRequest("Testda savol yo'q");
+  const deadline = deadlineOf(quiz, attempt);
+  sendSuccess(res, {
+    attemptId: attempt.id,
+    startedAt: attempt.startedAt,
+    deadline,
+    serverNow: new Date(),
+    quiz: { id: quiz.id, title: quiz.title, description: quiz.description, passPercent: quiz.passPercent, timeLimitMinutes: quiz.timeLimitMinutes, isFinal: quiz.isFinal },
+    questions: toTake(full),
+  });
+}
+
