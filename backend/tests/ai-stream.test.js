@@ -22,3 +22,8 @@ const fail = (status, reason, message = `xato ${status}`) => ({ ok: false, statu
 const ok = (parts) => ({ ok: true, status: 200, json: async () => ({ modelVersion: 'gemini-3.5-flash', candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }] }) });
 const useFetch = (fn) => gemini._setFetch(async (url, init) => { const body = JSON.parse(init.body); calls.push({ url, body }); return fn(url, body); });
 
+// SSE javobni matn sifatida yig'ib, hodisalarga ajratadi
+const stream = (body) => guest().post(`${API}/ai/chat/stream`).send(body)
+  .buffer(true).parse((res, cb) => { let d = ''; res.setEncoding('utf8'); res.on('data', (c) => { d += c; }); res.on('end', () => cb(null, d)); });
+const events = (text) => text.split('\n\n').filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)));
+
