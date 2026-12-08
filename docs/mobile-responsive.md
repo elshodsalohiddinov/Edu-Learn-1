@@ -61,3 +61,10 @@ Klasslar: `.card-grid-wrap` + `.card-grid` ([index.css](../frontend/src/styles/i
 - `prefers-reduced-motion` yoqilgan bo'lsa hammasi o'chadi.
 - Hover faqat sichqonchali qurilmada ishlaydi (Tailwind 4); muhim amallar hoverga bog'liq emas.
 
+## Tekshiruv
+
+- Edge (headless) da 13 o'lcham × 4 rol × 45 sahifa = **585 holat**, gorizontal toshish **0**. Karta ichida kesilgan element qolmadi.
+- Kartalar o'lchab tekshirildi: 320px da 2 ustun × 144px; 640px da 3 ustun; 1024px da 4 ustun.
+- Testlar: frontend 34/34, build xatosiz, e2e rollar testi 36/36. Backend o'zgarmagan (oldingi natija 166/166).
+- Skrinshotlar: [screenshots/mobile/](screenshots/mobile/).
+
