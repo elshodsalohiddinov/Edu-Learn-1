@@ -108,6 +108,14 @@ function LessonModal({ open, onClose, lesson, courseId, onSaved }) {
           <button type="submit" className="btn btn-primary" disabled={isSubmitting}>{lesson ? 'Saqlash' : 'Qo\'shish'}</button>
         </div>
       </form>
+      <VideoSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onPick={(v) => {
+          setValue('videoUrl', v.url, { shouldValidate: true, shouldDirty: true });
+          if (!getValues('title')?.trim()) setValue('title', v.title.slice(0, 150), { shouldValidate: true });
+        }}
+      />
     </Modal>
   );
 }
