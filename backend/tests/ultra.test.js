@@ -258,3 +258,6 @@ describe('Admin: audit log va ruxsatlar', () => {
   });
 });
 
+afterAll(async () => {
+  await prisma.user.deleteMany({ where: { email: { in: ['reset-test@edulearn.uz', 'google-user@edulearn.uz', 'admin2-test@edulearn.uz'] } } });
+});
