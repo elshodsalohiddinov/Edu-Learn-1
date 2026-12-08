@@ -56,3 +56,7 @@ Ruxsatsiz holatlar:
 
 **O'qituvchi bo'lish:** talaba Profil sahifasida ariza yuboradi (`PENDING`) → admin "O'qituvchi so'rovlari" sahifasida qabul qiladi (`APPROVED`, rol `TEACHER` bo'ladi) yoki rad etadi (`REJECTED`).
 
+## C. RBAC jadvali
+
+[README → Rollar va huquqlar](../README.md#rollar-va-huquqlar-rbac) va [README → REST API](../README.md#rest-api) (har bir endpoint qaysi rolga ochiqligi). Kodda: [backend/src/routes/index.js](../backend/src/routes/index.js).
+
