@@ -362,3 +362,17 @@ frontend/
 docs/                PLAN.md, HIMOYA.md, ISSUES.md, Postman to'plami
 ```
 
+## Deploy (bonus)
+
+Eng soddasi bitta server: `npm run build` va backend `frontend/dist` ni o'zi tarqatadi (bitta domen, cookie muammosiz). Render yoki Railway'da:
+
+- **build:** `npm install --prefix backend && npm install --prefix frontend && npm run build && npm run db:deploy --prefix backend`
+- **start:** `npm start --prefix backend`
+- **muhit o'zgaruvchilari:** `DATABASE_URL` (managed PostgreSQL), `JWT_SECRET`, `NODE_ENV=production`, `APP_URL`, (ixtiyoriy) `GOOGLE_*`
+- birinchi deploydan keyin admin: `ADMIN_EMAIL` va `ADMIN_PASSWORD` ni o'rnatib `npm run admin:create --prefix backend`
+
+Frontend alohida domenda bo'lsa (Vercel), qo'shimcha sozlash kerak:
+- frontend'da `VITE_API_URL`;
+- backend'da `CORS_ORIGINS` va `COOKIE_SAMESITE=none`;
+- ikkala tomonda ham HTTPS.
+
