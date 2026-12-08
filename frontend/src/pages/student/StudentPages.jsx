@@ -192,13 +192,13 @@ export function StudentProgress() {
               <tbody>
                 {items.map((i) => (
                   <tr key={i.enrollmentId} className="border-b border-line last:border-0">
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <Link to={`/courses/${i.course.slug}`} className="font-semibold hover:text-brand-700">{i.course.title}</Link>
                       <p className="text-muted">{fullName(i.course.teacher)}</p>
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{i.progress.completed} / {i.progress.total}</td>
-                    <td className="px-4 py-3"><ProgressBar value={i.progress.percent} /></td>
-                    <td className="px-4 py-3 text-muted">{formatDate(i.enrolledAt)}</td>
+                    <td data-label="Darslar" className="px-4 py-3 tabular-nums">{i.progress.completed} / {i.progress.total}</td>
+                    <td data-label="Progress" className="px-4 py-3"><ProgressBar value={i.progress.percent} /></td>
+                    <td data-label="Yozilgan sana" className="px-4 py-3 text-muted">{formatDate(i.enrolledAt)}</td>
                   </tr>
                 ))}
               </tbody>
