@@ -144,13 +144,17 @@ enum VideoProvider {
 }
 
 model Lesson {
-  id              Int      @id @default(autoincrement())
-  courseId        Int
-  title           String   @db.VarChar(150)
-  content         String
-  videoUrl        String?
-  durationMinutes Int      @default(10)
-  orderIndex      Int
+  id               Int            @id @default(autoincrement())
+  courseId         Int
+  title            String         @db.VarChar(150)
+  content          String
+  // Video: o'qituvchi kiritgan asl havola + undan ajratilgan xizmat va video ID.
+  // Frontend iframe manzilini faqat provider + videoId dan yasaydi (foydalanuvchi URL'i iframe'ga qo'yilmaydi).
+  originalVideoUrl String?
+  videoProvider    VideoProvider?
+  videoId          String?        @db.VarChar(32)
+  durationMinutes  Int            @default(10)
+  orderIndex       Int
   // isPreview = true bo'lsa dars matnini kursga yozilmagan odam ham ko'ra oladi
   isPreview       Boolean  @default(false)
   createdAt       DateTime @default(now())
