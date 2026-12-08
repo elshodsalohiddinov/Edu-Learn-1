@@ -41,10 +41,52 @@ function AuthShell({ title, subtitle, children }) {
   );
 }
 
+const Alert = ({ tone = 'error', children }) => (
+  <div className={`mb-4 rounded-xl px-4 py-3 text-sm ${tone === 'error' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`} role="alert">{children}</div>
+);
+
+// Google qaytargan xato kodlari -> tushunarli matn
+const GOOGLE_ERRORS = {
+  link_required: 'Bu email bilan parolli akkaunt allaqachon bor. Avval email va parol bilan kiring, so\'ng Profil sahifasida Google\'ni ulang.',
+  blocked: 'Akkauntingiz bloklangan. Administratorga murojaat qiling.',
+  admin: 'Administrator Google orqali kira olmaydi — /admin sahifasidan foydalaning.',
+  cancelled: 'Google orqali kirish bekor qilindi.',
+  disabled: 'Google orqali kirish hozircha sozlanmagan.',
+  google_disabled: 'Google orqali kirish hozircha sozlanmagan.',
+};
+const googleErrorText = (code) => (code ? GOOGLE_ERRORS[code] || 'Google orqali kirib bo\'lmadi. Qaytadan urinib ko\'ring.' : null);
+
+// Backendda Google kalitlari sozlangan bo'lsagina tugma ko'rinadi (soxta tugma yo'q)
+function useGoogleEnabled() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    authApi.config().then((c) => alive && setEnabled(Boolean(c?.google))).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return enabled;
+}
+
+function GoogleButton({ label, returnTo }) {
+  const enabled = useGoogleEnabled();
+  if (!enabled) return null;
+  return (
+    <>
+      <div className="my-5 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" /> yoki <span className="h-px flex-1 bg-line" /></div>
+      <a href={googleUrl({ returnTo })} className="btn btn-outline btn-lg w-full">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
+          <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12Z" />
+        </svg>
+        {label}
+      </a>
+    </>
+  );
+}
+
 // Login'dan keyin qayerga borish: avval so'ralgan sahifa (agar shu rolga tegishli bo'lsa), aks holda rol paneli
 function targetAfterLogin(user, from) {
   const home = HOME_BY_ROLE[user.role];
-  if (!from || from === '/login' || from === '/register') return home;
+  if (!from || ['/login', '/register', '/admin/login', '/teacher/login'].includes(from)) return home;
   const area = from.split('/')[1];
   const roleArea = { student: 'STUDENT', teacher: 'TEACHER', admin: 'SUPER_ADMIN' }[area];
   if (roleArea && roleArea !== user.role) return home;
