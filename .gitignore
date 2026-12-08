@@ -1,11 +1,26 @@
+# Bog'liqliklar
 node_modules/
+
+# Maxfiy sozlamalar — HECH QACHON repoga qo'shilmaydi
 .env
 .env.*
 !.env.example
+
+# Lokal PostgreSQL ma'lumotlari (npm run db) — ichida parol hash'lari bor, repoga QO'SHILMAYDI
+.pgdata/
+**/.pgdata/
+
+# Build va loglar
+frontend/dist/
 coverage/
-dist/
 *.log
 .DS_Store
 Thumbs.db
-backend/.pgdata/
-backend/pgdata/
+
+# Eski versiyadan qolgan lokal baza
+data/
+*.db
+
+# Lokal bazaning zaxira nusxalari (npm run db:backup) — ichida parol hash lari bor
+backend/backups/
+backend/uploads/
