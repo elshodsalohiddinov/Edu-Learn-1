@@ -136,29 +136,38 @@ function Navbar() {
   );
 }
 
+// Footer: faqat ishlaydigan ichki havolalar. Tasdiqlanmagan email/telefon/manzil ko'rsatilmaydi —
+// murojaat "Bog'lanish" formasi orqali (xabar admin panelidagi "Xabarlar"ga tushadi).
 function Footer() {
+  const { user, homePath } = useAuth();
+  const fl = 'inline-flex min-h-9 items-center hover:text-brand-700';
   return (
-    <footer className="mt-20 border-t border-line bg-white">
-      <div className="container-page grid gap-8 py-10 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
+    <footer className="mt-16 border-t border-line bg-surface sm:mt-20">
+      <div className="container-page grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="sm:col-span-2 lg:col-span-1">
           <Logo />
-          <p className="mt-4 max-w-sm text-sm text-muted">Bilim oling, ko'nikmalaringizni rivojlantiring va orzuingizdagi kasbga yaqinlashing.</p>
+          <p className="mt-4 max-w-sm text-sm leading-6 text-muted">Onlayn videokurslar va jonli to'garaklar bitta platformada. Bilim oling, ko'nikmalaringizni rivojlantiring.</p>
         </div>
-        <div>
-          <h2 className="mb-3 font-semibold">Sahifalar</h2>
-          <ul className="space-y-2 text-sm text-muted">
-            {LINKS.map(([to, label]) => <li key={to}><Link to={to} className="hover:text-brand-700">{label}</Link></li>)}
+        <nav aria-label="Footer: sahifalar">
+          <h2 className="mb-2 font-semibold">Sahifalar</h2>
+          <ul className="grid grid-cols-2 gap-x-4 text-sm text-muted sm:grid-cols-1">
+            {LINKS.map(([to, label]) => <li key={to}><Link to={to} className={fl}>{label}</Link></li>)}
           </ul>
-        </div>
-        <div>
-          <h2 className="mb-3 font-semibold">Aloqa</h2>
-          <ul className="space-y-2 text-sm text-muted">
-            <li className="flex items-center gap-2"><Mail className="size-4 text-brand-600" aria-hidden="true" /> info@edulearn.uz</li>
-            <li className="flex items-center gap-2"><MapPin className="size-4 text-brand-600" aria-hidden="true" /> Toshkent, O'zbekiston</li>
+        </nav>
+        <nav aria-label="Footer: foydalanuvchilar uchun">
+          <h2 className="mb-2 font-semibold">Foydalanuvchilar uchun</h2>
+          <ul className="grid grid-cols-2 gap-x-4 text-sm text-muted sm:grid-cols-1">
+            {user
+              ? <li><Link to={homePath} className={fl}>Mening panelim</Link></li>
+              : <><li><Link to="/login" className={fl}>Kirish</Link></li><li><Link to="/register" className={fl}>Ro'yxatdan o'tish</Link></li></>}
+            <li><Link to="/contact" className={fl}>Murojaat yuborish</Link></li>
+            <li><Link to="/privacy" className={fl}>Maxfiylik siyosati</Link></li>
+            <li><Link to="/certificates/verify" className={fl}>Sertifikatni tekshirish</Link></li>
           </ul>
-        </div>
+        </nav>
       </div>
-      <div className="border-t border-line py-5 text-center text-sm text-muted">© {new Date().getFullYear()} EduLearn. Web texnologiyalar fani yakuniy loyihasi.</div>
+      {/* Telefonda pastki chekka bo'sh — o'ng burchakdagi AI ustoz tugmasi matnni yopmaydi */}
+      <div className="border-t border-line px-4 pb-24 pt-5 text-center text-sm text-muted sm:pb-5">© {new Date().getFullYear()} EduLearn · Web texnologiyalar fani yakuniy loyihasi</div>
     </footer>
   );
 }
