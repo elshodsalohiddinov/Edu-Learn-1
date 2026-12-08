@@ -50,3 +50,46 @@ const applicationBody = z.object({
   website: z.string().max(200).optional(),
 });
 
+const MODES = ['ONLINE', 'OFFLINE', 'HYBRID'];
+const STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'];
+const APP_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'];
+
+const clubsQuery = z.object({
+  search: z.string().trim().max(100).optional(),
+  mode: z.enum(MODES, { message: "Format noto'g'ri" }).optional(),
+  category: z.string().trim().max(80).optional(),
+  open: z.enum(['1', 'true']).optional(),
+  ...pagination,
+});
+
+const slugParam = z.object({ slug: z.string().trim().min(1).max(140).regex(/^[a-z0-9-]+$/, { message: "Manzil noto'g'ri" }) });
+const idParam = z.object({ id });
+
+const optInt = (min, max, label) => z.union([z.literal(''), z.null(), z.coerce.number().int({ message: `${label} butun son bo'lsin` }).min(min, { message: `${label} kamida ${min}` }).max(max, { message: `${label} ko'pi bilan ${max}` })])
+  .optional().transform((v) => (v === '' || v === undefined ? null : v));
+
+const clubFields = {
+  title: clean(3, 120, 'Nomi'),
+  shortDescription: clean(10, 220, 'Qisqa tavsif'),
+  description: z.string({ message: 'Tavsifni kiriting' }).trim().min(20, { message: 'Tavsif kamida 20 ta belgi' }).max(5000, { message: "Tavsif ko'pi bilan 5000 ta belgi" }),
+  categoryId: z.union([z.literal(''), z.null(), id]).optional().transform((v) => v || null),
+  teacherId: z.union([z.literal(''), z.null(), id]).optional().transform((v) => v || null),
+  coverUrl: z.union([z.literal(''), z.null(), z.url({ protocol: /^https$/, message: "Rasm havolasi https:// bilan boshlansin" }).max(500)]).optional().transform((v) => v || null),
+  mode: z.enum(MODES, { message: "Format noto'g'ri" }),
+  locationText: optClean(200, 'Manzil'),
+  scheduleText: optClean(200, 'Jadval'),
+  minAge: optInt(3, 99, 'Minimal yosh'),
+  maxAge: optInt(3, 99, 'Maksimal yosh'),
+  capacity: optInt(1, 1000, "Joylar soni"),
+  status: z.enum(STATUSES, { message: "Holat noto'g'ri" }),
+  enrollmentOpen: z.boolean(),
+};
+const ageOrder = (d) => d.minAge == null || d.maxAge == null || d.minAge <= d.maxAge;
+const clubCreate = z.object(clubFields).refine(ageOrder, { message: "Minimal yosh maksimaldan katta bo'lmasin", path: ['maxAge'] });
+const clubUpdate = z.object(clubFields).partial().refine(ageOrder, { message: "Minimal yosh maksimaldan katta bo'lmasin", path: ['maxAge'] });
+// O'qituvchi o'z to'garagida faqat mazmun va jadvalni o'zgartiradi (nashr, rahbar, joylar — admin ishi)
+const teacherClubUpdate = z.object({
+  shortDescription: clubFields.shortDescription, description: clubFields.description,
+  locationText: clubFields.locationText, scheduleText: clubFields.scheduleText,
+}).partial();
+
