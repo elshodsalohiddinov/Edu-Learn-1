@@ -107,7 +107,7 @@ export function TeacherDashboard() {
         </div>
         <Link to="/teacher/courses/new" className="btn btn-primary"><Plus /> Yangi kurs</Link>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={BookOpen} label="Mening kurslarim" value={loading ? '—' : items.length} />
         <StatCard icon={Users} label="Jami yozilishlar" value={loading ? '—' : sum('studentCount')} tone="blue" />
         <StatCard icon={PlayCircle} label="Jami darslar" value={loading ? '—' : sum('lessonCount')} tone="green" />
