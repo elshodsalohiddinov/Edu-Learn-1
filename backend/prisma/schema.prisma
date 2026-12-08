@@ -167,8 +167,10 @@ model Lesson {
   updatedAt        DateTime       @updatedAt
 
   // Kurs o'chirilsa uning darslari ham o'chadi
-  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  progress LessonProgress[]
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress  LessonProgress[]
+  questions LessonQuestion[]
+  materials LessonMaterial[]
 
   @@index([courseId, orderIndex])
   @@map("lessons")
