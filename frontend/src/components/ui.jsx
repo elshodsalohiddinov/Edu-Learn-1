@@ -129,13 +129,14 @@ export function StatCard({ icon: Icon, label, value, tone = 'brand' }) {
     red: 'bg-red-50 text-red-600',
   };
   return (
-    <div className={cn('flex items-center gap-4 rounded-2xl p-5', tones[tone])}>
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/80">
-        <Icon className="size-6" aria-hidden="true" />
+    // Telefonda: ikon tepada, matn pastda (2 ustunga sig'adi); planshetdan boshlab yonma-yon
+    <div className={cn('flex min-w-0 flex-col items-start gap-2 rounded-2xl p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-5', tones[tone])}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface/80 sm:size-12">
+        <Icon className="size-5 sm:size-6" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm text-ink/80">{label}</p>
-        <p className="text-2xl font-bold text-ink tabular-nums">{value}</p>
+        <p className="line-clamp-2 break-words text-[11px] leading-tight text-ink/80 min-[400px]:text-xs sm:text-sm">{label}</p>
+        <p className="mt-0.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{value}</p>
       </div>
     </div>
   );
