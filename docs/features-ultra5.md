@@ -51,3 +51,8 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 ## 11. Qorong'i mavzu
 - Yorug' / Qorong'i / Tizim — foydalanuvchi menyusida va sayt sarlavhasida. Tanlov saqlanadi, sahifa ochilishida "oq chaqnash" yo'q. Asosiy rang #4F46E5 o'zgarmaydi; grafik rangi qorong'i fonda #818CF8 (kontrast tekshirilgan).
 
+## 12. Xavfsizlik
+- Har bir yangi endpoint: autentifikatsiya → rol → cheklov → validatsiya (Zod) → resursga egalik (IDOR) tekshiruvi.
+- Parol tiklash/almashtirishda barcha eski sessiyalar bekor (`tokenVersion`).
+- Cheklovlar: savol-javob/sharh, AI (10 daqiqada 20), email (15 daqiqada 5), video tekshiruvi.
+- CSP: iframe faqat YouTube/Vimeo. Foydalanuvchi matni hech qachon HTML sifatida chiqarilmaydi.
