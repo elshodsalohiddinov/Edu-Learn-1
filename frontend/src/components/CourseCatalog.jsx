@@ -1,79 +1,129 @@
-// Kurslar katalogi: qidiruv, kategoriya, daraja, saralash, sahifalash.
-// Filtrlar URL'da saqlanadi (?search=react&page=2) — havolani ulashsa ham shu natija ochiladi.
-import { useEffect, useState } from 'react';
+// Kurslar katalogi: qidiruv, kategoriya, daraja, "faqat videodarsli", saralash, sahifalash.
+// Filtrlar URL'da saqlanadi (?search=react&page=2): havolani ulashsa ham shu natija ochiladi,
+// brauzerning "Orqaga/Oldinga" tugmalari esa oldingi filtrga qaytaradi.
+// Telefonda filtrlar pastdan chiqadigan panelda (bottom sheet), kompyuterda — qidiruv yonida.
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Search, SearchX } from 'lucide-react';
-import CourseCard from './CourseCard';
+import { PlayCircle, Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
+import CourseCard, { CourseGrid } from './CourseCard';
 import { EmptyState, ErrorState, Pagination, SkeletonGrid } from './ui';
 import { coursesApi, categoriesApi } from '../services/coursesApi';
 import { useDebounce, useFetch } from '../hooks/useFetch';
 import { LEVELS, cn } from '../utils/format';
 
+const SORTS = [
+  ['newest', 'Eng yangilari'],
+  ['popular', 'Eng ommaboplari'],
+  ['title', "Nomi bo'yicha (A-Z)"],
+  ['oldest', 'Eng eskilari'],
+];
+
+function Filters({ query, update, idPrefix }) {
+  return (
+    <>
+      <label className="block">
+        <span className="label md:sr-only" id={`${idPrefix}-level`}>Daraja</span>
+        <select className="input" aria-labelledby={`${idPrefix}-level`} value={query.level || ''} onChange={(e) => update({ level: e.target.value })}>
+          <option value="">Barcha darajalar</option>
+          {Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
+      <label className="block">
+        <span className="label md:sr-only" id={`${idPrefix}-sort`}>Saralash</span>
+        <select className="input" aria-labelledby={`${idPrefix}-sort`} value={query.sort} onChange={(e) => update({ sort: e.target.value === 'newest' ? '' : e.target.value })}>
+          {SORTS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-1 text-sm font-medium md:whitespace-nowrap">
+        <input type="checkbox" className="size-4 accent-brand-600" checked={query.hasVideo === 'true'} onChange={(e) => update({ hasVideo: e.target.checked ? 'true' : '' })} />
+        <PlayCircle className="size-4 text-brand-600" aria-hidden="true" /> Faqat videodarsli
+      </label>
+    </>
+  );
+}
+
 export default function CourseCatalog() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get('search') || '');
-  const debounced = useDebounce(search.trim());
+  const [sheet, setSheet] = useState(false);
+  const debounced = useDebounce(search.trim(), 300);
+  const sheetClose = useRef(null);
 
   const query = {
     search: params.get('search') || undefined,
     category: params.get('category') || undefined,
     level: params.get('level') || undefined,
+    hasVideo: params.get('hasVideo') || undefined,
     sort: params.get('sort') || 'newest',
     page: Number(params.get('page')) || 1,
     limit: 9,
   };
+  const activeCount = ['level', 'hasVideo', 'sort'].filter((k) => params.get(k)).length;
+  const anyFilter = activeCount > 0 || params.get('search') || params.get('category');
 
-  const update = (patch) => {
+  // replace=true — yozish paytida tarix to'lib ketmasin; filtr tanlash esa tarixga yoziladi (Orqaga ishlaydi)
+  const update = (patch, { replace = false } = {}) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v); else next.delete(k);
     }
     if (!('page' in patch)) next.delete('page');
-    setParams(next, { replace: true });
+    setParams(next, { replace });
   };
 
-  // Yozish to'xtagach 350ms dan keyin qidiradi (har harfda so'rov yubormaslik uchun)
+  // Yozish to'xtagach 300ms dan keyin qidiradi (har harfda so'rov yubormaslik uchun)
   useEffect(() => {
-    if (debounced !== (params.get('search') || '')) update({ search: debounced });
+    if (debounced !== (params.get('search') || '')) update({ search: debounced }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
+  // Orqaga/Oldinga bosilganda qidiruv maydoni ham URL bilan bir xil bo'ladi
+  useEffect(() => {
+    const fromUrl = params.get('search') || '';
+    // Yozilayotgan matndagi oxirgi bo'sh joyni o'chirib yubormaslik uchun faqat haqiqiy farq bo'lsa
+    setSearch((cur) => (cur.trim() === fromUrl ? cur : fromUrl));
+  }, [params]);
+
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSheet(false); };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    sheetClose.current?.focus();
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  }, [sheet]);
 
   const cats = useFetch(() => categoriesApi.list(), []);
   const courses = useFetch(() => coursesApi.list(query), [params.toString()]);
+  const reset = () => { setSearch(''); setParams({}); setSheet(false); };
 
   return (
     <div>
-      <form className="card grid gap-3 p-4 md:grid-cols-[1fr_180px_180px] lg:p-5" role="search" onSubmit={(e) => e.preventDefault()}>
-        <label className="relative">
-          <span className="sr-only">Kurslarni qidirish</span>
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input
-            className="input pl-11"
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Kurs nomi, mavzu yoki o'qituvchi..."
-          />
-        </label>
-        <label>
-          <span className="sr-only">Daraja</span>
-          <select className="input" value={query.level || ''} onChange={(e) => update({ level: e.target.value })}>
-            <option value="">Barcha darajalar</option>
-            {Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">Saralash</span>
-          <select className="input" value={query.sort} onChange={(e) => update({ sort: e.target.value })}>
-            <option value="newest">Eng yangilari</option>
-            <option value="popular">Eng ommaboplari</option>
-            <option value="title">Nomi bo'yicha (A-Z)</option>
-            <option value="oldest">Eng eskilari</option>
-          </select>
-        </label>
+      <form className="card flex flex-col gap-3 p-3 sm:p-4 md:flex-row md:items-center lg:p-5" role="search" onSubmit={(e) => e.preventDefault()}>
+        <div className="flex gap-2 md:flex-1">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Kurslarni qidirish</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input
+              className="input pl-11"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              maxLength={100}
+              placeholder="Kurs, mavzu, o'qituvchi yoki kanal..."
+            />
+          </label>
+          {/* Telefon: filtrlar tugmasi (faol filtrlar soni bilan) */}
+          <button type="button" className="btn btn-outline relative shrink-0 md:hidden" onClick={() => setSheet(true)} aria-label="Filtrlar" aria-expanded={sheet}>
+            <SlidersHorizontal />
+            {activeCount > 0 && <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{activeCount}</span>}
+          </button>
+        </div>
+        <div className="hidden items-center gap-3 md:flex [&>label]:w-44 [&>label:last-child]:w-auto">
+          <Filters query={query} update={update} idPrefix="d" />
+        </div>
       </form>
 
-      <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Kategoriyalar">
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Kategoriyalar">
         {[{ slug: '', name: 'Barchasi' }, ...(cats.data || [])].map((c) => {
           const active = (query.category || '') === c.slug;
           return (
