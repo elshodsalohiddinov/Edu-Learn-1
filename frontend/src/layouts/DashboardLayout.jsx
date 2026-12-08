@@ -1,13 +1,17 @@
 // Talaba / o'qituvchi / admin panellari qolipi: chapda sidebar (telefonda yuqorida suriladigan qator).
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+// Uch rolning ko'rinishi ataylab farqlanadi (THEMES): talaba — oq, o'qituvchi — och indigo, admin — to'q "Control Center".
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  ArrowLeft, BarChart3, BookOpen, ChevronDown, FolderTree, GraduationCap, Home, Layers, LayoutDashboard,
-  LogOut, Mail, PlusCircle, UserCheck, UserRound, Users,
+  ArrowLeft, BarChart3, BookOpen, ChevronDown, FolderTree, Heart, GraduationCap, History, Home, Layers, LayoutDashboard,
+  Activity, Award, Bell, ClipboardCheck, ClipboardList, Shapes, LogOut, Mail, Menu, MessageCircleQuestion, PlusCircle, Presentation, ShieldCheck, UserCheck, UserRound, Users, X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import Logo from '../components/Logo';
-import { Avatar } from '../components/ui';
+import Logo, { LogoMark } from '../components/Logo';
+import { Avatar, PageLoader } from '../components/ui';
+import ThemeToggle from '../components/ThemeToggle';
+import EmailVerifyBanner from '../components/EmailVerifyBanner';
+import NotificationBell from '../components/NotificationBell';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLES, cn } from '../utils/format';
 
