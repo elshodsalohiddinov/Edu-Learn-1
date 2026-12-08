@@ -1,0 +1,2 @@
+.pgdata/** -text
+*.db binary
