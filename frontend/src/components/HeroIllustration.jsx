@@ -24,7 +24,7 @@ export default function HeroIllustration() {
         <circle cx="70" cy="330" r="7" fill="#fff" opacity=".45" />
 
         {/* o'simlik */}
-        <rect x="402" y="262" width="44" height="46" rx="8" fill="#f1eeff" />
+        <rect x="402" y="262" width="44" height="46" rx="8" fill="#eef2ff" />
         <path d="M424 262c-4-30-26-44-40-46 6 18 18 34 40 46Z" fill="#34d399" />
         <path d="M424 262c2-34 22-52 38-56-4 22-16 42-38 56Z" fill="#10b981" />
         <path d="M424 262c-2-24 4-44 12-56 6 20 2 40-12 56Z" fill="#059669" />
