@@ -117,3 +117,60 @@ export default function TeacherQuizzes() {
   const courses = useFetch(() => teacherApi.courses(), []);
   const [editing, setEditing] = useState(null); // null | 'new' | quiz
 
+  const openEdit = async (quiz) => {
+    try { setEditing(await quizApi.manage(quiz.id)); } catch (e) { toast.error(e.message); }
+  };
+  const togglePublish = async (quiz) => {
+    try {
+      const full = await quizApi.manage(quiz.id);
+      const questions = full.questions.map((x) => ({ text: x.text, options: x.options.map(({ text, isCorrect }) => ({ text, isCorrect })) }));
+      await quizApi.update(quiz.id, { ...full, timeLimitMinutes: full.timeLimitMinutes ?? null, isPublished: !full.isPublished, questions });
+      toast.success(full.isPublished ? 'Test yashirildi' : 'Test nashr qilindi');
+      list.reload();
+    } catch (e) { toast.error(e.message); }
+  };
+  const remove = async (quiz) => {
+    if (!(await confirm({ title: "Testni o'chirish", message: `"${quiz.title}" va unga tegishli barcha urinishlar o'chiriladi.`, confirmText: "O'chirish", danger: true }))) return;
+    try { await quizApi.remove(quiz.id); toast.success("Test o'chirildi"); list.reload(); } catch (e) { toast.error(e.message); }
+  };
+
+  const courseList = courses.data || [];
+  return (
+    <div>
+      <PageHeader
+        title="Testlar"
+        subtitle="Kurslaringiz uchun testlar. Yakuniy test — sertifikat olish sharti."
+        actions={<button type="button" className="btn btn-primary" disabled={!courseList.length} onClick={() => setEditing('new')}><Plus /> Yangi test</button>}
+      />
+      {list.loading && <div className="grid gap-3">{[1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-surface" />)}</div>}
+      {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
+      {list.data && (list.data.length ? (
+        <ul className="grid gap-3">
+          {list.data.map((quiz) => (
+            <li key={quiz.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><ClipboardCheck className="size-5" aria-hidden="true" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {quiz.title}
+                  {quiz.isFinal && <span className="badge bg-amber-50 text-amber-800"><Award className="size-3.5" /> Yakuniy</span>}
+                  <span className={cn('badge', quiz.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-canvas text-muted')}>{quiz.isPublished ? 'Nashr qilingan' : 'Qoralama'}</span>
+                </p>
+                <p className="text-sm text-muted">{quiz.course?.title} · {quiz.questionCount} savol · o'tish {quiz.passPercent}% · {quiz.maxAttempts ? `${quiz.maxAttempts} urinish` : 'cheksiz urinish'}{quiz.timeLimitMinutes ? ` · ${quiz.timeLimitMinutes} daqiqa` : ''} · {quiz.attemptCount} ta topshirilgan</p>
+              </div>
+              <div className="flex gap-1.5">
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => togglePublish(quiz)}>{quiz.isPublished ? <><EyeOff className="size-4" /> Yashirish</> : <><Eye className="size-4" /> Nashr qilish</>}</button>
+                <button type="button" className="btn btn-outline btn-sm btn-icon" onClick={() => openEdit(quiz)} aria-label={`Tahrirlash: ${quiz.title}`}><Pencil className="size-4" /></button>
+                <button type="button" className="btn btn-ghost btn-sm btn-icon text-red-600" onClick={() => remove(quiz)} aria-label={`O'chirish: ${quiz.title}`}><Trash2 className="size-4" /></button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="card"><EmptyState icon={ClipboardCheck} title="Hali test yo'q" text={courseList.length ? "Birinchi testni yarating — talabalar bilimini tekshiring." : "Avval kurs yarating, keyin unga test qo'shasiz."} /></div>
+      ))}
+      {editing && courseList.length > 0 && (
+        <QuizEditor open onClose={() => setEditing(null)} courses={courseList} initial={editing === 'new' ? null : editing} onSaved={list.reload} />
+      )}
+    </div>
+  );
+}
