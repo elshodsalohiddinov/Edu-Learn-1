@@ -175,4 +175,173 @@ function me(req, res) {
   sendSuccess(res, { user: req.user });
 }
 
-module.exports = { register, login, logout, me };
+// GET /api/v1/auth/config — frontend Google tugmasini ko'rsatish-ko'rsatmasligini shu yerdan biladi
+function authConfig(_req, res) {
+  sendSuccess(res, { google: config.google.enabled });
+}
+
+// ================= Parolni tiklash =================
+
+// POST /api/v1/auth/forgot-password
+// Javob HAR DOIM bir xil — shu orqali "bu email ro'yxatdan o'tganmi" ekanini bilib bo'lmaydi.
+async function forgotPassword(req, res) {
+  const { email } = req.valid.body;
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, isActive: true } });
+
+  if (user?.isActive) {
+    // Bazada token o'zi emas, uning SHA-256 hash'i saqlanadi: baza o'g'irlansa ham havolani tiklab bo'lmaydi
+    const token = crypto.randomBytes(32).toString('hex');
+    await prisma.$transaction([
+      prisma.passwordResetToken.deleteMany({ where: { userId: user.id, usedAt: null } }), // eski havolalar bekor
+      prisma.passwordResetToken.create({
+        data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_TOKEN_MINUTES * 60 * 1000) },
+      }),
+    ]);
+    const link = `${config.appUrl}/reset-password?token=${token}`;
+    // SMTP sozlangan bo'lsa haqiqiy xat ketadi; aks holda development'da havola konsolga chiqadi (services/mailer.js)
+    await sendMail({
+      to: email,
+      subject: 'EduLearn — parolni tiklash',
+      ...actionEmail({
+        title: 'Parolni tiklash',
+        intro: 'Kimdir (ehtimol siz) EduLearn akkauntingiz parolini tiklashni so\'radi. Yangi parol o\'rnatish uchun tugmani bosing.',
+        buttonText: 'Yangi parol o\'rnatish',
+        link,
+        note: `Havola ${RESET_TOKEN_MINUTES} daqiqa amal qiladi va bir marta ishlatiladi. Agar bu siz bo'lmasangiz, xatni e'tiborsiz qoldiring.`,
+      }),
+    });
+  }
+
+  sendSuccess(res, { message: 'Agar bu email ro\'yxatdan o\'tgan bo\'lsa, parolni tiklash havolasi yuborildi.' });
+}
+
+// POST /api/v1/auth/reset-password — token bir martalik va 30 daqiqa amal qiladi
+async function resetPassword(req, res) {
+  const { token, password } = req.valid.body;
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash: sha256(token) },
+    include: { user: { select: { id: true, isActive: true } } },
+  });
+  if (!record || record.usedAt || record.expiresAt < new Date() || !record.user.isActive) {
+    throw ApiError.badRequest('Havola yaroqsiz yoki muddati o\'tgan. Qaytadan so\'rang.');
+  }
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  await prisma.$transaction([
+    // passwordChangedAt — barcha eski sessiyalar (boshqa qurilmalar ham) shu ondan bekor bo'ladi
+    prisma.user.update({ where: { id: record.userId }, data: { passwordHash, passwordChangedAt: new Date(), tokenVersion: { increment: 1 } } }),
+    prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
+    prisma.passwordResetToken.deleteMany({ where: { userId: record.userId, usedAt: null } }),
+  ]);
+  sendSuccess(res, { message: 'Parol yangilandi. Endi yangi parol bilan kiring.' });
+}
+
+// ================= Google OAuth =================
+
+// Faqat sayt ichidagi manzilga qaytaramiz ("//evil.com" kabi tashqi manzillarga emas — open redirect himoyasi)
+function safeReturnTo(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
+  if (value.startsWith('/api') || value.startsWith('/admin')) return null;
+  return value;
+}
+
+const oauthCookieOptions = () => ({
+  httpOnly: true,
+  secure: config.isProd,
+  sameSite: 'lax', // Google'dan qaytishdagi GET so'rovida cookie yuboriladi
+  path: OAUTH_COOKIE_PATH,
+  maxAge: 10 * 60 * 1000,
+});
+
+// GET /api/v1/auth/google?mode=login|link&returnTo=/student/profile
+async function googleStart(req, res) {
+  if (!config.google.enabled) return res.redirect('/login?error=google_disabled');
+  const { mode, returnTo } = req.valid.query;
+  if (mode === 'link' && !req.user) return res.redirect('/login');
+
+  const state = google.randomToken();
+  const nonce = google.randomToken();
+  // state/nonce imzolangan cookie'da saqlanadi — qaytishda Google yuborgan state bilan solishtiriladi
+  const payload = { state, nonce, mode, returnTo: safeReturnTo(returnTo), uid: req.user?.id ?? null };
+  res.cookie(OAUTH_COOKIE, jwt.sign(payload, config.jwtSecret, { expiresIn: '10m' }), oauthCookieOptions());
+  res.redirect(google.buildAuthUrl({ state, nonce }));
+}
+
+// GET /api/v1/auth/google/callback?code=...&state=...
+async function googleCallback(req, res) {
+  let flow = null;
+  try {
+    flow = jwt.verify(req.cookies?.[OAUTH_COOKIE] || '', config.jwtSecret);
+  } catch {
+    flow = null;
+  }
+  res.clearCookie(OAUTH_COOKIE, { ...oauthCookieOptions(), maxAge: undefined });
+
+  const failPath = flow?.mode === 'link' ? (flow.returnTo || '/') : '/login';
+  const fail = (code) => res.redirect(`${failPath}${failPath.includes('?') ? '&' : '?'}google_error=${code}`);
+
+  if (!config.google.enabled) return fail('disabled');
+  if (req.query.error) return fail('cancelled'); // foydalanuvchi Google oynasida "bekor qilish"ni bosdi
+  if (!flow || typeof req.query.state !== 'string' || req.query.state !== flow.state || typeof req.query.code !== 'string') {
+    return fail('state');
+  }
+
+  let profile;
+  try {
+    const idToken = await google.exchangeCode(req.query.code);
+    profile = await google.verifyIdToken(idToken, flow.nonce);
+  } catch (err) {
+    console.warn('[google] tekshiruv xatosi:', err.message);
+    return fail('verify');
+  }
+  const email = profile.email.trim().toLowerCase();
+
+  // --- 1) Profil sahifasidan Google'ni mavjud akkauntga ulash ---
+  if (flow.mode === 'link') {
+    // Ulashni boshlagan va hozir kirgan foydalanuvchi bir xil bo'lishi shart
+    if (!req.user || req.user.id !== flow.uid) return fail('auth');
+    const user = await prisma.user.findUnique({ where: { id: flow.uid } });
+    if (!user) return fail('auth');
+    // Faqat O'Z email'iga mos Google akkauntni ulash mumkin
+    if (user.email !== email) return fail('email_mismatch');
+    const owner = await prisma.user.findUnique({ where: { googleSub: profile.sub }, select: { id: true } });
+    if (owner && owner.id !== user.id) return fail('already_linked');
+    await prisma.user.update({ where: { id: user.id }, data: { googleSub: profile.sub, emailVerified: true } });
+    return res.redirect(`${failPath}${failPath.includes('?') ? '&' : '?'}google=linked`);
+  }
+
+  // --- 2) Google orqali kirish / ro'yxatdan o'tish ---
+  let user = await prisma.user.findUnique({ where: { googleSub: profile.sub } });
+  if (!user) {
+    const sameEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    // Bu email parol bilan ochilgan: Google AVTOMATIK ulanmaydi (begona Google akkaunt bilan egallab olinmasin).
+    // Foydalanuvchi parol bilan kirib, profil sahifasidan Google'ni o'zi ulaydi.
+    if (sameEmail) return fail('link_required');
+
+    user = await prisma.user.create({
+      data: {
+        firstName: (profile.given_name || profile.name || 'Foydalanuvchi').slice(0, 60),
+        lastName: (profile.family_name || '').slice(0, 60),
+        email,
+        passwordHash: null,
+        provider: 'GOOGLE',
+        googleSub: profile.sub,
+        emailVerified: true,
+        avatarUrl: typeof profile.picture === 'string' ? profile.picture.slice(0, 500) : null,
+        role: ROLES.STUDENT, // Google orqali ham faqat talaba bo'lib ro'yxatdan o'tiladi
+      },
+    });
+  }
+
+  if (!user.isActive) return fail('blocked');
+  if (user.role === ROLES.SUPER_ADMIN) return fail('admin'); // admin faqat /admin sahifasidan parol bilan
+
+  await signIn(res, user);
+  res.redirect(flow.returnTo || HOME_BY_ROLE[user.role]);
+}
+
+module.exports = {
+  register, login, adminLogin, teacherLogin, logout, me, authConfig,
+  forgotPassword, resetPassword, googleStart, googleCallback, safeReturnTo,
+  verifyEmail, resendVerification, VERIFY_RESEND_COOLDOWN_SEC,
+};
