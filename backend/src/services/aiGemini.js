@@ -42,3 +42,57 @@ const DECLARATIONS = TOOLS.map((t) => {
   return { name: t.name, description: t.description, ...(empty ? {} : { parameters: toSchema(p) }) };
 });
 
+let fetchImpl = (...a) => globalThis.fetch(...a);
+
+// Fikrlash sozlamasi modelga qarab. Qo'llamaydigan model (400 qaytargan) keyin usiz so'raladi.
+const noThinkingConfig = new Set();
+function thinkingFor(model, level) {
+  if (!level || noThinkingConfig.has(model)) return undefined;
+  if (/^gemini-([3-9]|\d{2,})/.test(model)) return { thinkingLevel: level.toUpperCase() };
+  if (/^gemini-2\.5-flash/.test(model)) return { thinkingBudget: level === 'minimal' ? 0 : 1024 };
+  return undefined;
+}
+
+function generationConfig(model, thinking) {
+  const cfg = { maxOutputTokens: 8192 };
+  // Gemini 3 uchun Google temperature'ni standart (1.0) qoldirishni tavsiya qiladi
+  if (!/^gemini-([3-9]|\d{2,})/.test(model)) cfg.temperature = 0.6;
+  if (thinking) cfg.thinkingConfig = thinking;
+  return cfg;
+}
+
+const aborted = () => Object.assign(new Error('Foydalanuvchi so\'rovni bekor qildi'), { name: 'AbortError', code: 'ABORTED' });
+
+// SSE oqimini o'qib, bo'laklarni bitta javobga yig'adi; matn bo'laklari darhol onText ga uzatiladi
+async function readStream(res, onText) {
+  const out = { candidates: [{ content: { role: 'model', parts: [] } }] };
+  const parts = out.candidates[0].content.parts;
+  const decoder = new TextDecoder();
+  let buf = '';
+  const handle = (block) => {
+    const data = block.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trimStart()).join('\n');
+    if (!data || data === '[DONE]') return;
+    let chunk;
+    try { chunk = JSON.parse(data); } catch { return; }
+    if (chunk.modelVersion) out.modelVersion = chunk.modelVersion;
+    if (chunk.promptFeedback) out.promptFeedback = chunk.promptFeedback;
+    const cand = chunk.candidates?.[0];
+    if (!cand) return;
+    if (cand.finishReason) out.candidates[0].finishReason = cand.finishReason;
+    for (const p of cand.content?.parts || []) {
+      parts.push(p); // o'zgarmasdan saqlanadi (thoughtSignature keyingi bosqichda kerak)
+      if (p.text && !p.thought) onText(p.text);
+    }
+  };
+  for await (const bytes of res.body) {
+    buf += decoder.decode(bytes, { stream: true });
+    let m;
+    while ((m = /\r?\n\r?\n/.exec(buf))) {
+      handle(buf.slice(0, m.index));
+      buf = buf.slice(m.index + m[0].length);
+    }
+  }
+  if (buf.trim()) handle(buf);
+  return out;
+}
+
