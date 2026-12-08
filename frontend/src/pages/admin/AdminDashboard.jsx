@@ -70,8 +70,8 @@ export default function AdminDashboard() {
             <BarChart data={s.coursesByCategory} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
               <CartesianGrid horizontal={false} stroke={GRID} />
               <XAxis type="number" allowDecimals={false} {...axisProps} />
-              <YAxis type="category" dataKey="name" width={92} {...axisProps} tick={{ fill: '#0f172a', fontSize: 13 }} />
-              <Tooltip cursor={{ fill: '#eef0ff' }} content={<ChartTooltip unit="ta kurs" />} />
+              <YAxis type="category" dataKey="name" width={92} {...axisProps} tick={{ fill: 'var(--color-ink)', fontSize: 13 }} />
+              <Tooltip cursor={{ fill: CHART.cursor }} content={<ChartTooltip unit="ta kurs" />} />
               <Bar dataKey="count" fill={BRAND} radius={[0, 4, 4, 0]} maxBarSize={22} />
             </BarChart>
           </ResponsiveContainer>
