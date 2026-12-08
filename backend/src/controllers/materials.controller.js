@@ -117,3 +117,34 @@ async function addFile(req, res) {
   sendSuccess(res, toMaterial(m), { status: 201 });
 }
 
+async function findMaterial(user, materialId) {
+  const m = await prisma.lessonMaterial.findUnique({ where: { id: materialId } });
+  if (!m) throw ApiError.notFound('Material topilmadi');
+  const access = await lessonAccess(user, m.lessonId);
+  return { m, ...access };
+}
+
+// DELETE /api/v1/materials/:materialId
+async function remove(req, res) {
+  const { m, manager } = await findMaterial(req.user, req.valid.params.materialId);
+  if (!manager) throw ApiError.forbidden('Materialni faqat kurs o\'qituvchisi yoki admin o\'chira oladi');
+  await prisma.lessonMaterial.delete({ where: { id: m.id } });
+  if (m.storedName) await fs.unlink(path.join(UPLOAD_DIR, m.storedName)).catch(() => {});
+  res.status(204).end();
+}
+
+// GET /api/v1/materials/:materialId/download — faqat darsga kirish huquqi borlarga
+async function download(req, res) {
+  const { m } = await findMaterial(req.user, req.valid.params.materialId);
+  if (m.kind !== 'FILE' || !m.storedName) throw ApiError.notFound('Fayl topilmadi');
+  const file = path.join(UPLOAD_DIR, path.basename(m.storedName));
+  try {
+    await fs.access(file);
+  } catch {
+    throw ApiError.notFound('Fayl serverda topilmadi');
+  }
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.download(file, m.fileName || 'fayl', { headers: { 'Content-Type': m.mimeType || 'application/octet-stream' } });
+}
+
+module.exports = { list, addLink, addFile, remove, download, uploadMiddleware, UPLOAD_DIR };
