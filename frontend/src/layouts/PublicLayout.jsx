@@ -175,11 +175,12 @@ function Footer() {
 export default function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">
         Asosiy mazmunga o'tish
       </a>
       <Navbar />
-      <main id="main" className="flex-1"><Outlet /></main>
+      {/* Sahifa kodi yuklanayotganda sarlavha va footer joyida qoladi — faqat o'rta qism kutadi */}
+      <main id="main" className="flex-1"><Suspense fallback={<PageLoader />}><Outlet /></Suspense></main>
       <Footer />
     </div>
   );
