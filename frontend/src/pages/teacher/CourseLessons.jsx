@@ -292,8 +292,8 @@ export function TeacherStudents() {
               {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
             </select>
           </label>
-          <div className="card overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+          <div className="card table-wrap overflow-x-auto">
+            <table className="w-full text-sm table-stack">
               <thead className="text-left text-muted">
                 <tr className="border-b border-line">
                   <th className="px-4 py-3 font-semibold">Talaba</th>
