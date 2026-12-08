@@ -54,3 +54,73 @@ const useMedia = (query) => {
   return match;
 };
 
+// Ko'rinadigan oyna: balandlik va klaviatura egallagan joy (iOS/Android brauzerlarida klaviatura layout'ni kichraytirmaydi)
+function useVisualViewport(active) {
+  const [vp, setVp] = useState(() => ({ h: window.innerHeight, kb: 0 }));
+  useEffect(() => {
+    if (!active) return undefined;
+    const vv = window.visualViewport;
+    const update = () => {
+      const h = vv ? vv.height : window.innerHeight;
+      const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+      setVp((p) => (p.h === h && p.kb === kb ? p : { h, kb }));
+    };
+    update();
+    vv?.addEventListener('resize', update);
+    vv?.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => {
+      vv?.removeEventListener('resize', update);
+      vv?.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [active]);
+  return vp;
+}
+
+export default function AiWidget() {
+  const { pathname } = useLocation();
+  const { user } = useAuth();
+  const ctx = useRouteContext();
+  const status = useFetch(() => aiApi.status(), []);
+  const [keyBad, setKeyBad] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false); // birinchi ochilgandan keyin panel yopilsa ham saqlanadi (so'rov uzilmaydi)
+  const [hint, setHint] = useState(false);
+  const chat = useRef(null);
+  const launcher = useRef(null);
+  const pending = useRef(null); // ochilish bilan yuboriladigan savol (panel hali yuklanmagan bo'lishi mumkin)
+  const phone = useMedia(PHONE);
+  const touch = useMedia('(pointer: coarse)'); // planshet: ekran klaviaturasi bo'lishi mumkin
+  const vp = useVisualViewport(open);
+
+  const hidden = pathname.startsWith('/admin') || /^\/student\/quizzes\/\d+/.test(pathname);
+  // Talabaning telefondagi pastki menyusi ustida turishi uchun
+  const aboveBottomNav = user?.role === 'STUDENT' && pathname.startsWith('/student');
+  const online = status.data?.configured && !keyBad;
+
+  const show = useCallback(() => { setMounted(true); setOpen(true); setHint(false); }, []);
+  const close = useCallback(() => { setOpen(false); launcher.current?.focus({ preventScroll: true }); }, []);
+
+  // Tashqi chaqiruv: openAiTutor({ action, message })
+  useEffect(() => {
+    const onOpen = (e) => {
+      show();
+      const { action = 'chat', message } = e.detail || {};
+      if (message) {
+        if (chat.current) chat.current.ask(action, message);
+        else pending.current = [action, message];
+      }
+    };
+    window.addEventListener(EVENT, onOpen);
+    return () => window.removeEventListener(EVENT, onOpen);
+  }, [show]);
+
+  useEffect(() => {
+    if (open && chat.current && pending.current) {
+      const [a, m] = pending.current;
+      pending.current = null;
+      chat.current.ask(a, m);
+    }
+  }, [open, mounted]);
+
