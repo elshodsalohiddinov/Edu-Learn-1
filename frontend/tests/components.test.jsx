@@ -23,8 +23,12 @@ function renderGuard(path, roles) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/login" element={<p>LOGIN SAHIFASI</p>} />
+        <Route path="/admin/login" element={<p>ADMIN LOGIN</p>} />
+        <Route path="/teacher/login" element={<p>TEACHER LOGIN</p>} />
         <Route element={<ProtectedRoute roles={roles} />}>
           <Route path="/admin/dashboard" element={<p>ADMIN PANEL</p>} />
+          <Route path="/student/dashboard" element={<p>TALABA PANEL</p>} />
+          <Route path="/teacher/dashboard" element={<p>TEACHER PANEL</p>} />
         </Route>
       </Routes>
     </MemoryRouter>,
