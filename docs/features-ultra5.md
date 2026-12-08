@@ -12,3 +12,7 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 - Bir nechta so'z (AND), har biri kurs nomi, tavsif, kategoriya, o'qituvchi ismi, dars nomi va video muallifida qidiriladi. Kirillcha yozilsa lotinchasi ham qidiriladi.
 - `%` va `_` ekranlanadi. "Faqat videodarsli" filtri. Telefonda filtrlar pastdan chiqadigan panelda; filtrlar brauzer tarixiga yoziladi (Orqaga tugmasi ishlaydi).
 
+## 3. Savol-javob (dars ostida)
+- Talaba savol beradi (email tasdiqlangan bo'lishi kerak), o'qituvchi javob beradi, har ikkisiga bildirishnoma. O'qituvchida "Savol-javob" sahifasi — barcha kurslardagi savollar, "javob kutmoqda" filtri.
+- Moderatsiya (yashirish), muallif 15 daqiqa ichida javobsiz savolni tahrirlay oladi.
+
