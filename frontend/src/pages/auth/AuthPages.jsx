@@ -29,7 +29,7 @@ function AuthShell({ title, subtitle, children }) {
         </div>
         <p className="relative text-sm text-white/70">© {new Date().getFullYear()} EduLearn</p>
       </aside>
-      <main className="flex flex-col bg-white px-5 py-8 sm:px-10">
+      <main className="flex flex-col bg-surface px-5 py-8 sm:px-10">
         <div className="lg:hidden"><Logo /></div>
         <div className="m-auto w-full max-w-md py-10">
           <h1 className="text-3xl font-bold">{title}</h1>
