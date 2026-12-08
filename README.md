@@ -275,3 +275,20 @@ Prefiks: `/api/v1`. Autentifikatsiya **HttpOnly cookie** orqali ishlaydi: login 
 
 Postman to'plami: [docs/EduLearn.postman_collection.json](docs/EduLearn.postman_collection.json) (ULTRA 4.0 dagi yangi endpointlar unga hali qo'shilmagan).
 
+## Xavfsizlik
+
+- Parollar **bcrypt** (10 raund) bilan hash qilinadi, `passwordHash` hech qachon javobga qo'shilmaydi.
+- JWT **HttpOnly cookie** ichida saqlanadi: JavaScript uni o'qiy olmaydi (XSS'dan himoya). `SameSite=Lax` boshqa saytlardan keladigan POST so'rovlarga cookie qo'shilishiga yo'l qo'ymaydi (CSRF'dan himoya). Productionda cookie `Secure` bo'ladi.
+- Har bir so'rovda rol tokendan emas, **bazadan** o'qiladi: bloklangan yoki roli o'zgargan foydalanuvchiga o'zgarish darhol ta'sir qiladi.
+- Egalik tekshiruvi (IDOR'dan himoya): boshqa o'qituvchining kursiga ID orqali kirib bo'lmaydi → 403.
+- Login'da "Email yoki parol noto'g'ri" degan umumiy xabar chiqadi. Javob vaqti orqali email mavjudligini bilib olishning ham oldi olingan.
+- Rate limiting: login/ro'yxatdan o'tish 15 daqiqada 20 ta urinish, bog'lanish formasi soatiga 10 ta.
+- helmet (CSP va boshqa xavfsizlik sarlavhalari), CORS allowlist, Zod validatsiyasi, Prisma parametrlangan so'rovlari.
+- Foydalanuvchi matni HTML sifatida chiqarilmaydi.
+- To'garak arizasi: IP bo'yicha 15 daqiqada 6 ta, honeypot maydoni, takror ariza bazada qisman unikal indeks bilan to'siladi, joylar soni `SELECT ... FOR UPDATE` bilan poyga holatida ham oshmaydi. Telefon raqamini faqat to'garak rahbari va admin ko'radi; AI ustozga berilmaydi.
+- Video: serverda havoladan faqat `videoProvider` va `videoId` (YouTube — 11 belgi, Vimeo — raqamlar) ajratib olinadi. iframe manzili frontendda shu ikki qiymatdan yasaladi (`youtube-nocookie.com` / `player.vimeo.com`), iframe `sandbox` bilan cheklangan, CSP `frame-src` faqat shu saytlarga ruxsat beradi.
+- Google OAuth: `state` (CSRF) va `nonce` imzolangan qisqa muddatli HttpOnly cookie'da; `id_token` imzosi Google ochiq kalitlari (JWKS) bilan, `iss`, `aud`, muddat va `email_verified` tekshiriladi. `client_secret` faqat serverda. `returnTo` faqat sayt ichidagi manzil bo'ladi (open redirect yo'q).
+- Parolni tiklash tokeni: 32 bayt tasodifiy, bazada SHA-256 hash, 30 daqiqa, bir martalik; yangi so'rovda eskilari bekor bo'ladi.
+- Repoda standart admin paroli yo'q; seed va CLI zaif parolni qabul qilmaydi.
+- `.env`, lokal baza papkasi (`.pgdata/`) va `data/` `.gitignore` da. Repoda faqat `backend/.env.example` turadi.
+
