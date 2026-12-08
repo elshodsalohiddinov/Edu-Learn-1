@@ -206,3 +206,29 @@ describe('AI ustoz — oqimli javob (SSE)', () => {
   });
 });
 
+describe('AI ustoz — suhbat uslubi', () => {
+  it("ko'rsatma: qabulxona xodimidek gaplashadi, kursni faqat kerak bo'lganda taklif qiladi, platforma faktlari bor", () => {
+    expect(SYSTEM).toMatch(/qabulxona/);
+    expect(SYSTEM).toMatch(/TAKLIF QILMA/);
+    expect(SYSTEM).toMatch(/FAQAT odam o'zi so'rasa/);
+    expect(SYSTEM).toMatch(/Kurslar bepul/);
+    expect(SYSTEM).toMatch(/\(\/register\)/);
+  });
+  it("ish doirasi: faqat EduLearn va undagi yo'nalishlar; boshqa mavzular muloyim rad etiladi", () => {
+    expect(SYSTEM).toMatch(/ISH DOIRASI/);
+    expect(SYSTEM).toMatch(/FAQAT EduLearn doirasida/);
+    expect(SYSTEM).toMatch(/RAD ET/);
+    expect(SYSTEM).toMatch(/<yonalishlar>/);
+    expect(SYSTEM).toMatch(/\(\/teachers\/id\)/);
+    expect(SYSTEM).not.toMatch(/Ta'limdan uzoq mavzularda/); // eski "qisqa javob berib qo'y" qoidasi olib tashlangan
+    // doiradan tashqari mavzu: avval saytdan qidiradi, keyin qaysi mavzularda savol berish mumkinligini havolalar bilan aytadi
+    expect(SYSTEM).toMatch(/AVVAL saytdan_qidirish/);
+    expect(SYSTEM).toMatch(/Mana bu mavzularda savol berishingiz mumkin/);
+    expect(SYSTEM).toMatch(/\/courses\?category=/);
+  });
+  it("Gemini fikrlash sozlamasi modelga mos: 3.x — thinkingLevel, 2.5 flash — budget, eski model — yo'q", () => {
+    expect(gemini.thinkingFor('gemini-3.5-flash', 'minimal')).toEqual({ thinkingLevel: 'MINIMAL' });
+    expect(gemini.thinkingFor('gemini-2.5-flash', 'minimal')).toEqual({ thinkingBudget: 0 });
+    expect(gemini.thinkingFor('gemini-1.5-pro', 'minimal')).toBeUndefined();
+  });
+});
