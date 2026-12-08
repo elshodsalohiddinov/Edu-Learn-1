@@ -16,7 +16,27 @@ export function PageLoader() {
   );
 }
 
-export function SkeletonGrid({ count = 6, className = 'h-72' }) {
+// variant="course" — kurs kartalari bilan bir xil to'r (telefonda 2 ustun) va karta shaklidagi skelet
+export function SkeletonGrid({ count = 6, className = 'h-72', variant }) {
+  if (variant === 'course') {
+    return (
+      <div className="card-grid-wrap" aria-busy="true" aria-label="Yuklanmoqda">
+        <div className="card-grid">
+          {Array.from({ length: count }, (_, i) => (
+            <div key={i} className="card overflow-hidden rounded-[14px]">
+              <div className="skeleton aspect-[16/10] rounded-none" />
+              <div className="space-y-2 p-2.5">
+                <div className="skeleton h-2.5 w-1/2 rounded" />
+                <div className="skeleton h-3.5 w-full rounded" />
+                <div className="skeleton h-3.5 w-3/4 rounded" />
+                <div className="skeleton mt-3 h-10 rounded-xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Yuklanmoqda">
       {Array.from({ length: count }, (_, i) => <div key={i} className={cn('skeleton', className)} />)}
