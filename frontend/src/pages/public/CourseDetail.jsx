@@ -3,16 +3,19 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import {
-  BookOpen, CheckCircle2, Clock, Eye, Lock, LogIn, PlayCircle, Settings, Signal, Users,
+  BookOpen, CheckCircle2, Clock, Eye, LayoutGrid, List, Lock, LogIn, PlayCircle, Settings, Signal, Users,
 } from 'lucide-react';
 import { CourseThumb } from '../../components/CourseCard';
 import { Modal, useConfirm } from '../../components/Modal';
 import { Avatar, Breadcrumbs, ErrorState, PageLoader, ProgressBar, StatusBadge } from '../../components/ui';
 import { coursesApi, enrollmentApi, lessonsApi } from '../../services/coursesApi';
+import FavoriteButton from '../../components/FavoriteButton';
+import VideoPlayer, { VideoAttribution } from '../../components/VideoPlayer';
 import { useFetch, useTitle } from '../../hooks/useFetch';
 import { useAuth } from '../../contexts/AuthContext';
-import { LEVELS, fullName, minutesLabel } from '../../utils/format';
+import { LEVELS, cn, fullName, minutesLabel } from '../../utils/format';
 import NotFound from './NotFound';
+import CourseReviews from '../../components/CourseReviews';
 
 export default function CourseDetail() {
   const { slug } = useParams();
