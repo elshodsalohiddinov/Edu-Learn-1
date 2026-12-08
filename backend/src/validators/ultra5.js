@@ -1,0 +1,58 @@
+// ULTRA 5.0 funksiyalari uchun validatsiya sxemalari: savol-javob, test, sharh, material,
+// bildirishnoma, AI yordamchi, email tasdiqlash.
+const { z, id, pagination } = require('./common');
+
+// Foydalanuvchi matni: boshqaruv belgilari olib tashlanadi, 3 tadan ortiq bo'sh qator qisqartiriladi.
+// HTML saqlanmaydi va hech qachon HTML sifatida chiqarilmaydi (React matnni o'zi ekranlaydi).
+const cleanText = (min, max, label) => z
+  .string({ message: `${label} majburiy` })
+  // eslint-disable-next-line no-control-regex
+  .transform((s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').replace(/\n{4,}/g, '\n\n\n').trim())
+  .pipe(z.string()
+    .min(min, { message: `${label} kamida ${min} ta belgidan iborat bo'lsin` })
+    .max(max, { message: `${label} ko'pi bilan ${max} ta belgi` }));
+
+// ---------- Savol-javob ----------
+const qaText = cleanText(10, 2000, 'Matn');
+const questionBody = z.object({ text: qaText });
+const questionQuery = z.object({
+  filter: z.enum(['all', 'mine', 'unanswered'], { message: "Filtr noto'g'ri" }).default('all'),
+  ...pagination,
+  limit: z.coerce.number().int().min(1).max(30).default(10),
+});
+const inboxQuery = z.object({
+  status: z.enum(['unanswered', 'answered', 'all'], { message: "Holat noto'g'ri" }).default('unanswered'),
+  ...pagination,
+});
+const moderation = z.object({ status: z.enum(['VISIBLE', 'HIDDEN'], { message: "Holat noto'g'ri" }) });
+const questionIdParam = z.object({ questionId: id });
+const answerIdParam = z.object({ answerId: id });
+
+// ---------- Test (quiz) ----------
+const option = z.object({
+  text: cleanText(1, 300, 'Variant'),
+  isCorrect: z.boolean({ message: 'true yoki false' }),
+});
+const quizQuestion = z.object({
+  text: cleanText(3, 1000, 'Savol'),
+  // MVP: aynan 4 ta variant, bittasi to'g'ri
+  options: z.array(option).length(4, { message: 'Har bir savolda 4 ta variant bo\'lishi kerak' })
+    .refine((o) => o.filter((x) => x.isCorrect).length === 1, { message: 'Aynan bitta to\'g\'ri javob belgilang' }),
+});
+const quizFields = {
+  title: cleanText(3, 150, 'Test nomi'),
+  description: z.string().trim().max(1000).default(''),
+  passPercent: z.coerce.number().int().min(1).max(100).default(70),
+  maxAttempts: z.coerce.number().int().min(0).max(20).default(3),
+  timeLimitMinutes: z.union([z.null(), z.coerce.number().int().min(1).max(180)]).default(null),
+  isFinal: z.boolean().default(false),
+  isPublished: z.boolean().default(false),
+  questions: z.array(quizQuestion).min(1, { message: 'Kamida bitta savol' }).max(50, { message: "Ko'pi bilan 50 ta savol" }),
+};
+const quizBody = z.object(quizFields);
+const quizIdParam = z.object({ quizId: id });
+const quizSubmit = z.object({
+  attemptId: id,
+  answers: z.array(z.object({ questionId: id, optionId: id })).max(50),
+});
+
