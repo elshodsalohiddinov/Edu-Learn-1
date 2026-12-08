@@ -78,3 +78,89 @@ export default function VideoPlayer({ provider, videoId, title, className = '', 
     return () => window.removeEventListener('message', onMessage);
   }, [state, provider]);
 
+  // iframe yuklangach pleerga "hodisalarni yuborib tur" deymiz (rasmiy postMessage protokoli)
+  const onLoad = () => {
+    const w = frame.current?.contentWindow;
+    if (!w) return;
+    if (provider === 'YOUTUBE') {
+      w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube-nocookie.com');
+    } else if (provider === 'VIMEO') {
+      w.postMessage(JSON.stringify({ method: 'addEventListener', value: 'error' }), 'https://player.vimeo.com');
+      w.postMessage(JSON.stringify({ method: 'addEventListener', value: 'play' }), 'https://player.vimeo.com');
+    }
+    // Ba'zi pleerlar "ready" xabarini yubormasligi mumkin — iframe yuklangani ham yetarli belgi
+    setState((s) => (s === 'loading' ? 'ready' : s));
+  };
+
+  if (!src) {
+    return (
+      <div className={cn('grid aspect-video place-items-center rounded-xl bg-canvas text-muted', className)}>
+        <span className="flex items-center gap-2 text-sm"><PlayCircle className="size-5" aria-hidden="true" /> Video mavjud emas</span>
+      </div>
+    );
+  }
+
+  const poster = thumbnailUrl || (provider === 'YOUTUBE' ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
+
+  return (
+    <div className={cn('relative aspect-video w-full overflow-hidden rounded-xl bg-slate-900', className)}>
+      {state === 'idle' && (
+        <button
+          type="button"
+          onClick={() => setState('loading')}
+          className="group absolute inset-0 grid size-full place-items-center text-white"
+          aria-label={`Videoni ko'rish: ${title || 'dars videosi'}`}
+        >
+          {poster && <img src={poster} alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-80 transition duration-200 group-hover:opacity-95" />}
+          <span className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent" />
+          <span className="relative flex flex-col items-center gap-2">
+            <span className="grid size-16 place-items-center rounded-full bg-brand-600 shadow-[0_10px_30px_rgb(79_70_229/0.5)] transition duration-200 group-hover:scale-105 sm:size-20">
+              <PlayCircle className="size-9 sm:size-11" aria-hidden="true" />
+            </span>
+            <span className="rounded-full bg-slate-950/60 px-3 py-1 text-sm font-semibold">Videoni ko'rish · {PROVIDER_NAME[provider]}</span>
+          </span>
+        </button>
+      )}
+
+      {(state === 'loading' || state === 'ready') && (
+        <>
+          {state === 'loading' && (
+            <div className="absolute inset-0 grid place-items-center" role="status">
+              <span className="size-10 animate-spin rounded-full border-4 border-white/20 border-t-white" />
+              <span className="sr-only">Video yuklanmoqda...</span>
+            </div>
+          )}
+          <iframe
+            ref={frame}
+            className="relative size-full"
+            src={src}
+            title={title || 'Dars videosi'}
+            onLoad={onLoad}
+            referrerPolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+          />
+        </>
+      )}
+
+      {state === 'error' && (
+        <div className="absolute inset-0 grid place-items-center p-5 text-center text-white" role="alert">
+          <div className="max-w-md">
+            <AlertTriangle className="mx-auto mb-3 size-10 text-amber-400" aria-hidden="true" />
+            <p className="text-lg font-bold">Video ishlamadi</p>
+            <p className="mt-1 text-sm text-white/80">{error}</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <a href={sourceUrl(provider, videoId)} target="_blank" rel="noopener noreferrer" className="btn btn-sm bg-white text-slate-900 hover:bg-indigo-50">
+                <ExternalLink className="size-4" /> Manbada ochish
+              </a>
+              <button type="button" className="btn btn-sm border-white/40 text-white hover:bg-white/10" onClick={() => { setError(''); setState('loading'); }}>
+                <RotateCcw className="size-4" /> Qayta urinish
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
