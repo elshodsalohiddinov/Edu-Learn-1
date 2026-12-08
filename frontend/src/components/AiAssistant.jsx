@@ -264,3 +264,82 @@ const AiAssistant = forwardRef(function AiAssistant({ ctx = {}, status = { loadi
           </div>
         )}
 
+        <ul className="grid gap-4">
+          {messages.map((m, i) => (
+            m.role === 'user' ? (
+              <li key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-br from-brand-600 to-violet-600 px-3.5 py-2.5 text-white shadow-sm">
+                <p className="whitespace-pre-line break-words text-sm leading-6">{m.content}</p>
+              </li>
+            ) : (
+              <li key={i} className="flex min-w-0 gap-2.5">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-white"><GraduationCap className="size-4" aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1">
+                  {m.pending && !m.content ? <Typing searching={m.searching} /> : (
+                    <div className={cn('rounded-2xl rounded-tl-md px-3.5 py-2.5', m.error ? 'bg-red-50 text-red-700' : 'bg-canvas')}>
+                      {m.error ? <p className="text-sm">{m.content}</p> : <SafeMarkdown text={m.content} internalLinks onLink={onLink} />}
+                    </div>
+                  )}
+                  {m.pending && m.content && m.searching && <p className="mt-1 text-xs text-muted">Saytdan qidiryapman...</p>}
+                  {m.error && m.code !== 'AI_NOT_CONFIGURED' && m.code !== 'AI_KEY_INVALID' && (
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={retry} disabled={busy}><RotateCcw className="size-4" /> Qayta urinish</button>
+                      {!user && m.status === 429 && <Link to="/login" onClick={onLink} className="btn btn-soft btn-sm"><LogIn className="size-4" /> Kirish</Link>}
+                    </div>
+                  )}
+                  {m.courses?.length > 0 && (
+                    <div className="mt-2 grid gap-2">{m.courses.map((c) => <MiniCourse key={c.id} c={c} onLink={onLink} />)}</div>
+                  )}
+                  {m.clubs?.length > 0 && (
+                    <div className="mt-2 grid gap-2">{m.clubs.map((c) => <MiniClub key={c.id} c={c} onLink={onLink} />)}</div>
+                  )}
+                </div>
+              </li>
+            )
+          ))}
+        </ul>
+        <div ref={end} />
+      </div>
+      {away && messages.length > 0 && (
+        <div className="pointer-events-none relative h-0">
+          <button type="button" onClick={() => toBottom()} className="pointer-events-auto absolute -top-14 left-1/2 grid size-10 -translate-x-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-pop hover:text-brand-700" aria-label="Oxirgi xabarga o'tish"><ArrowDown className="size-5" /></button>
+        </div>
+      )}
+
+      <div className="border-t border-line bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4">
+        {messages.length > 0 && !busy && ctx.lessonId && (
+          <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+            {chips.slice(0, 3).map(([a, Icon, label, msg]) => (
+              <button key={label} type="button" className="btn btn-outline btn-sm h-8 shrink-0 rounded-full px-3 text-xs" onClick={() => send(a, msg)}><Icon className="size-3.5" /> {label}</button>
+            ))}
+          </div>
+        )}
+        <form onSubmit={(e) => { e.preventDefault(); send('chat', text); }} className="flex items-end gap-2 rounded-2xl border border-line bg-canvas p-1.5 transition focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-100">
+          <label htmlFor="ai-input" className="sr-only">AI ustozga xabar</label>
+          <textarea
+            id="ai-input"
+            ref={input}
+            className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-6 outline-none placeholder:text-muted/80"
+            rows={1}
+            maxLength={1500}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              e.target.style.height = 'auto';
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
+            }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send('chat', text); } }}
+            placeholder="Xabar yozing..."
+          />
+          {busy ? (
+            <button type="button" className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink hover:border-red-300 hover:text-red-600" onClick={() => ctrl.current?.abort()} aria-label="To'xtatish" title="To'xtatish"><Square className="size-4" /></button>
+          ) : (
+            <button type="submit" className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-violet-600 text-white shadow-[0_6px_16px_rgb(79_70_229/0.3)] transition disabled:opacity-40 disabled:shadow-none" disabled={!text.trim()} aria-label="Yuborish"><ArrowUp className="size-5" /></button>
+          )}
+        </form>
+        <p className="mt-1.5 text-center text-[11px] text-muted">AI xato qilishi mumkin — muhim ma'lumotni tekshiring.</p>
+      </div>
+    </div>
+  );
+});
+
+export default AiAssistant;
