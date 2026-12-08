@@ -1,13 +1,59 @@
 // Darslar: ro'yxat, qo'shish, tahrirlash, o'chirish, tartiblash.
 const prisma = require('../lib/prisma');
+const { notifySafe } = require('../services/notify');
 const ApiError = require('../utils/ApiError');
 const { sendSuccess } = require('../utils/http');
+const { videoFields } = require('../utils/video');
 const { canManage, isEnrolled, findVisibleCourse, findManageableCourse } = require('../services/courseAccess');
 
 const ORDER = [{ orderIndex: 'asc' }, { id: 'asc' }];
 
+// Darsni javob formatiga keltiradi. Video faqat provider + videoId ko'rinishida beriladi —
+// frontend iframe manzilini o'zi xavfsiz yasaydi (ixtiyoriy URL iframe'ga qo'yilmaydi).
+function toLesson(l, open = true) {
+  return {
+    id: l.id,
+    courseId: l.courseId,
+    title: l.title,
+    durationMinutes: l.durationMinutes,
+    orderIndex: l.orderIndex,
+    isPreview: l.isPreview,
+    isPublished: l.isPublished,
+    locked: !open,
+    content: open ? l.content : null,
+    videoProvider: open ? l.videoProvider : null,
+    videoId: open ? l.videoId : null,
+    originalVideoUrl: open ? l.originalVideoUrl : null,
+    // Manba (atributsiya) — dars yopiq bo'lsa ham ko'rsatish zararsiz, lekin bir xillik uchun yopamiz
+    videoTitle: open ? l.videoTitle : null,
+    videoAuthor: open ? l.videoAuthor : null,
+    videoLanguage: open ? l.videoLanguage : null,
+    hasVideo: Boolean(l.videoId),
+    createdAt: l.createdAt,
+    updatedAt: l.updatedAt,
+  };
+}
+
+// Kiruvchi ma'lumotdagi `videoUrl` ni bazadagi uchta maydonga aylantiradi
+function toData(body) {
+  const { videoUrl, ...rest } = body;
+  for (const k of ['videoTitle', 'videoAuthor', 'videoLanguage']) if (rest[k] === '') rest[k] = null;
+  const data = { ...rest, ...videoFields(videoUrl) };
+  // Video olib tashlansa — uning manba ma'lumoti ham tozalanadi
+  if (videoUrl === null || videoUrl === '') Object.assign(data, { videoTitle: null, videoAuthor: null, videoLanguage: null });
+  return data;
+}
+
+// Kursda nashr qilingan dars qolmasa — kurs qoralamaga qaytadi (bo'sh kurs katalogda ko'rinmasin)
+async function unpublishIfEmpty(courseId) {
+  if ((await prisma.lesson.count({ where: { courseId, isPublished: true } })) === 0) {
+    await prisma.course.updateMany({ where: { id: courseId, status: 'PUBLISHED' }, data: { status: 'DRAFT' } });
+  }
+}
+
 // GET /api/v1/courses/:courseId/lessons
 // Dars matni va videosi faqat: kursga yozilgan talaba, kurs egasi, admin — yoki "preview" dars uchun.
+// Nashr qilinmagan darslar faqat kurs egasi va adminga ko'rinadi.
 async function listByCourse(req, res) {
   const { courseId } = req.valid.params;
   const course = await findVisibleCourse(req.user, courseId);
