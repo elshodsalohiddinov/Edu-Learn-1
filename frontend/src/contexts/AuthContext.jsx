@@ -66,8 +66,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, refresh, setUser, homePath: user ? HOME_BY_ROLE[user.role] : '/' }),
-    [user, loading, login, register, logout, refresh],
+    () => ({ user, loading, authError, retryAuth, login, register, logout, refresh, setUser, homePath: user ? HOME_BY_ROLE[user.role] : '/' }),
+    [user, loading, authError, retryAuth, login, register, logout, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
