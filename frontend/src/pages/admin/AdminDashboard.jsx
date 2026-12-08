@@ -37,7 +37,7 @@ export default function AdminDashboard() {
   return (
     <div>
       <PageHeader title="Statistika" subtitle="Barcha ko'rsatkichlar ma'lumotlar bazasidan jonli hisoblanadi." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Users} label="Talabalar" value={s.users.students} />
         <StatCard icon={UserCog} label="O'qituvchilar" value={s.users.teachers} tone="blue" />
         <StatCard icon={GraduationCap} label="Nashr qilingan kurslar" value={`${s.courses.published} / ${s.courses.total}`} tone="green" />
