@@ -59,3 +59,77 @@ export function StudentQuizzes() {
   );
 }
 
+function Timer({ deadline, offset, onExpire }) {
+  const [left, setLeft] = useState(() => new Date(deadline).getTime() - (Date.now() + offset));
+  useEffect(() => {
+    const t = setInterval(() => {
+      const l = new Date(deadline).getTime() - (Date.now() + offset);
+      setLeft(l);
+      if (l <= 0) { clearInterval(t); onExpire(); }
+    }, 500);
+    return () => clearInterval(t);
+  }, [deadline, offset, onExpire]);
+  const s = Math.max(0, Math.ceil(left / 1000));
+  const warn = s <= 60;
+  return (
+    <span className={cn('badge text-sm tabular-nums', warn ? 'bg-red-50 text-red-700' : 'bg-canvas text-ink')} role="timer" aria-live={warn ? 'assertive' : 'off'}>
+      <Clock className="size-4" aria-hidden="true" /> {String(Math.floor(s / 60)).padStart(2, '0')}:{String(s % 60).padStart(2, '0')}
+    </span>
+  );
+}
+
+export function QuizTake() {
+  const { quizId } = useParams();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const sentRef = useRef(false);
+  useTitle(data?.quiz.title || 'Test');
+
+  const load = useCallback(() => {
+    setError(null); setData(null); setResult(null); setAnswers({}); sentRef.current = false;
+    quizApi.start(quizId).then(setData).catch(setError);
+  }, [quizId]);
+  useEffect(load, [load]);
+
+  // Server va brauzer soatlari farqi — taymer server vaqtiga moslanadi
+  const offset = useMemo(() => (data ? new Date(data.serverNow).getTime() - Date.now() : 0), [data]);
+
+  const send = useCallback(async (auto = false) => {
+    if (sentRef.current || !data) return;
+    sentRef.current = true;
+    setBusy(true);
+    try {
+      const r = await quizApi.submit(quizId, { attemptId: data.attemptId, answers: Object.entries(answers).map(([questionId, optionId]) => ({ questionId: Number(questionId), optionId })) });
+      setResult(r);
+      if (auto) toast('Vaqt tugadi — javoblaringiz yuborildi');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      sentRef.current = false;
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }, [answers, data, quizId]);
+
+  const onExpire = useCallback(() => send(true), [send]);
+
+  if (error) {
+    return (
+      <div>
+        <PageHeader title="Test" />
+        <ErrorState error={error} />
+        <Link to="/student/quizzes" className="btn btn-outline mt-4">Testlar ro'yxatiga</Link>
+      </div>
+    );
+  }
+  if (!data) return <PageLoader />;
+
+  const answered = Object.keys(answers).length;
+  const total = data.questions.length;
+  const reviewBy = new Map((result?.review || []).map((r) => [r.questionId, r]));
+
