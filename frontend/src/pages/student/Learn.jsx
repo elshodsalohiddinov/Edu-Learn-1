@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, PlayCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Lock, Paperclip, PlayCircle, Sparkles } from 'lucide-react';
+import LessonMaterials from '../../components/LessonMaterials';
+import { openAiTutor } from '../../components/AiWidget';
 import { ErrorState, PageLoader, ProgressBar } from '../../components/ui';
 import { coursesApi, enrollmentApi, lessonsApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
-import { cn, toEmbedUrl } from '../../utils/format';
+import VideoPlayer, { VideoAttribution } from '../../components/VideoPlayer';
+import { cn } from '../../utils/format';
 
 export default function Learn() {
   const { courseId, lessonId } = useParams();
