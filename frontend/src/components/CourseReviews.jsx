@@ -56,3 +56,66 @@ function ReviewForm({ courseId, mine, onSaved }) {
   );
 }
 
+export default function CourseReviews({ courseId }) {
+  const [page, setPage] = useState(1);
+  const list = useFetch(() => reviewsApi.list(courseId, { page }), [courseId, page]);
+  const meta = list.meta;
+  const s = meta?.summary;
+
+  const moderate = async (r) => {
+    try { await reviewsApi.moderate(r.id, r.status === 'HIDDEN' ? 'VISIBLE' : 'HIDDEN'); toast.success(r.status === 'HIDDEN' ? "Sharh ko'rsatildi" : 'Sharh yashirildi'); list.reload(); } catch (e) { toast.error(e.message); }
+  };
+
+  return (
+    <section className="card mt-6 p-5 sm:p-6" aria-labelledby="reviews-h">
+      <h2 id="reviews-h" className="text-xl font-bold">Baholar va sharhlar</h2>
+      {list.loading && !list.data ? <div className="mt-4 h-24 animate-pulse rounded-xl bg-canvas" /> : list.error ? <p className="mt-3 text-sm text-muted">Sharhlarni yuklab bo'lmadi.</p> : (
+        <div className="mt-4 grid gap-6 lg:grid-cols-[260px_1fr]">
+          <div>
+            {s?.count ? (
+              <>
+                <p className="text-4xl font-bold">{s.average}<span className="text-lg text-muted"> / 5</span></p>
+                <Stars value={s.average} size="size-5" />
+                <p className="mt-1 text-sm text-muted">{s.count} ta baho</p>
+                <ul className="mt-3 grid gap-1.5">
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <li key={n} className="flex items-center gap-2 text-xs">
+                      <span className="w-3 tabular-nums">{n}</span><Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
+                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-canvas"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${s.count ? (s.distribution[n] / s.count) * 100 : 0}%` }} /></span>
+                      <span className="w-6 text-right tabular-nums text-muted">{s.distribution[n]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : <p className="text-muted">Hali baho yo'q</p>}
+            {meta?.canReview && <div className="mt-4"><ReviewForm key={meta.mine?.updatedAt || 'new'} courseId={courseId} mine={meta.mine} onSaved={list.reload} /></div>}
+          </div>
+          <div>
+            {list.data?.length ? (
+              <ul className="grid gap-3">
+                {list.data.map((r) => (
+                  <li key={r.id} className={cn('rounded-2xl border border-line p-4', r.status === 'HIDDEN' && 'opacity-60')}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Avatar user={r.author} size="size-9 text-xs" />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">{fullName(r.author)}</p>
+                          <p className="flex items-center gap-2 text-xs text-muted"><Stars value={r.rating} size="size-3.5" /> {formatDate(r.createdAt)}</p>
+                        </div>
+                      </div>
+                      {meta.canModerate && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => moderate(r)}>{r.status === 'HIDDEN' ? <><Eye className="size-4" /> Ko'rsatish</> : <><EyeOff className="size-4" /> Yashirish</>}</button>
+                      )}
+                    </div>
+                    {r.comment && <p className="mt-2 whitespace-pre-line break-words text-sm">{r.comment}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-muted">Hali sharh yozilmagan. {meta?.canReview ? 'Birinchi bo\'lib fikr bildiring!' : ''}</p>}
+            <Pagination meta={meta} onPage={setPage} />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
