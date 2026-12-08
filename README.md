@@ -376,3 +376,33 @@ Frontend alohida domenda bo'lsa (Vercel), qo'shimcha sozlash kerak:
 - backend'da `CORS_ORIGINS` va `COOKIE_SAMESITE=none`;
 - ikkala tomonda ham HTTPS.
 
+## ULTRA 4.0 — o'zgarishlar hisoboti
+
+**Ma'lumotlar bazasi** — migratsiya `20261203180000_ultra_v4_auth_audit_video` (mavjud ma'lumotlar saqlanadi):
+- `users`: `passwordHash` NULL bo'lishi mumkin, `provider`, `googleSub`, `emailVerified`, `lastLoginAt`; mavjud emaillar kichik harfga o'tkazildi va `lower(email)` UNIQUE indeksi qo'shildi.
+- `lessons`: `videoUrl` → `originalVideoUrl` (nomi o'zgardi, ma'lumot o'chmadi), `videoProvider`, `videoId` (mavjud havolalardan avtomatik to'ldirildi), `isPublished` (standart `true`).
+- Yangi jadvallar: `password_reset_tokens`, `admin_audit_logs`.
+
+**Backend:**
+- `POST /auth/admin/login` (faqat SUPER_ADMIN), oddiy login adminni qabul qilmaydi, har kirishda `lastLoginAt` yangilanadi.
+- Google OAuth (server tomonida, Authorization Code + id_token tekshiruvi), Google'ni profil orqali ulash, avtomatik ulash yo'q.
+- Parolni tiklash (`forgot-password`, `reset-password`).
+- Admin: audit log (rol, holat, o'qituvchi arizasi qarori), `GET /admin/teachers`, `GET /admin/audit-logs`, foydalanuvchilarni kirish usuli bo'yicha filtrlash.
+- Darslar: video havola serverda tekshiriladi va `provider + videoId` ga ajratiladi; nashr qilinmagan darslar talabalarga ko'rinmaydi, progress va kurs kartasidagi darslar soni faqat nashr qilinganlarni hisoblaydi; nashr qilingan dars qolmasa kurs qoralamaga qaytadi.
+- `Admin12345` olib tashlandi: admin `.env` + `npm run admin:create` orqali yaratiladi.
+
+**Frontend:**
+- Asosiy rang `#4F46E5`. Uch panel ko'rinishi farqlanadi: talaba (oq), o'qituvchi (och indigo), admin (to'q "Control Center").
+- Yangi sahifalar: `/admin/login`, `/forgot-password`, `/reset-password`, `/admin/teachers`, `/admin/audit-log`.
+- Login/Register: "Parolni unutdingizmi?", Google tugmasi (faqat backendda sozlangan bo'lsa), Google xatolari tushunarli matnda.
+- Profil: kirish usuli, Google'ni ulash, parolsiz akkaunt uchun "Parol o'rnatish".
+- Admin foydalanuvchilar jadvali: email, kirish usuli, rol, oxirgi kirish; kirish usuli filtri.
+- Dars formasi: video havolasi kiritilganda pleer darhol ko'rinadi, "Nashr qilingan" belgisi; dars sahifasida xavfsiz `VideoPlayer` va "Oldingi dars / Keyingi dars" tugmalari.
+
+**Qolgan ishlar / cheklovlar:**
+- Email xizmati (SMTP) ulanmagan — parol tiklash havolasi hozircha konsolga chiqadi.
+- Haqiqiy Google hisobi bilan kirish Google kalitlari berilgach qo'lda tekshirilishi kerak.
+- ~~Parol tiklangandan keyin eski JWT'lar amal qiladi~~ — ULTRA 5.0 da tuzatildi: `tokenVersion` (parol tiklash/almashtirishda barcha eski sessiyalar bekor bo'ladi).
+- Postman to'plami yangi endpointlar bilan yangilanmagan.
+- Reference repo (Edu-Learn-1) tarixida `.pgdata/` va `data/` fayllari bor — ularni tozalash faqat jamoa kelishuvi bilan (umumiy tarixni qayta yozish kerak bo'ladi).
+
