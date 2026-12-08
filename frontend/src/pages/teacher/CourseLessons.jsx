@@ -145,6 +145,16 @@ export function CourseLessons() {
     } catch (e) { toast.error(e.message); }
   };
 
+  // Bir bosishda nashr qilish / qoralamaga qaytarish
+  const togglePublish = async (l) => {
+    try {
+      await lessonsApi.update(l.id, { isPublished: !l.isPublished });
+      toast.success(l.isPublished ? 'Dars qoralamaga qaytarildi' : 'Dars nashr qilindi');
+      lessons.reload();
+      course.reload();
+    } catch (e) { toast.error(e.message); }
+  };
+
   const remove = async (l) => {
     if (!(await confirm({ title: 'Darsni o\'chirish', message: `"${l.title}" darsi o'chiriladi.`, confirmText: 'O\'chirish', danger: true }))) return;
     try {
