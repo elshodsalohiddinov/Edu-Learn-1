@@ -1,13 +1,15 @@
-// Bosh sahifa (landing): hero, qidiruv, kategoriyalar, mashhur kurslar, raqamlar, o'qituvchilar, afzalliklar.
+// Bosh sahifa (landing): hero, qidiruv, mashhur kurslar, to'garaklar, raqamlar, o'qituvchilar, afzalliklar.
 import { Link, useNavigate } from 'react-router';
 import {
-  ArrowRight, Award, BarChart3, BookOpen, CalendarClock, HelpCircle, Infinity as InfinityIcon, LogIn, PlayCircle, Search,
+  ArrowRight, Award, BarChart3, BookOpen, CalendarClock, HelpCircle, Infinity as InfinityIcon, PlayCircle, Search, Shapes,
   Sparkles, UserPlus, Users,
 } from 'lucide-react';
-import CourseCard from '../../components/CourseCard';
+import CourseCard, { CourseGrid } from '../../components/CourseCard';
+import ClubCard from '../../components/ClubCard';
 import HeroIllustration from '../../components/HeroIllustration';
 import { Avatar, ErrorState, SkeletonGrid } from '../../components/ui';
 import { categoriesApi, coursesApi, publicApi } from '../../services/coursesApi';
+import { clubsApi } from '../../services/clubsApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
 import { useAuth } from '../../contexts/AuthContext';
 import { LEVELS, categoryStyle, fullName } from '../../utils/format';
