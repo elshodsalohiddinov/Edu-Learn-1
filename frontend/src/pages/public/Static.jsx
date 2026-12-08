@@ -93,3 +93,31 @@ export function Contact() {
     </div>
   );
 }
+
+// Maxfiylik siyosati: platforma qaysi ma'lumotni nima uchun saqlashini oddiy tilda tushuntiradi.
+// Faqat haqiqatda qilinadigan ishlov yoziladi (SMS yuborilmaydi, ma'lumot sotilmaydi, AI'ga shaxsiy ma'lumot berilmaydi).
+export function Privacy() {
+  useTitle('Maxfiylik siyosati');
+  const items = [
+    ["Qanday ma'lumot saqlanadi?", "Akkaunt uchun: ism, familiya, email va parolning shifrlangan (bcrypt) ko'rinishi. To'garak arizasi uchun: ism, familiya, telefon raqami, ixtiyoriy email, yosh guruhi va izoh, rozilik berilgan vaqt."],
+    ["Nima uchun ishlatiladi?", "Faqat o'qish jarayoni uchun: kurs progressi, sertifikat va to'garak arizasini ko'rib chiqish. Telefon raqami arizani ko'rib chiquvchi bilan bog'lanish uchun kerak."],
+    ["Kim ko'radi?", "To'garak arizasini faqat shu to'garakka biriktirilgan o'qituvchi va platforma administratori ko'radi. Boshqa foydalanuvchilar va AI ustoz shaxsiy ma'lumotlarni ko'rmaydi."],
+    ['AI ustoz', "AI ustozga faqat siz yozgan savol, ochiq kurs/dars ma'lumoti va (kirgan bo'lsangiz) o'z progressingiz yuboriladi. Telefon raqamlari va arizalar AI'ga berilmaydi. Suhbat serverda saqlanmaydi."],
+    ['Uchinchi tomonlar', "Ma'lumotlar sotilmaydi va reklama uchun berilmaydi. SMS yuborilmaydi. Email faqat server pochta xizmati sozlangan bo'lsa yuboriladi."],
+    ["O'chirish", "Arizangizni o'chirish yoki ma'lumotingizni tuzatish uchun \"Bog'lanish\" sahifasi orqali murojaat qiling — administrator ko'rib chiqadi."],
+  ];
+  return (
+    <div className="container-page max-w-3xl pt-10">
+      <h1 className="text-3xl font-bold sm:text-4xl">Maxfiylik siyosati</h1>
+      <p className="mt-3 text-ink/75">EduLearn — o'quv loyihasi. Bu sahifa platforma shaxsiy ma'lumotlar bilan qanday ishlashini tushuntiradi.</p>
+      <div className="mt-8 grid gap-4">
+        {items.map(([t, d]) => (
+          <section key={t} className="card p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 font-bold"><ShieldCheck className="size-5 text-brand-600" aria-hidden="true" /> {t}</h2>
+            <p className="mt-2 text-[15px] leading-7 text-ink/80">{d}</p>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
