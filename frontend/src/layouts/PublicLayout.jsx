@@ -80,22 +80,28 @@ function Navbar() {
   useEffect(() => setOpen(false), [location.pathname]);
 
   const linkCls = ({ isActive }) => cn(
-    'rounded-xl px-3.5 py-2 text-[15px] font-medium transition',
+    'whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium transition xl:px-3.5 xl:text-[15px]',
     isActive ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink/80 hover:text-brand-700',
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur">
-      <div className="container-page flex h-[72px] items-center gap-4">
-        <Logo />
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
+      <div className="container-page flex h-14 items-center gap-2 sm:h-16 sm:gap-4 lg:h-[72px]">
+        <Logo subtitle="xl" />
         <nav className="mx-auto hidden items-center gap-1 lg:flex" aria-label="Asosiy menyu">
-          {LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={linkCls}>{label}</NavLink>)}
+          {/* 1024–1279px da joy tor: "Bosh sahifa" o'rniga logotip ishlaydi */}
+          {LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={(a) => cn(linkCls(a), to === '/' && 'lg:max-xl:hidden')}>{label}</NavLink>)}
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          {/* Telefonda mavzu tugmasi menyuga ko'chadi — sarlavhada joy tejaladi */}
+          <span className="hidden sm:contents"><ThemeToggle variant="icon" /></span>
+          {user && <NotificationBell />}
+          {/* Telefonda mehmon uchun "Kirish" sarlavhada doim ko'rinadi (ro'yxatdan o'tish — menyuda) */}
+          {!user && <Link to="/login" className="btn btn-primary btn-sm h-10 px-3.5 sm:hidden"><LogIn className="size-4" /> Kirish</Link>}
           {user ? <UserMenu /> : (
             <div className="hidden items-center gap-2 sm:flex">
-              <Link to="/login" className="btn btn-outline"><LogIn /> Kirish</Link>
-              <Link to="/register" className="btn btn-primary"><UserPlus /> Ro'yxatdan o'tish</Link>
+              <Link to="/login" className="btn btn-outline"><LogIn className="lg:max-xl:hidden" /> Kirish</Link>
+              <Link to="/register" className="btn btn-primary"><UserPlus className="lg:max-xl:hidden" /> Ro'yxatdan o'tish</Link>
             </div>
           )}
           <button
