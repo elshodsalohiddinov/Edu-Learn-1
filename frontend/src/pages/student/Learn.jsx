@@ -142,3 +142,60 @@ export default function Learn() {
     </div>
   );
 }
+
+// Yopiq dars havola bo'lmaydi — talaba uni ochib bo'lmaydi
+function LessonLink({ l, courseId, current, className, children }) {
+  if (l.locked) return <div className={cn(className, 'cursor-not-allowed opacity-60')} aria-disabled="true">{children}</div>;
+  return <Link to={`/student/learn/${courseId}/${l.id}`} aria-current={current ? 'page' : undefined} className={className}>{children}</Link>;
+}
+
+// Darslar plitkalari: telefonda 2 ustun (≈144px), kattaroq joyda 3–4 ustun. 8 tadan ko'p bo'lsa — "Barchasi" tugmasi
+function LessonTiles({ list, currentId, done, courseId }) {
+  const [all, setAll] = useState(false);
+  const LIMIT = 8;
+  const cur = list.findIndex((l) => l.id === currentId);
+  // Qisqa ko'rinishda joriy dars ham ko'rinib tursin
+  const start = all || list.length <= LIMIT ? 0 : Math.max(0, Math.min(cur - 2, list.length - LIMIT));
+  const shown = all || list.length <= LIMIT ? list : list.slice(start, start + LIMIT);
+  return (
+    <>
+      <div className="card-grid-wrap"><ol className="card-grid">
+        {shown.map((l) => {
+          const i = list.indexOf(l);
+          const isCur = l.id === currentId;
+          const isDone = done.has(l.id);
+          return (
+            <li key={l.id} className="min-w-0">
+              <LessonLink
+                l={l}
+                courseId={courseId}
+                current={isCur}
+                className={cn(
+                  'flex h-full min-h-[92px] flex-col gap-1.5 rounded-xl border p-2.5 transition duration-150 active:scale-[0.98]',
+                  isCur ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/20' : 'border-line bg-surface hover:border-brand-200',
+                )}
+              >
+                <span className="flex items-center justify-between gap-1">
+                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold', isDone ? 'bg-emerald-500 text-white' : isCur ? 'bg-brand-600 text-white' : 'bg-canvas text-ink')}>
+                    {isDone ? <Check className="size-3.5" aria-label="Tugatilgan" /> : i + 1}
+                  </span>
+                  <span className="flex items-center gap-1 text-[11px] text-muted">
+                    {l.locked ? <Lock className="size-3.5" aria-label="Yopiq" /> : l.hasVideo && <PlayCircle className="size-3.5 text-brand-600" aria-label="Videodars" />}
+                    {l.durationMinutes ? `${l.durationMinutes} daq` : ''}
+                  </span>
+                </span>
+                <span className={cn('line-clamp-2 break-words text-[13px] font-semibold leading-snug', isCur && 'text-brand-800')}>{l.title}</span>
+                {isCur && <span className="mt-auto text-[11px] font-semibold text-brand-700">Hozir ochiq</span>}
+              </LessonLink>
+            </li>
+          );
+        })}
+      </ol></div>
+      {list.length > LIMIT && (
+        <button type="button" className="btn btn-ghost btn-sm mt-2 w-full" onClick={() => setAll((a) => !a)} aria-expanded={all}>
+          {all ? 'Kamroq ko\'rsatish' : `Barcha darslar (${list.length})`}
+        </button>
+      )}
+    </>
+  );
+}
