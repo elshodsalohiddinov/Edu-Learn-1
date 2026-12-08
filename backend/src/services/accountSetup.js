@@ -60,3 +60,31 @@ async function ensureAccount(tx, { email, password, firstName, lastName }, role)
   return { user, action: existing.role === role ? 'paroli yangilandi' : `${existing.role} -> ${role}` };
 }
 
+// Asosiy ish: tx — prisma.$transaction ichidagi mijoz
+async function setupAccounts(tx, accounts) {
+  const admin = await ensureAccount(tx, accounts.admin, 'SUPER_ADMIN');
+  const teacher = await ensureAccount(tx, accounts.teacher, 'TEACHER');
+  const teacherId = teacher.user.id;
+
+  const courses = await tx.course.updateMany({ where: { isDemo: true }, data: { teacherId, isDemo: false } });
+  const demoClubs = await tx.club.findMany({ where: { isDemo: true }, select: { id: true, scheduleText: true, locationText: true } });
+  for (const c of demoClubs) {
+    await tx.club.update({
+      where: { id: c.id },
+      data: {
+        teacherId, isDemo: false,
+        // to'ldirgich matnlar olib tashlanadi — haqiqiy jadval va manzilni o'qituvchi "To'garaklarim" sahifasida kiritadi
+        scheduleText: PLACEHOLDER_RE.test(c.scheduleText || '') ? null : c.scheduleText,
+        locationText: PLACEHOLDER_RE.test(c.locationText || '') ? null : c.locationText,
+      },
+    });
+  }
+  if (courses.count || demoClubs.length) {
+    await tx.adminAuditLog.create({
+      data: { actorId: admin.user.id, targetUserId: teacherId, action: 'DEMO_CONTENT_ASSIGNED', newValue: `${courses.count} kurs, ${demoClubs.length} to'garak` },
+    });
+  }
+  return { admin, teacher, courses: courses.count, clubs: demoClubs.length };
+}
+
+module.exports = { readAccountEnv, setupAccounts, PLACEHOLDER_RE };
