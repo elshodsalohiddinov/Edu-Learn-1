@@ -29,3 +29,6 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 ## 6. Baholar va sharhlar
 - Faqat kursga yozilgan talaba, bitta kursga bitta sharh (tahrirlanadi). O'rtacha baho katalog kartasi va kurs sahifasida; bo'lmasa "Hali baho yo'q". Kurs egasi sharhni yashira oladi — yashirilgan sharh o'rtachaga kirmaydi.
 
+## 7. Bildirishnomalar
+- Sarlavhada qo'ng'iroqcha (30 soniyada yangilanadi, faqat sahifa ochiq turganda), ro'yxat sahifasi, "hammasini o'qildi". Hodisalar: yangi dars, savol, javob, yozilish, rol o'zgarishi/ariza qarori, test natijasi, sertifikat. Takroriy xabarlar `dedupeKey` bilan oldi olinadi.
+
