@@ -183,3 +183,78 @@ describe('Darslar: video va nashr holati', () => {
   });
 });
 
+describe('Admin: audit log va ruxsatlar', () => {
+  it('rol o\'zgarishi audit log ga yoziladi', async () => {
+    const a = await asAdmin();
+    const user = await prisma.user.findUnique({ where: { email: 'sevara@edulearn.uz' } });
+    expect((await a.patch(`${API}/admin/users/${user.id}/role`).send({ role: 'TEACHER' })).status).toBe(200);
+    expect((await a.patch(`${API}/admin/users/${user.id}/role`).send({ role: 'STUDENT' })).status).toBe(200);
+    expect((await a.patch(`${API}/admin/users/${user.id}/status`).send({ isActive: false })).status).toBe(200);
+    expect((await a.patch(`${API}/admin/users/${user.id}/status`).send({ isActive: true })).status).toBe(200);
+
+    const logs = await a.get(`${API}/admin/audit-logs?targetUserId=${user.id}&limit=50`);
+    expect(logs.status).toBe(200);
+    const actions = logs.body.data.map((l) => `${l.action}:${l.oldValue}->${l.newValue}`);
+    expect(actions).toEqual(expect.arrayContaining([
+      'ROLE_CHANGE:STUDENT->TEACHER', 'ROLE_CHANGE:TEACHER->STUDENT', 'STATUS_CHANGE:ACTIVE->BLOCKED', 'STATUS_CHANGE:BLOCKED->ACTIVE',
+    ]));
+    expect(logs.body.data[0].actor.email).toBe(ADMIN.email);
+  });
+
+  it('admin o\'zini va boshqa super adminni o\'zgartira olmaydi', async () => {
+    const a = await asAdmin();
+    const me = await prisma.user.findUnique({ where: { email: ADMIN.email } });
+    expect((await a.patch(`${API}/admin/users/${me.id}/status`).send({ isActive: false })).status).toBe(400);
+    const other = await prisma.user.create({
+      data: { firstName: 'Ikkinchi', lastName: 'Admin', email: 'admin2-test@edulearn.uz', passwordHash: null, role: 'SUPER_ADMIN' },
+    });
+    expect((await a.patch(`${API}/admin/users/${other.id}/status`).send({ isActive: false })).status).toBe(403);
+    expect((await a.patch(`${API}/admin/users/${other.id}/role`).send({ role: 'STUDENT' })).status).toBe(403);
+  });
+
+  it('SUPER_ADMIN rolini API orqali berib bo\'lmaydi (422)', async () => {
+    const a = await asAdmin();
+    const user = await prisma.user.findUnique({ where: { email: 'talaba@edulearn.uz' } });
+    expect((await a.patch(`${API}/admin/users/${user.id}/role`).send({ role: 'SUPER_ADMIN' })).status).toBe(422);
+  });
+
+  it('foydalanuvchilar ro\'yxatida provider va lastLoginAt bor, parol hash\'i yo\'q', async () => {
+    const a = await asAdmin();
+    const res = await a.get(`${API}/admin/users?limit=50`);
+    expect(res.status).toBe(200);
+    const u = res.body.data[0];
+    expect(u).toHaveProperty('provider');
+    expect(u).toHaveProperty('lastLoginAt');
+    expect(u).toHaveProperty('hasPassword');
+    expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|googleSub/);
+    const g = await a.get(`${API}/admin/users?provider=GOOGLE`);
+    expect(g.body.data.every((x) => x.provider === 'GOOGLE')).toBe(true);
+  });
+
+  it('o\'qituvchilar ro\'yxati kurs va talaba soni bilan', async () => {
+    const a = await asAdmin();
+    const res = await a.get(`${API}/admin/teachers`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.every((t) => t.role === 'TEACHER')).toBe(true);
+    expect(res.body.data[0]).toHaveProperty('courseCount');
+    expect(res.body.data[0]).toHaveProperty('studentCount');
+  });
+
+  it('talaba va o\'qituvchi admin API larga kira olmaydi (403), mehmon 401', async () => {
+    const s = await asStudent();
+    const t = await asTeacher();
+    for (const path of ['/admin/users', '/admin/teachers', '/admin/audit-logs', '/admin/stats']) {
+      expect((await s.get(`${API}${path}`)).status).toBe(403);
+      expect((await t.get(`${API}${path}`)).status).toBe(403);
+      expect((await guest().get(`${API}${path}`)).status).toBe(401);
+    }
+  });
+
+  it('talaba dars qo\'sha olmaydi va kurs yarata olmaydi (403)', async () => {
+    const s = await asStudent();
+    const course = await prisma.course.findFirst({ where: { status: 'PUBLISHED' } });
+    expect((await s.post(`${API}/courses/${course.id}/lessons`).send({ title: 'Buzg\'unchi', content: 'x' })).status).toBe(403);
+    expect((await s.post(`${API}/courses`).send({ title: 'Kurs' })).status).toBe(403);
+  });
+});
+
