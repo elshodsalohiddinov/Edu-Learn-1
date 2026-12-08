@@ -30,10 +30,11 @@ export default function Home() {
   useTitle('');
   const { user, homePath } = useAuth();
   const navigate = useNavigate();
-  const popular = useFetch(() => coursesApi.list({ sort: 'popular', limit: 6 }), []);
+  const popular = useFetch(() => coursesApi.list({ sort: 'popular', limit: 8 }), []);
   const cats = useFetch(() => categoriesApi.list(), []);
   const stats = useFetch(() => publicApi.stats(), []);
   const teachers = useFetch(() => publicApi.teachers(), []);
+  const clubs = useFetch(() => clubsApi.list({ limit: 4 }), []);
 
   const onSearch = (e) => {
     e.preventDefault();
