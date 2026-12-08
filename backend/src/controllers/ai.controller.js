@@ -81,3 +81,32 @@ async function buildContext(user, { courseId, lessonId, courseSlug, clubSlug, pa
   };
 }
 
+// AI provayder xatosini foydalanuvchiga tushunarli ApiError ga aylantiradi (kalit/ichki tafsilotlarsiz).
+// Tanilmagan xato bo'lsa — null (errorHandler 500 qaytaradi).
+function toApiError(err) {
+  if (err instanceof ApiError) return err;
+  // Google Gemini xatolari (kalit qiymati hech qachon logga yoki javobga chiqmaydi)
+  if (err instanceof ai.GeminiError) {
+    console.error('[ai:gemini] xato:', err.status, err.reason || '', String(err.message).slice(0, 160));
+    const keyBad = ['API_KEY_INVALID', 'API_KEY_SERVICE_BLOCKED', 'API_KEY_HTTP_REFERRER_BLOCKED', 'API_KEY_IP_ADDRESS_BLOCKED'].includes(err.reason)
+      || err.status === 401 || err.status === 403;
+    if (keyBad) return new ApiError(503, "AI ustoz sozlamasida xato: Gemini API kaliti yaroqsiz yoki ruxsati yo'q. Administratorga murojaat qiling.", undefined, 'AI_KEY_INVALID');
+    if (err.status === 429) return new ApiError(429, "AI xizmati limiti vaqtincha tugadi. Birozdan keyin urinib ko'ring.", undefined, 'AI_RATE_LIMITED');
+    if (err.status === 504) return new ApiError(504, "AI javob berishga ulgurmadi. Qayta urinib ko'ring.", undefined, 'AI_TIMEOUT');
+    if (err.status === 404) return new ApiError(503, "AI ustoz sozlamasida xato: model topilmadi (AI_MODEL).", undefined, 'AI_MODEL_INVALID');
+    return new ApiError(502, "AI xizmati bilan bog'lanib bo'lmadi. Keyinroq urinib ko'ring.", undefined, 'AI_UPSTREAM');
+  }
+  const A = ai.AnthropicClient;
+  if (err instanceof A.AuthenticationError || err instanceof A.PermissionDeniedError) {
+    console.error('[ai] kalit rad etildi:', err.status);
+    return new ApiError(503, "AI ustoz sozlamasida xato: API kaliti yaroqsiz. Administratorga murojaat qiling.", undefined, 'AI_KEY_INVALID');
+  }
+  if (err instanceof A.RateLimitError) return new ApiError(429, "AI xizmati hozir band. Birozdan keyin urinib ko'ring.", undefined, 'AI_RATE_LIMITED');
+  if (err instanceof A.APIConnectionTimeoutError) return new ApiError(504, "AI javob berishga ulgurmadi. Qayta urinib ko'ring.", undefined, 'AI_TIMEOUT');
+  if (err instanceof A.APIError || err instanceof A.APIConnectionError) {
+    console.error('[ai] xato:', err.status || '', err.message);
+    return new ApiError(502, "AI xizmati bilan bog'lanib bo'lmadi. Keyinroq urinib ko'ring.", undefined, 'AI_UPSTREAM');
+  }
+  return null;
+}
+
