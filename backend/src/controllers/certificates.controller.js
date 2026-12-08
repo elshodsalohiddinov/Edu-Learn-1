@@ -31,3 +31,33 @@ async function claim(req, res) {
   sendSuccess(res, cert, { status: 201 });
 }
 
+// GET /api/v1/certificates/me
+async function mine(req, res) {
+  const rows = await prisma.certificate.findMany({ where: { userId: req.user.id }, orderBy: { issuedAt: 'desc' }, include: { course: { select: { slug: true } } } });
+  sendSuccess(res, rows.map((c) => ({ ...toCert(c), courseSlug: c.course.slug })));
+}
+
+const CODE_RE = /^EL-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+
+// GET /api/v1/certificates/:code/pdf — egasi yoki admin
+async function pdf(req, res) {
+  const code = String(req.params.code || '').toUpperCase();
+  if (!CODE_RE.test(code)) throw ApiError.notFound('Sertifikat topilmadi');
+  const cert = await prisma.certificate.findUnique({ where: { code } });
+  if (!cert || (cert.userId !== req.user.id && req.user.role !== 'SUPER_ADMIN')) throw ApiError.notFound('Sertifikat topilmadi');
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="EduLearn-sertifikat-${cert.code}.pdf"`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  renderCertificate(cert, res);
+}
+
+// GET /api/v1/certificates/verify/:code — ochiq: faqat ism, kurs va sana (email va boshqa ma'lumot yo'q)
+async function verify(req, res) {
+  const code = String(req.params.code || '').trim().toUpperCase();
+  if (!CODE_RE.test(code)) throw ApiError.notFound('Bunday raqamli sertifikat topilmadi');
+  const cert = await prisma.certificate.findUnique({ where: { code } });
+  if (!cert) throw ApiError.notFound('Bunday raqamli sertifikat topilmadi');
+  sendSuccess(res, { valid: true, ...toCert(cert) });
+}
+
+module.exports = { status, claim, mine, pdf, verify, CODE_RE };
