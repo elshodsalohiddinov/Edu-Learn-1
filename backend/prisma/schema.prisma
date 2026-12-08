@@ -37,21 +37,39 @@ enum CourseStatus {
   ARCHIVED
 }
 
+// Akkaunt qanday ochilgan: parol bilan yoki Google orqali
+enum AuthProvider {
+  PASSWORD
+  GOOGLE
+}
+
 model User {
-  id           Int      @id @default(autoincrement())
-  firstName    String   @db.VarChar(60)
-  lastName     String   @db.VarChar(60)
-  email        String   @unique @db.VarChar(120)
-  passwordHash String
-  role         Role     @default(STUDENT)
-  bio          String?  @db.VarChar(300)
-  avatarUrl    String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                Int          @id @default(autoincrement())
+  firstName         String       @db.VarChar(60)
+  lastName          String       @db.VarChar(60)
+  // Email doim kichik harfda saqlanadi. Bazada qo'shimcha lower(email) UNIQUE indeksi bor (migratsiyada),
+  // shuning uchun Test@Gmail.com va test@gmail.com ikki xil akkaunt bo'la olmaydi.
+  email             String       @unique @db.VarChar(120)
+  // Faqat Google orqali ochilgan akkauntda parol bo'lmaydi (null)
+  passwordHash      String?
+  provider          AuthProvider @default(PASSWORD)
+  // Google akkauntining o'zgarmas ID si ("sub"). Bitta Google akkaunt faqat bitta foydalanuvchiga ulanadi.
+  googleSub         String?      @unique @db.VarChar(64)
+  emailVerified     Boolean      @default(false)
+  role              Role         @default(STUDENT)
+  bio               String?      @db.VarChar(300)
+  avatarUrl         String?
+  isActive          Boolean      @default(true)
+  lastLoginAt       DateTime?
+  // Parol o'zgargan vaqt: bundan OLDIN berilgan JWT'lar yaroqsiz bo'ladi (eski sessiyalar chiqib ketadi)
+  passwordChangedAt DateTime?
+  // Parol almashsa 1 ga oshadi — eski JWT (boshqa versiya) darhol yaroqsiz bo'ladi
+  tokenVersion      Int          @default(0)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
   // O'qituvchi kurslari. Kursi bor o'qituvchini o'chirib bo'lmaydi (Restrict).
-  courses         Course[]         @relation("TeacherCourses")
+  courses         Course[]                 @relation("TeacherCourses")
   enrollments     Enrollment[]
   progress        LessonProgress[]
   teacherRequests TeacherRequest[]
