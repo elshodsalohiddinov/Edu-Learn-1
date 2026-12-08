@@ -45,28 +45,30 @@ export default function Home() {
 
   return (
     <>
-      <section className="bg-[radial-gradient(1200px_500px_at_85%_10%,#ece6ff_0%,transparent_60%),linear-gradient(180deg,#fff,#f7f6fc)] pt-10 sm:pt-14">
-        <div className="container-page grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
+      <section className="hero-bg pt-6 sm:pt-14">
+        <div className="container-page grid items-center gap-6 sm:gap-10 lg:grid-cols-[1.05fr_1fr]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1.5 text-sm font-medium text-brand-700">
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 sm:px-3.5 sm:py-1.5 sm:text-sm">
               <Sparkles className="size-4" aria-hidden="true" /> Zamonaviy onlayn ta'lim platformasi
             </span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-[58px]">
+            <h1 className="mt-4 text-[28px] font-extrabold leading-[1.12] min-[375px]:text-[32px] sm:mt-5 sm:text-5xl lg:text-[58px]">
               Bilim oling. <span className="text-brand-600">Kelajagingizni</span> yarating.
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
+            <p className="mt-3 max-w-xl text-base text-muted sm:mt-5 sm:text-lg">
               Dasturlash, dizayn, marketing va boshqa yo'nalishlarda o'zingizga mos kursni toping.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/courses" className="btn btn-primary btn-lg"><PlayCircle /> Kurslarni ko'rish</Link>
-              <a href="#qanday-ishlaydi" className="btn btn-outline btn-lg"><HelpCircle /> Qanday ishlaydi?</a>
-              {user && <Link to={homePath} className="btn btn-ghost btn-lg">Mening panelim</Link>}
+            {/* Telefonda ikki asosiy tugma ustma-ust; qo'shimchasi katta ekranda */}
+            <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
+              <Link to="/courses" className="btn btn-primary btn-lg w-full sm:w-auto"><PlayCircle /> Kurslarni ko'rish</Link>
+              <Link to="/clubs" className="btn btn-outline btn-lg w-full sm:w-auto"><Shapes /> To'garaklarni ko'rish</Link>
+              <a href="#qanday-ishlaydi" className="btn btn-ghost btn-lg hidden lg:inline-flex"><HelpCircle /> Qanday ishlaydi?</a>
+              {user && <Link to={homePath} className="btn btn-ghost btn-lg hidden sm:inline-flex">Mening panelim</Link>}
             </div>
           </div>
           <HeroIllustration />
         </div>
 
-        <div className="container-page relative z-10 mt-10 pb-2">
+        <div className="container-page relative z-10 mt-6 pb-2 sm:mt-10">
           <form onSubmit={onSearch} className="card grid gap-3 p-3 sm:p-4 md:grid-cols-[1fr_200px_200px_auto]" role="search">
             <label className="relative">
               <span className="sr-only">Kurslarni qidirish</span>
