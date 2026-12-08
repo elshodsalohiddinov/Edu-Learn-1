@@ -122,3 +122,34 @@ async function teacherList(req, res) {
   sendSuccess(res, quizzes.map((q) => ({ ...toManage(q), course: q.course })));
 }
 
+// GET /api/v1/quizzes/:quizId/manage — tahrirlash uchun to'liq (to'g'ri javoblar bilan)
+async function manageOne(req, res) {
+  const quiz = await prisma.quiz.findUnique({ where: { id: req.valid.params.quizId }, include: { course: true, ...FULL, _count: { select: { attempts: true } } } });
+  if (!quiz) throw ApiError.notFound('Test topilmadi');
+  if (!canManage(req.user, quiz.course)) throw ApiError.forbidden('Faqat kurs muallifi yoki admin');
+  sendSuccess(res, toManage(quiz));
+}
+
+const questionsData = (questions) => questions.map((q, i) => ({
+  text: q.text, orderIndex: i,
+  options: { create: q.options.map((o, j) => ({ text: o.text, isCorrect: o.isCorrect, orderIndex: j })) },
+}));
+
+const settings = (b) => ({
+  title: b.title, description: b.description, passPercent: b.passPercent, maxAttempts: b.maxAttempts,
+  timeLimitMinutes: b.timeLimitMinutes, isFinal: b.isFinal, isPublished: b.isPublished,
+});
+
+// POST /api/v1/courses/:courseId/quizzes
+async function create(req, res) {
+  const course = await findManageableCourse(req.user, req.valid.params.courseId);
+  const b = req.valid.body;
+  const quiz = await prisma.quiz.create({
+    data: { courseId: course.id, ...settings(b), questions: { create: questionsData(b.questions) } },
+    include: FULL,
+  });
+  sendSuccess(res, toManage(quiz), { status: 201 });
+}
+
+const normalize = (qs) => JSON.stringify(qs.map((q) => [q.text, q.options.map((o) => [o.text, o.isCorrect])]));
+
