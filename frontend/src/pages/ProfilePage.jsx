@@ -68,7 +68,7 @@ export default function ProfilePage() {
   const saveProfile = async (values) => {
     try {
       const { user: u } = await usersApi.update(values);
-      setUser(u);
+      setUser((prev) => ({ ...prev, ...u }));
       toast.success('Profil saqlandi');
     } catch (e) {
       applyServerErrors(e, profile.setError);
