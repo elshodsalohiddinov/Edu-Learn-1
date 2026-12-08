@@ -8,3 +8,5 @@ const { escapeLike, searchTerms } = require('../utils/search');
 const { buildWhere, toCard, CARD_INCLUDE, withRatings } = require('../controllers/courses.controller');
 const clubsSvc = require('./clubs');
 
+const LEVELS = { BEGINNER: "Boshlang'ich", INTERMEDIATE: "O'rta", ADVANCED: 'Yuqori' };
+
