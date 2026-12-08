@@ -27,3 +27,10 @@ const stream = (body) => guest().post(`${API}/ai/chat/stream`).send(body)
   .buffer(true).parse((res, cb) => { let d = ''; res.setEncoding('utf8'); res.on('data', (c) => { d += c; }); res.on('end', () => cb(null, d)); });
 const events = (text) => text.split('\n\n').filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)));
 
+beforeEach(() => {
+  calls.length = 0;
+  gemini._resetThinking();
+  Object.assign(config.ai, { provider: 'gemini', apiKey: 'test-gemini-key', model: 'gemini-3.5-flash', fallbackModels: ['gemini-3.1-flash-lite'], thinkingLevel: 'minimal' });
+});
+afterEach(() => { Object.assign(config.ai, saved); gemini._setFetch(null); });
+
