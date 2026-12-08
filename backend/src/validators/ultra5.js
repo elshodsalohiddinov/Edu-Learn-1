@@ -81,3 +81,35 @@ const notificationQuery = z.object({
 });
 const notificationIdParam = z.object({ notificationId: id });
 
+// ---------- AI yordamchi ----------
+const aiMessage = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().max(4000),
+});
+const aiChat = z.object({
+  // Kontekst: qaysi kurs/dars haqida gaplashilyapti (ixtiyoriy)
+  courseId: id.optional(),
+  lessonId: id.optional(),
+  // Sayt bo'ylab vidjet: kurs sahifasidagi slug va joriy sahifa manzili (faqat kontekst uchun)
+  courseSlug: z.string().trim().max(160).regex(/^[a-z0-9-]+$/).optional(),
+  clubSlug: z.string().trim().max(140).regex(/^[a-z0-9-]+$/).optional(),
+  page: z.string().trim().max(200).regex(/^\/(?!\/)[\w\-/.%?=&]*$/).optional(),
+  action: z.enum(['chat', 'explain', 'quiz', 'plan', 'example', 'recommend']).default('chat'),
+  message: cleanText(1, 1500, 'Xabar'),
+  // Oldingi xabarlar (faqat brauzerda saqlanadi) — ko'pi bilan oxirgi 12 tasi (suhbat mazmuni eslab qolinsin)
+  history: z.array(aiMessage).max(12).default([]),
+});
+
+// ---------- Email tasdiqlash ----------
+const verifyEmail = z.object({
+  token: z.string({ message: "Havola noto'g'ri" }).trim().regex(/^[a-f0-9]{64}$/, { message: "Havola noto'g'ri yoki buzilgan" }),
+});
+
+module.exports = {
+  questionBody, questionQuery, inboxQuery, moderation, questionIdParam, answerIdParam,
+  quizBody, quizIdParam, quizSubmit,
+  reviewBody, reviewIdParam, reviewQuery,
+  materialLink, materialIdParam,
+  notificationQuery, notificationIdParam,
+  aiChat, verifyEmail,
+};
