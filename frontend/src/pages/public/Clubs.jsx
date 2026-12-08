@@ -107,3 +107,69 @@ export function ClubDetail() {
       <Breadcrumbs items={[['Bosh sahifa', '/'], ["To'garaklar", '/clubs'], [c.title]]} />
       {c.status && c.status !== 'PUBLISHED' && <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Oldindan ko'rish: bu to'garak hali nashr qilinmagan ({c.status === 'DRAFT' ? 'qoralama' : 'arxivda'}).</p>}
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+        <div className="grid min-w-0 gap-5">
+          <div className="card overflow-hidden">
+            <ClubCover club={c} className="aspect-[16/7] max-h-80" iconSize="size-20" />
+            <div className="p-4 sm:p-7">
+              <div className="flex flex-wrap items-center gap-2">
+                <EnrollmentBadge state={c.enrollment} />
+                {c.category && <span className="badge bg-brand-50 text-brand-700">{c.category.name}</span>}
+                {c.isDemo && <span className="badge bg-amber-100 text-amber-800" title="Development uchun namuna — haqiqiy jadval emas">Namuna</span>}
+              </div>
+              <h1 className="mt-3 break-words text-2xl font-extrabold leading-tight sm:text-4xl">{c.title}</h1>
+              <p className="mt-2 text-ink/80 sm:text-lg">{c.shortDescription}</p>
+              <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+                <Info icon={MonitorSmartphone} label="Format">{MODES[c.mode]}</Info>
+                <Info icon={Clock3} label="Jadval">{c.scheduleText || "Ko'rsatilmagan"}</Info>
+                {c.mode !== 'ONLINE' && <Info icon={MapPin} label="Manzil">{c.locationText || "Ko'rsatilmagan"}</Info>}
+                <Info icon={Users} label="Yosh">{age || 'Cheklanmagan'}</Info>
+                <Info icon={CalendarDays} label="Joylar">{c.capacity != null ? `${c.seatsLeft} ta bo'sh / ${c.capacity}` : 'Cheklanmagan'}</Info>
+              </dl>
+            </div>
+          </div>
+
+          <section className="card p-4 sm:p-7" aria-labelledby="about-club">
+            <h2 id="about-club" className="text-lg font-bold sm:text-xl">To'garak haqida</h2>
+            <p className="mt-3 max-w-[72ch] whitespace-pre-line break-words leading-7 text-ink/85">{c.description}</p>
+          </section>
+
+          {c.teacher && (
+            <section className="card flex items-center gap-4 p-4 sm:p-6" aria-label="To'garak rahbari">
+              <Avatar user={c.teacher} size="size-14 text-lg" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted"><UserRound className="mr-1 inline size-3.5" aria-hidden="true" />To'garak rahbari</p>
+                <Link to={`/teachers/${c.teacher.id}`} className="font-bold hover:text-brand-700">{fullName(c.teacher)}</Link>
+                {c.teacher.bio && <p className="line-clamp-2 text-sm text-muted">{c.teacher.bio}</p>}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <aside className="card p-4 sm:p-6 lg:sticky lg:top-24" aria-labelledby="apply-title">
+          <h2 id="apply-title" className="mb-1 text-lg font-bold sm:text-xl">To'garakka yozilish</h2>
+          {mine ? (
+            <div className="mt-3 rounded-2xl bg-canvas p-4 text-sm">
+              <p>Bu to'garakka arizangiz bor: <b className="font-mono">{mine.code}</b></p>
+              <p className="mt-1">Holati: <span className={cn('badge', APP_STATUS[mine.status][1])}>{APP_STATUS[mine.status][0]}</span></p>
+              <Link to="/student/club-applications" className="btn btn-outline btn-sm mt-3">Arizalarim</Link>
+            </div>
+          ) : user && user.role !== 'STUDENT' ? (
+            <p className="mt-2 text-sm text-muted">Ariza talaba yoki mehmon sifatida yuboriladi. Siz {user.role === 'TEACHER' ? "o'qituvchi" : 'administrator'} sifatida kirgansiz.</p>
+          ) : canApply ? (
+            <>
+              <p className="mb-4 text-sm text-muted">{c.title} · arizani rahbar yoki administrator ko'rib chiqadi.</p>
+              <ClubApplicationForm club={c} />
+            </>
+          ) : (
+            <div className="mt-2 rounded-2xl bg-canvas p-4 text-sm" role="status">
+              <p className="font-semibold">{c.enrollment === 'FULL' ? "Bo'sh joy qolmagan" : 'Qabul yopilgan'}</p>
+              <p className="mt-1 text-muted">Boshqa to'garaklarni ko'rib chiqing yoki keyinroq qayta tekshiring.</p>
+              <Link to="/clubs" className="btn btn-outline btn-sm mt-3">Barcha to'garaklar</Link>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
