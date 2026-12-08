@@ -25,3 +25,34 @@ Bu hujjat 28-noyabrgacha o'qituvchiga topshiriladigan rejani o'z ichiga oladi: M
 - fayl yuklash: rasm va video URL orqali beriladi;
 - sharhlar va reyting, sertifikat PDF, Google orqali kirish.
 
+## B. Sahifalar va foydalanuvchi oqimi
+
+```
+Mehmon ──> / (bosh sahifa) ──> /courses (katalog) ──> /courses/:slug (kurs)
+   │                                                     │ "Yozilish uchun kiring"
+   └──> /register ──(STUDENT)──> /student/dashboard <────┘ /login
+                                                  │
+/login ──> server rolni bazadan oladi ──┬── STUDENT     -> /student/dashboard
+                                        ├── TEACHER     -> /teacher/dashboard
+                                        └── SUPER_ADMIN -> /admin/dashboard
+```
+
+| Guruh | Sahifalar |
+|---|---|
+| Ochiq | `/`, `/courses`, `/courses/:slug`, `/teachers`, `/teachers/:id`, `/about`, `/contact`, `/login`, `/register`, `*` (404) |
+| Talaba | `/student/dashboard`, `/student/courses`, `/student/my-courses`, `/student/progress`, `/student/learn/:courseId/:lessonId`, `/student/profile` (o'qituvchilik arizasi shu yerda) |
+| O'qituvchi | `/teacher/dashboard`, `/teacher/courses`, `/teacher/courses/new`, `/teacher/courses/:id/edit`, `/teacher/courses/:id/lessons`, `/teacher/courses/:id/students`, `/teacher/students`, `/teacher/profile` |
+| Admin | `/admin/dashboard` (umumiy ko'rinish), `/admin/users`, `/admin/teacher-requests`, `/admin/courses`, `/admin/categories`, `/admin/stats`, `/admin/messages`, `/admin/profile` |
+
+Ruxsatsiz holatlar:
+- kirmagan foydalanuvchi himoyalangan sahifani ochsa, `/login` ga yo'naltiriladi va login'dan keyin o'sha sahifaga qaytariladi;
+- roli mos kelmasa, 403 sahifasi ko'rsatiladi.
+
+**Kurs hayot sikli:**
+1. O'qituvchi kursni yaratadi — kurs `DRAFT` holatida bo'ladi.
+2. Darslarni qo'shib, "Nashr qilish" tugmasini bosadi — `PUBLISHED`. Darssiz kursni nashr qilib bo'lmaydi (422). Kurs katalogda ko'rinadi va talabalar yozila oladi.
+3. Admin nojo'ya kursni yashirishi mumkin — `ARCHIVED`. Yashirilgan kursni o'qituvchi o'zi qayta ocholmaydi (403).
+4. Nashr qilingan kursning oxirgi darsi o'chirilsa, kurs avtomatik qoralamaga qaytadi.
+
+**O'qituvchi bo'lish:** talaba Profil sahifasida ariza yuboradi (`PENDING`) → admin "O'qituvchi so'rovlari" sahifasida qabul qiladi (`APPROVED`, rol `TEACHER` bo'ladi) yoki rad etadi (`REJECTED`).
+
