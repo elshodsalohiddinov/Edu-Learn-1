@@ -164,19 +164,29 @@ export default function App() {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<AdminOverview />} />
                 <Route path="stats" element={<AdminStats />} />
+                <Route path="system" element={<SystemStatus />} />
+                <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="teacher-requests" element={<AdminTeacherRequests />} />
                 <Route path="users" element={<AdminUsers />} />
+                <Route path="teachers" element={<AdminTeachers />} />
+                <Route path="audit-log" element={<AdminAuditLog />} />
                 <Route path="courses" element={<AdminCourses />} />
                 <Route path="categories" element={<AdminCategories />} />
+                <Route path="clubs" element={<AdminClubs />} />
+                <Route path="club-applications" element={<AdminClubApplications />} />
                 <Route path="messages" element={<AdminMessages />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>
             </Route>
           </Routes>
           </Suspense>
-          <Toaster position="top-right" toastOptions={{ duration: 3500, style: { borderRadius: '12px', fontSize: '14px' } }} />
+          {/* EduLearn AI ustoz — sayt bo'ylab o'ng pastki burchakda */}
+          <Suspense fallback={null}><AiWidget /></Suspense>
+          <Toaster position="top-right" toastOptions={{ duration: 3500, style: { borderRadius: '12px', fontSize: '14px', background: 'var(--color-surface)', color: 'var(--color-ink)', border: '1px solid var(--color-line)' } }} />
         </ConfirmProvider>
+        </FavoritesProvider>
       </AuthProvider>
     </BrowserRouter>
+    </ThemeProvider>
   );
 }
