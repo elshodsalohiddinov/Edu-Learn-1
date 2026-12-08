@@ -55,7 +55,9 @@ async function register(req, res) {
   });
 
   setAuthCookie(res, user);
-  sendSuccess(res, { user: publicUser(user) }, { status: 201 });
+  // Tasdiqlash xati. Natija halol qaytariladi: SMTP sozlanmagan bo'lsa "sent: false" (soxta "yuborildi" yo'q).
+  const verification = await sendVerificationEmail(user);
+  sendSuccess(res, { user: publicUser(user), verification }, { status: 201 });
 }
 
 // POST /api/v1/auth/login
