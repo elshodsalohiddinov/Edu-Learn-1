@@ -3,6 +3,7 @@ import { BookOpen, Briefcase, Code2, Languages, Megaphone, Palette } from 'lucid
 
 export const LEVELS = { BEGINNER: 'Boshlang\'ich', INTERMEDIATE: 'O\'rta', ADVANCED: 'Yuqori' };
 export const ROLES = { STUDENT: 'Talaba', TEACHER: 'O\'qituvchi', SUPER_ADMIN: 'Super admin' };
+export const PROVIDERS = { PASSWORD: 'Email va parol', GOOGLE: 'Google' };
 export const STATUSES = {
   DRAFT: { label: 'Qoralama', cls: 'bg-slate-100 text-slate-600' },
   PENDING: { label: 'Kutilmoqda', cls: 'bg-amber-50 text-amber-700' },
