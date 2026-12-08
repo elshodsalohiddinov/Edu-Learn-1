@@ -97,3 +97,13 @@ Kurs kartalari va kurs sahifasida `rating: { average, count }` qaytadi.
 
 Turlari: `NEW_LESSON` (dars nashr qilinganda, bir marta), `NEW_QUESTION`, `QUESTION_ANSWERED`, `ENROLLED` (o'qituvchiga), `ROLE_CHANGED` (admin rol o'zgartirganda, ariza qarori), `QUIZ_GRADED`, `CERTIFICATE_ISSUED`.
 
+## AI yordamchi
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/ai/status` | kirgan | `{ configured }` |
+| POST | `/ai/chat` | kirgan | `{ courseId?, lessonId?, action: chat\|explain\|quiz\|plan\|example\|recommend, message ≤1500, history ≤12 }`. Avval kirish huquqi (yozilmagan dars — 403), keyin `AI_API_KEY`: yo'q bo'lsa 503 `AI_NOT_CONFIGURED`. Xatolar: `AI_KEY_INVALID` 503, `AI_RATE_LIMITED` 429, `AI_TIMEOUT` 504, `AI_UPSTREAM` 502. `recommend` — tavsiyalar faqat bazadagi nashr qilingan kurslardan |
+| POST | `/ai/chat/stream` | hamma (mehmon ham) | `/ai/chat` bilan bir xil so'rov, javob **Server-Sent Events** (`text/event-stream`): `{t:'delta', v}` — matn bo'lagi, `{t:'tool'}` — sayt bazasidan qidirilmoqda, `{t:'done', data}` — yakuniy javob (`/ai/chat` shakli), `{t:'error', status, code, message}`. Oqim boshlanishidan oldingi xatolar (422, 403, 429, 503) — oddiy JSON. Mijoz uzilsa AI so'rovi to'xtatiladi |
+
+Cheklov: 10 daqiqada 20 so'rov.
+
