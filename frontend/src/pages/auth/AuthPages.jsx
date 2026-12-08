@@ -167,8 +167,10 @@ export function Register() {
 
   const onSubmit = async (values) => {
     try {
-      const user = await signUp(values);
-      toast.success('Hisob yaratildi! Xush kelibsiz.');
+      const { user, verification } = await signUp(values);
+      toast.success(verification?.sent
+        ? `Hisob yaratildi! ${user.email} manziliga tasdiqlash xati yuborildi.`
+        : 'Hisob yaratildi! Xush kelibsiz.');
       // Kursga yozilmoqchi bo'lib kelgan bo'lsa — o'sha kursga qaytaramiz
       navigate(targetAfterLogin(user, location.state?.from), { replace: true });
     } catch (e) {
