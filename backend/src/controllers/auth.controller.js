@@ -50,8 +50,8 @@ async function register(req, res) {
   // Parol ochiq holda saqlanmaydi — faqat bcrypt hash
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   const user = await prisma.user.create({
-    // Rol har doim STUDENT. O'qituvchi/admin rolini faqat super admin beradi.
-    data: { firstName, lastName, email, passwordHash, role: ROLES.STUDENT },
+    // Rol har doim STUDENT. O'qituvchi rolini faqat super admin beradi.
+    data: { firstName, lastName, email, passwordHash, role: ROLES.STUDENT, provider: 'PASSWORD', lastLoginAt: new Date() },
   });
 
   setAuthCookie(res, user);
