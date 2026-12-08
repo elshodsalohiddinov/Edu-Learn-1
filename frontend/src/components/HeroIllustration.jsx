@@ -77,7 +77,7 @@ export default function HeroIllustration() {
         ['right-0 top-[20%]', BarChart3, 'Progress', 'har bir dars', 'bg-pink-50 text-pink-600'],
         ['bottom-[6%] left-[2%]', Award, 'Yakunlash', 'kurs oxirida', 'bg-emerald-50 text-emerald-600'],
       ].map(([pos, Icon, t, s, c]) => (
-        <div key={t} className={`absolute ${pos} hidden items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-pop sm:flex`}>
+        <div key={t} className={`absolute ${pos} hidden items-center gap-2.5 rounded-2xl bg-surface px-3.5 py-2.5 shadow-pop sm:flex`}>
           <span className={`grid size-9 place-items-center rounded-xl ${c}`}><Icon className="size-5" /></span>
           <span className="text-sm font-semibold leading-tight">{t}<span className="block text-xs font-normal text-muted">{s}</span></span>
         </div>
