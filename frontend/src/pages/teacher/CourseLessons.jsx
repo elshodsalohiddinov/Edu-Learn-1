@@ -126,6 +126,7 @@ export function CourseLessons() {
   const course = useFetch(() => coursesApi.get(id), [id]);
   const lessons = useFetch(() => lessonsApi.list(id), [id]);
   const [modal, setModal] = useState(null); // null | 'new' | lesson
+  const [materialsFor, setMaterialsFor] = useState(null); // materiallar oynasi ochilgan dars
   useTitle(course.data ? `${course.data.title} — darslar` : 'Darslar');
 
   if (course.loading || lessons.loading) return <PageLoader />;
