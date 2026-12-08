@@ -1,16 +1,18 @@
-// Profil (barcha rollar uchun umumiy): ism, familiya, bio, avatar va parolni o'zgartirish.
+// Profil (barcha rollar uchun umumiy): ism, familiya, bio, avatar, parolni o'zgartirish va Google'ni ulash.
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Clock, GraduationCap, KeyRound, Save, Send, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, GraduationCap, KeyRound, Link2, Save, Send, XCircle } from 'lucide-react';
 import { PasswordField, TextField, applyServerErrors } from '../components/FormField';
 import { Avatar, PageHeader, RoleBadge } from '../components/ui';
-import { usersApi } from '../services/authApi';
+import { authApi, googleUrl, usersApi } from '../services/authApi';
 import { teacherRequestsApi } from '../services/coursesApi';
 import { useAuth } from '../contexts/AuthContext';
 import { useFetch, useTitle } from '../hooks/useFetch';
-import { formatDate } from '../utils/format';
+import { PROVIDERS, formatDate } from '../utils/format';
 
 const profileSchema = z.object({
   firstName: z.string().trim().min(2, 'Kamida 2 ta harf').max(60),
