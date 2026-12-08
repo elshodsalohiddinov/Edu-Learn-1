@@ -16,7 +16,8 @@ const env = Object.fromEntries(
   readFileSync(envPath, 'utf8')
     .split(/\r?\n/)
     .filter((l) => /^[A-Z_]+=/.test(l))
-    .map((l) => [l.split('=')[0], l.slice(l.indexOf('=') + 1)])
+    // dotenv kabi: qiymat qo'shtirnoq/apostrof ichida bo'lsa — tirnoqlar olib tashlanadi
+    .map((l) => [l.split('=')[0], l.slice(l.indexOf('=') + 1).trim().replace(/^(["'])(.*)\1$/, '$2')])
 );
 const BASE = process.env.API_URL || `http://localhost:${env.PORT || 3000}/api/v1`;
 
@@ -63,7 +64,7 @@ const teacher2 = client();
 const student = client();
 const guest = client();
 const other = client();
-const login = async (c, email, password) => (await c.req('POST', '/auth/login', { email, password })).status;
+const login = async (c, email, password, path = '/auth/login') => (await c.req('POST', path, { email, password })).status;
 const short = (x) => JSON.stringify(x).slice(0, 200);
 
 let courseId;
@@ -71,7 +72,7 @@ let otherUserId;
 const lessonIds = [];
 
 try {
-  check('admin login', (await login(admin, env.SEED_ADMIN_EMAIL, env.SEED_ADMIN_PASSWORD)) === 200);
+  check('admin login (/auth/admin/login)', (await login(admin, env.ADMIN_EMAIL, env.ADMIN_PASSWORD, '/auth/admin/login')) === 200);
   check("o'qituvchi login (sardor)", (await login(teacher, 'sardor@edulearn.uz', env.SEED_DEMO_PASSWORD)) === 200);
   check("2-o'qituvchi login (dilnoza)", (await login(teacher2, 'dilnoza@edulearn.uz', env.SEED_DEMO_PASSWORD)) === 200);
   check('talaba login', (await login(student, 'talaba@edulearn.uz', env.SEED_DEMO_PASSWORD)) === 200);
