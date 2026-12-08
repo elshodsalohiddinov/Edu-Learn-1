@@ -161,3 +161,87 @@ export default function AiWidget() {
   else if (kbOpen && touch) style = { bottom: vp.kb + 8, height: Math.min(680, vp.h - 16) };
   else if (vp.h < 560) style = { top: 8, bottom: 8, height: 'auto' };
 
+  return (
+    <>
+      {mounted && open && phone && (
+        <button type="button" tabIndex={-1} aria-hidden="true" onClick={close} className="fade-in fixed inset-0 z-50 cursor-default bg-slate-950/45 backdrop-blur-[2px]" />
+      )}
+      {mounted && (
+        <section
+          id="ai-tutor-panel"
+          role="dialog"
+          aria-modal={phone ? 'true' : 'false'}
+          aria-label="EduLearn AI ustoz"
+          style={open ? style : undefined}
+          className={cn(
+            'fixed z-50 flex-col overflow-hidden bg-surface shadow-pop',
+            // Telefon: pastdan chiquvchi panel (tepasi yumaloq), to'liq kenglik
+            'inset-x-0 bottom-0 rounded-t-[1.75rem] border-t border-line',
+            // Planshet/kompyuter: o'ng pastda suzuvchi oyna
+            'sm:inset-x-auto sm:bottom-24 sm:right-5 sm:h-[min(680px,calc(100dvh-8rem))] sm:w-[min(420px,calc(100vw-2.5rem))] sm:rounded-3xl sm:border',
+            // Katta ekran: biroz kengroq va balandroq (uzun javoblar qulay o'qilsin)
+            'xl:h-[min(740px,calc(100dvh-8rem))] xl:w-[460px]',
+            open ? 'sheet-up flex' : 'hidden',
+          )}
+        >
+          <header className="relative flex shrink-0 items-center gap-3 overflow-hidden bg-gradient-to-br from-brand-600 via-indigo-600 to-violet-600 px-4 pb-3.5 pt-5 text-white sm:pt-3.5">
+            <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/45 sm:hidden" aria-hidden="true" />
+            <div className="pointer-events-none absolute -right-8 -top-10 size-32 rounded-full bg-white/10" aria-hidden="true" />
+            <span className="relative grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+              <GraduationCap className="size-6" aria-hidden="true" />
+              <span className={cn('absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-indigo-600', online ? 'bg-emerald-400' : 'bg-slate-300')} aria-hidden="true" />
+            </span>
+            <div className="relative min-w-0 flex-1">
+              <p className="font-bold leading-tight">EduLearn AI ustoz</p>
+              <p className="truncate text-xs text-white/80">{status.data && !online ? 'Hozircha ishlamayapti' : ctx.label}</p>
+            </div>
+            <button type="button" onClick={() => chat.current?.reset()} className="relative grid size-11 place-items-center rounded-xl text-white/90 hover:bg-white/15" aria-label="Yangi suhbat" title="Yangi suhbat"><SquarePen className="size-[18px]" /></button>
+            <button type="button" onClick={close} className="relative grid size-11 place-items-center rounded-xl text-white/90 hover:bg-white/15" aria-label="Yopish" title="Yopish (Esc)">
+              <X className="size-5 sm:hidden" /><Minus className="hidden size-5 sm:block" />
+            </button>
+          </header>
+          <AiAssistant
+            ref={chat}
+            ctx={ctx}
+            status={status}
+            onLink={onLink}
+            onError={(code) => { if (code === 'AI_KEY_INVALID' || code === 'AI_NOT_CONFIGURED') setKeyBad(true); }}
+            active={open}
+          />
+        </section>
+      )}
+
+      {/* Taklif pufakchasi (bir marta) */}
+      {hint && !open && (
+        <div className={cn('sheet-up fixed right-4 z-40 max-w-[16rem] rounded-2xl rounded-br-md border border-line bg-surface p-3 pr-8 text-sm shadow-pop sm:right-5', aboveBottomNav ? 'bottom-[calc(8.5rem+env(safe-area-inset-bottom))] lg:bottom-24' : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-24')}>
+          <button type="button" onClick={show} className="text-left">
+            <span className="font-semibold">Assalomu alaykum! 👋</span>
+            <span className="mt-0.5 block text-muted">Savolingiz bo'lsa, bemalol yozing — sayt bo'yicha yordam beraman, o'qishda maslahat beraman.</span>
+          </button>
+          <button type="button" onClick={dismissHint} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-lg text-muted hover:bg-canvas" aria-label="Yopish"><X className="size-4" /></button>
+        </div>
+      )}
+
+      {/* Asosiy tugma — o'ng pastki burchak. Telefonda panel ochiq bo'lsa yashiriladi (panel pastni egallaydi) */}
+      <button
+        ref={launcher}
+        type="button"
+        onClick={() => (open ? close() : show())}
+        aria-expanded={open}
+        aria-controls="ai-tutor-panel"
+        aria-label={open ? 'AI ustozni yopish' : 'AI ustozni ochish'}
+        className={cn(
+          'group fixed right-4 z-40 flex h-14 items-center gap-2 rounded-full bg-gradient-to-br from-brand-600 via-indigo-600 to-violet-600 pl-4 pr-4 font-semibold text-white shadow-[0_12px_32px_rgb(79_70_229/0.45)] ring-1 ring-white/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgb(79_70_229/0.55)] active:scale-95 sm:right-5 sm:pr-5',
+          aboveBottomNav ? 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-6' : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6',
+          open && 'max-sm:hidden',
+        )}
+      >
+        <span className="relative grid size-7 place-items-center">
+          {open ? <X className="size-6" aria-hidden="true" /> : <GraduationCap className="size-6" aria-hidden="true" />}
+          {!open && online && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-indigo-600" aria-hidden="true" />}
+        </span>
+        <span className="hidden text-[15px] sm:inline">{open ? 'Yopish' : 'AI ustoz'}</span>
+      </button>
+    </>
+  );
+}
