@@ -127,11 +127,7 @@ async function resendVerification(req, res) {
 // POST /api/v1/auth/login — talaba va o'qituvchilar uchun
 async function login(req, res) {
   const { email, password } = req.valid.body;
-  const user = await prisma.user.findUnique({ where: { email } });
-
-  const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
-  // Email yoki parol — qaysi biri xatoligini aytmaymiz (xavfsizlik)
-  if (!user || !ok) throw ApiError.unauthorized('Email yoki parol noto\'g\'ri');
+  const user = await checkCredentials(email, password);
   if (!user.isActive) throw ApiError.forbidden('Akkauntingiz bloklangan. Administratorga murojaat qiling.');
 
   // Rol PAROLDAN emas, bazadagi `role` maydonidan olinadi
