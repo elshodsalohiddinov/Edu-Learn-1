@@ -96,7 +96,16 @@
 }
 
 @layer components {
-  .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6; }
+  /* Sahifa konteyneri: 320px da 12px, 360px dan 16px, planshetdan 24px chekka; keng ekranda markazda */
+  .container-page { @apply mx-auto w-full max-w-7xl px-3 min-[360px]:px-4 sm:px-6; }
+
+  /* Kurs va dars kartalari to'ri.
+     - Telefonda (639px gacha) HAR DOIM 2 ustun, oraliq 8px (320px da karta ≈144px).
+     - Kattaroq ekranda ustunlar soni viewport emas, haqiqiy joy (konteyner kengligi) bo'yicha:
+       ≥576px joy — 3 ustun, ≥896px — 4 ustun. Yon menyu ochiq bo'lsa ham kartalar siqilib qolmaydi. */
+  .card-grid-wrap { container-type: inline-size; min-width: 0; }
+  .card-grid { @apply grid grid-cols-2 gap-2 min-[400px]:gap-3 sm:gap-4 sm:@xl:grid-cols-3 @4xl:grid-cols-4 lg:gap-5; }
+  .card-grid > * { min-width: 0; }
 
   .btn {
     @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent px-5 text-[15px] font-semibold transition
