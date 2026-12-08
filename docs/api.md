@@ -116,3 +116,6 @@ Cheklov: 10 daqiqada 20 so'rov.
 | GET | `/admin/stats` | A | Platforma statistikasi (oldindan bor) |
 | GET | `/admin/system` | A | Baza va papka tekshiruvi, integratsiyalar holati (kalitlarsiz), sonlar |
 
+## To'garaklar (ULTRA 6)
+
+`GET /clubs`, `GET /clubs/:slug`, `POST /clubs/:id/applications`, `GET /my/club-applications`, `POST /my/club-applications/:id/cancel`, `GET|PATCH /teacher/clubs[/:id]`, `GET /teacher/club-applications`, `PATCH /teacher/club-applications/:id/status`, `GET|POST|PATCH|DELETE /admin/clubs[/:id]`, `GET /admin/club-applications`, `PATCH /admin/club-applications/:id/status`, `GET /admin/clubs/statistics`. Rollar, holatlar va himoya: [clubs.md](clubs.md).
