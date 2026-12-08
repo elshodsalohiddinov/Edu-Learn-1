@@ -118,3 +118,52 @@ const APP_PUBLIC = {
   club: { select: { id: true, slug: true, title: true, mode: true, scheduleText: true, locationText: true } },
 };
 
+async function myApplications(req, res) {
+  const rows = await prisma.clubApplication.findMany({ where: { userId: req.user.id }, select: APP_PUBLIC, orderBy: { createdAt: 'desc' }, take: 100 });
+  sendSuccess(res, rows);
+}
+
+async function cancelMine(req, res) {
+  const app = await prisma.clubApplication.findFirst({ where: { id: req.valid.params.id, userId: req.user.id } });
+  if (!app) throw ApiError.notFound('Ariza topilmadi');
+  if (!['PENDING', 'APPROVED'].includes(app.status)) throw ApiError.conflict(`"${C.STATUS_LABEL[app.status]}" holatidagi arizani bekor qilib bo'lmaydi`);
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.clubApplication.update({ where: { id: app.id }, data: { status: 'CANCELLED' }, select: APP_PUBLIC });
+    await audit(tx, { actorId: req.user.id, targetUserId: req.user.id, action: 'CLUB_APP_CANCELLED_BY_USER', oldValue: `${app.status} ${app.code}`, newValue: `CANCELLED club#${app.clubId}` });
+    return row;
+  });
+  sendSuccess(res, updated);
+}
+
+// ---------- Ko'rib chiquvchilar uchun ro'yxat (o'qituvchi: faqat o'z to'garaklari) ----------
+const APP_REVIEW = {
+  id: true, code: true, status: true, firstName: true, lastName: true, phone: true, email: true, ageGroup: true, note: true,
+  decisionNote: true, reviewedAt: true, createdAt: true, userId: true,
+  club: { select: { id: true, slug: true, title: true, capacity: true } },
+  reviewedBy: { select: { firstName: true, lastName: true } },
+};
+
+async function listApplications(req, res, scopeTeacherId) {
+  const { status, clubId, search, ...pg } = req.valid.query;
+  const terms = (search || '').split(/\s+/).filter(Boolean).slice(0, 4);
+  const where = {
+    ...(status ? { status } : {}),
+    ...(clubId ? { clubId } : {}),
+    ...(scopeTeacherId ? { club: { teacherId: scopeTeacherId } } : {}),
+    ...(terms.length ? {
+      AND: terms.map((t) => {
+        const c = { contains: escapeLike(t), mode: 'insensitive' };
+        const digits = t.replace(/\D/g, '');
+        return { OR: [{ firstName: c }, { lastName: c }, { code: c }, ...(digits.length >= 4 ? [{ phone: { contains: digits } }] : [])] };
+      }),
+    } : {}),
+  };
+  const [rows, total, counts] = await Promise.all([
+    prisma.clubApplication.findMany({ where, select: APP_REVIEW, orderBy: { createdAt: 'desc' }, ...skipTake(pg) }),
+    prisma.clubApplication.count({ where }),
+    prisma.clubApplication.groupBy({ by: ['status'], where: { ...where, status: undefined }, _count: { _all: true } }),
+  ]);
+  const byStatus = Object.fromEntries(counts.map((c) => [c.status, c._count._all]));
+  sendSuccess(res, rows, { meta: { ...pageMeta(pg, total), byStatus } });
+}
+
