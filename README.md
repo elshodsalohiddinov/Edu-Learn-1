@@ -292,3 +292,44 @@ Postman to'plami: [docs/EduLearn.postman_collection.json](docs/EduLearn.postman_
 - Repoda standart admin paroli yo'q; seed va CLI zaif parolni qabul qilmaydi.
 - `.env`, lokal baza papkasi (`.pgdata/`) va `data/` `.gitignore` da. Repoda faqat `backend/.env.example` turadi.
 
+## Testlar
+
+```bash
+npm test
+```
+
+- **Backend (185 test, 17 fayl)**, alohida `edulearn_test` bazasida ishlaydi. ULTRA 5.0 testlari ro'yxati: [docs/test-report.md](docs/test-report.md). Asosiylari:
+  - ro'yxatdan o'tish va kirish, takroriy email, noto'g'ri ma'lumot;
+  - public register orqali admin yoki o'qituvchi rolini olib bo'lmasligi;
+  - talabaning admin va o'qituvchi endpointlariga 403 olishi;
+  - o'qituvchining faqat o'z kursini o'zgartira olishi;
+  - kurslar va kategoriyalar CRUD;
+  - takroriy yozilish (409), progressning takrorlanmasligi va 0 dars holati;
+  - DRAFT kurs ko'rinishi, darssiz kursni nashr qilib bo'lmasligi, admin yashirgan kurs;
+  - o'qituvchi arizasi: takroriy ariza 409, qabul qilinsa rol TEACHER, qayta qaror 409;
+  - 400/401/403/404/409/422 javoblari;
+  - **ULTRA 4.0** (`tests/ultra.test.js`, 25 test): admin faqat `/auth/admin/login` orqali kiradi, `lastLoginAt` yangilanadi, email katta-kichik harfga qaramay bitta; parolni tiklash (bir xil javob, bir martalik va eskirgan token); `/auth/config`, Google sozlanmaganda yo'naltirish, callback'da state yo'qligi, `returnTo` himoyasi, parolsiz Google akkaunt parol bilan kira olmasligi; YouTube/Vimeo havolalari va begona havolalar; nashr qilinmagan dars talabaga ko'rinmasligi va progressga 404; PATCH qolgan maydonlarni buzmasligi; audit log yozuvlari; admin o'zini/boshqa adminni o'zgartira olmasligi; foydalanuvchilar ro'yxatida parol hash'i yo'qligi; o'qituvchilar ro'yxati; talaba/o'qituvchi/mehmon admin API larga 403/401.
+- **To'garaklar** (`tests/clubs.test.js`, 11 test): ariza, validatsiya, takror (409), honeypot, IDOR, o'qituvchi faqat o'z to'garagi, 4 ta parallel qabuldan 2 joyga aynan 2 tasi, noto'g'ri holat o'tishi 409, admin arxivlash va statistika, AI asbobida shaxsiy ma'lumot yo'qligi.
+- **Frontend (52 test):** to'garak formasi (validatsiya, telefon niqobi, yuborish, 409), to'garak kartasi, AI ustoz telefonda pastdan chiquvchi panel (ekranni to'liq egallamaydi, fon bosilsa yopiladi), to'garak sahifasi konteksti, kodni nusxalash; xavfsiz markdown (XSS, faqat sayt ichidagi havolalar bosiladi), AI ustoz vidjeti (ochish/yopish, kontekst, xato va "Qayta urinish", admin panelida yashirin), AI sozlanmagan holati, mavzu almashtirgich, sessiya tekshiruvi (429/server ishlamasa login sahifasiga otmaydi), video pleer xatolari; route guard (kirmagan → `/login`, admin bo'limi → `/admin/login`, 403 sahifa), kurs kartasi, progress, video havolasi va xavfsiz iframe.
+- **Tekshirilmagan:** haqiqiy Google hisobi bilan kirish (Google kalitlari bo'lmagani uchun avtomatik testda tekshirib bo'lmaydi — faqat kalitsiz qismlar va himoya tekshirilgan). Email yuborish yo'q (havola konsolga chiqadi).
+
+### 3 rol integratsiyasi testi
+
+```bash
+npm run dev          # 1-terminal: baza + API
+npm run test:e2e     # 2-terminal
+```
+
+Bu test ishlab turgan API'da seed hisoblari bilan to'liq ssenariyni bajaradi (36 ta tekshiruv; admin `/auth/admin/login` orqali kiradi):
+
+| Qadam | Kim | Nima tekshiriladi |
+|---|---|---|
+| 1 | O'qituvchi | Kurs va 2 ta dars yaratadi (`DRAFT`). Talaba bu kursni ko'rmaydi, boshqa o'qituvchi uni tahrirlay olmaydi (403) |
+| 2 | O'qituvchi → Admin | O'qituvchi `ARCHIVED` qo'ya olmaydi (422). Kursni o'zi nashr qiladi (`PUBLISHED`), admin uni barcha kurslar ro'yxatida ko'radi |
+| 3 | Mehmon, talaba | Kurs katalogda chiqadi, yopiq dars matni yashirin turadi. Talaba yoziladi (201), qayta yozilsa 409. Dars tugatilgach progress 50% bo'ladi |
+| 4 | O'qituvchi, admin | O'qituvchi talabani va uning progressini ko'radi, boshqa o'qituvchi ko'ra olmaydi (403). Admin statistikasi yangilanadi |
+| 5 | Hamma | Rol chegaralari: talaba → admin 403, o'qituvchi → admin 403, admin → yozilish 403, mehmon → 401 |
+| 6 | Admin | Talabaga o'qituvchi rolini beradi va qaytarib oladi, o'zgarish darhol ishlaydi. `SUPER_ADMIN` rolini berib bo'lmaydi (422). Bloklangan foydalanuvchi kira olmaydi |
+
+Test tugagach yaratilgan vaqtinchalik kurs o'chiriladi, foydalanuvchi esa avvalgi holatiga qaytariladi.
+
