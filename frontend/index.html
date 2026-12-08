@@ -2,11 +2,21 @@
 <html lang="uz">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="EduLearn — onlayn kurslarga yozilish platformasi" />
-    <meta name="theme-color" content="#6236F5" />
+    <meta name="theme-color" content="#4F46E5" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>EduLearn — Onlayn ta'lim platformasi</title>
+    <script>
+      // Tema sahifa chizilishidan OLDIN qo'llanadi — "oq chaqnash" bo'lmaydi
+      (function () {
+        try {
+          var t = localStorage.getItem('edulearn-theme') || 'system';
+          var d = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (d) { document.documentElement.classList.add('dark'); document.documentElement.style.colorScheme = 'dark'; }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
