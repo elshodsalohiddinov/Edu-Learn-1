@@ -94,23 +94,37 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container-page mt-14">
+      <section className="container-page mt-10 sm:mt-14">
         <SectionHead
           icon={Award}
           title="Mashhur kurslar"
           subtitle="Eng ko'p talaba yozilgan kurslar"
           link={<Link to="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">Barcha kurslar <ArrowRight className="size-4" /></Link>}
         />
-        {popular.loading && <SkeletonGrid />}
+        {popular.loading && <SkeletonGrid variant="course" count={4} />}
         {popular.error && <ErrorState error={popular.error} onRetry={popular.reload} />}
         {popular.data && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <CourseGrid>
             {popular.data.map((c) => <CourseCard key={c.id} course={c} />)}
-          </div>
+          </CourseGrid>
         )}
       </section>
 
-      <section id="qanday-ishlaydi" className="container-page mt-16 scroll-mt-24">
+      {/* To'garaklar: nashr qilingan to'garak bo'lsagina ko'rinadi (bo'sh blok ko'rsatilmaydi) */}
+      {clubs.data?.length > 0 && (
+        <section className="container-page mt-10 sm:mt-16" aria-labelledby="home-clubs">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="home-clubs" className="flex items-center gap-2.5 text-2xl font-bold"><Shapes className="size-6 text-brand-600" aria-hidden="true" />To'garaklar</h2>
+              <p className="mt-1 text-sm text-muted">Jonli mashg'ulotlar: jadval, rahbar va joylar soni. Ariza qoldirish bir daqiqa.</p>
+            </div>
+            <Link to="/clubs" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">Barcha to'garaklar <ArrowRight className="size-4" /></Link>
+          </div>
+          <CourseGrid>{clubs.data.map((c) => <ClubCard key={c.id} club={c} />)}</CourseGrid>
+        </section>
+      )}
+
+      <section id="qanday-ishlaydi" className="container-page mt-10 scroll-mt-20 sm:mt-16">
         <SectionHead icon={HelpCircle} title="Qanday ishlaydi?" subtitle="Uch qadamda o'qishni boshlang" />
         <ol className="grid gap-4 md:grid-cols-3">
           {[
