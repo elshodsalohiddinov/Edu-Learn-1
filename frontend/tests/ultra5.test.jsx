@@ -58,3 +58,55 @@ describe('AiAssistant', () => {
     expect(screen.queryByPlaceholderText('Xabar yozing...')).toBeNull();
   });
 
+  it('savol yuboradi: kurs sahifasi konteksti, javobdagi havola va topilgan kurs kartasi', async () => {
+    aiApi.chat.mockResolvedValueOnce({
+      reply: 'Boshlash uchun: [Python asoslari](/courses/python-asoslari)',
+      courses: [{ id: 7, slug: 'python-asoslari', title: 'Python asoslari', lessonCount: 12, rating: { average: 4.8, count: 5 } }],
+    });
+    render(<MemoryRouter><AiAssistant status={ON} ctx={{ courseSlug: 'python-asoslari', page: '/courses/python-asoslari' }} /></MemoryRouter>);
+    const box = await screen.findByPlaceholderText('Xabar yozing...');
+    fireEvent.change(box, { target: { value: 'Qayerdan boshlay?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
+    await waitFor(() => expect(aiApi.chat).toHaveBeenCalled());
+    const body = aiApi.chat.mock.calls[0][0];
+    expect(body).toMatchObject({ action: 'chat', message: 'Qayerdan boshlay?', courseSlug: 'python-asoslari', page: '/courses/python-asoslari' });
+    expect(body.lessonId).toBeUndefined();
+    const links = await screen.findAllByRole('link', { name: /Python asoslari/ });
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/courses/python-asoslari', '/courses/python-asoslari']); // matndagi havola + karta
+    expect(JSON.parse(sessionStorage.getItem('edulearn-ai-chat'))).toHaveLength(2); // suhbat oyna yopilsa ham saqlanadi
+  });
+
+  it('xato bo\'lsa — xabar va "Qayta urinish"', async () => {
+    aiApi.chat.mockRejectedValueOnce(Object.assign(new Error('AI xizmati band'), { code: 'AI_RATE_LIMITED', status: 429 }));
+    render(<MemoryRouter><AiAssistant status={ON} /></MemoryRouter>);
+    fireEvent.change(await screen.findByPlaceholderText('Xabar yozing...'), { target: { value: 'salom' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
+    expect(await screen.findByText('AI xizmati band')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Qayta urinish/ })).toBeInTheDocument();
+  });
+});
+
+describe('AiAssistant — oqimli javob va suhbat uslubi', () => {
+  beforeEach(() => { sessionStorage.clear(); mockUser = null; aiApi.chat.mockReset(); });
+
+  it("javob bo'laklari kelgan sari ko'rinadi, oxirida yakuniy matn; 12 tagacha oldingi xabar yuboriladi", async () => {
+    let release;
+    aiApi.chat.mockImplementationOnce(async (_body, { onDelta }) => {
+      onDelta('Assalomu ');
+      onDelta('alaykum!');
+      await new Promise((r) => { release = r; });
+      return { reply: 'Assalomu alaykum! Qanday yordam beray?', courses: [] };
+    });
+    const old = Array.from({ length: 16 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `eski ${i}` }));
+    sessionStorage.setItem('edulearn-ai-chat', JSON.stringify(old));
+    render(<MemoryRouter><AiAssistant status={ON} /></MemoryRouter>);
+    fireEvent.change(screen.getByPlaceholderText('Xabar yozing...'), { target: { value: 'salom' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
+    expect(await screen.findByText('Assalomu alaykum!')).toBeInTheDocument(); // hali tugamagan javob
+    expect(screen.getByRole('button', { name: "To'xtatish" })).toBeInTheDocument();
+    expect(aiApi.chat.mock.calls[0][0].history).toHaveLength(12);
+    release();
+    expect(await screen.findByText('Assalomu alaykum! Qanday yordam beray?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "To'xtatish" })).toBeNull();
+  });
+
