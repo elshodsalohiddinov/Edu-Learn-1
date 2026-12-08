@@ -71,3 +71,16 @@ Yangi: `tests/ultra5.test.jsx` (4) — xavfsiz markdown (HTML/skript bajarilmayd
 **36/36 o'tdi** (mobil o'zgarishlardan keyin qayta ishga tushirildi, test bazasidagi vaqtinchalik API'da). O'qituvchi → admin → talaba zanjiri, rollar chegarasi, bloklash. Test o'zidan keyin bazani tozalaydi.
 Tuzatish: skript endi `.env` dagi qo'shtirnoqli qiymatlarni dotenv kabi o'qiydi (avval qo'shtirnoqli parol bilan login xato berardi).
 
+## 2. Brauzerda qo'lda/skript bilan E2E (Edge)
+
+| Ssenariy | Natija |
+|---|---|
+| Qorong'i mavzu: bosh sahifa, katalog, kurs, panel, jadval, forma, modal | ✅ o'qiladi, kontrast yetarli; sahifa yangilanganda tanlov saqlanadi, oq chaqnash yo'q |
+| Talaba va o'qituvchi statistikasi (ikkala mavzuda) | ✅ grafiklar, bo'sh holatlar, "Jadval ko'rinishi" |
+| Email tasdiqlash: banner → qayta yuborish (60 s cheklov) → havola → qayta ishlatish rad etiladi | ✅ |
+| AI yordamchi, kalitsiz: dars sahifasida panel, 375 px | ✅ "hozircha sozlanmagan", soxta javob yo'q |
+| Test → o'tish → sertifikat → PDF → ochiq tekshirish sahifasi | ✅ PDF ochildi, o'zbek harflari to'g'ri |
+| Sharh qoldirish, o'rtacha baho, bildirishnoma qo'ng'iroqchasi (1366 va 375 px) | ✅ |
+| Video: 27 ta video o'ynatildi; o'chirilgan video → "Video ishlamadi" | ✅ |
+| Qidiruv: ko'p so'z, kirillcha, filtrlar, Orqaga tugmasi | ✅ |
+
