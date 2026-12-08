@@ -38,7 +38,7 @@ async function teacher(req, res) {
     include: CARD_INCLUDE,
     orderBy: { createdAt: 'desc' },
   });
-  const cards = courses.map(toCard);
+  const cards = await require('./courses.controller').withRatings(courses.map(toCard));
   sendSuccess(res, {
     ...t,
     courses: cards,
@@ -53,7 +53,7 @@ async function stats(_req, res) {
     prisma.user.count({ where: { role: 'STUDENT', isActive: true } }),
     prisma.user.count({ where: { role: 'TEACHER', isActive: true } }),
     prisma.course.count({ where: PUBLISHED }),
-    prisma.lesson.count({ where: { course: PUBLISHED } }),
+    prisma.lesson.count({ where: { course: PUBLISHED, isPublished: true } }),
     prisma.enrollment.count(),
   ]);
   sendSuccess(res, { students, teachers: teachersCount, courses, lessons, enrollments });
