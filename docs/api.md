@@ -17,3 +17,12 @@ Rollar: **G** — mehmon, **S** — talaba, **T** — o'qituvchi, **A** — supe
 
 `POST /auth/register` javobida ham `verification: { sent, mode }` qaytadi. Tasdiqlanmagan talaba savol bera olmaydi (403 `EMAIL_NOT_VERIFIED`).
 
+## Videolar (o'qituvchi uchun)
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/videos/preview?url=` | T, A | Havolani tekshiradi (YouTube/Vimeo oEmbed): mavjudmi, joylashtirish mumkinmi, nomi, muallifi |
+| GET | `/videos/search?q=&language=` | T, A | YouTube qidiruv. `YOUTUBE_API_KEY` yo'q bo'lsa 503 `YOUTUBE_SEARCH_NOT_CONFIGURED` |
+
+Katalog: `GET /courses?q=&hasVideo=true` — ko'p so'zli qidiruv (kirillcha ham), `%` va `_` oddiy belgi sifatida.
+
