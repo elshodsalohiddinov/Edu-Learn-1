@@ -415,3 +415,10 @@ Batafsil: [docs/features-ultra5.md](docs/features-ultra5.md). Qisqacha:
 - **Yangi sahifalar:** talaba — Testlar, Sertifikatlar, Bildirishnomalar; o'qituvchi — Savol-javob (eski savollar), Testlar, Statistika; hamma uchun — o'ng burchakdagi **AI ustoz** (eski `/student/ai`, `/teacher/ai` havolalari uni ochadi); admin — Tizim holati; ochiq — `/certificates/verify`, `/verify-email`.
 - **Mavzu:** Yorug' / Qorong'i / Tizim (foydalanuvchi menyusida va sayt sarlavhasida).
 
+## ULTRA 6 — To'garaklar va mobil sayqal
+
+- **To'garaklar moduli:** ochiq katalog va sahifa, ariza formasi (Ism, Familiya, Telefon +998 niqobi, rozilik), "To'garak arizalarim", o'qituvchi va admin uchun arizalar paneli, admin statistikasi. Batafsil: [docs/clubs.md](docs/clubs.md).
+- **Migratsiya** `20261204072536_ultra6_clubs` — faqat qo'shuvchi; oldin zaxira nusxa olindi, mavjud ma'lumotlar soni o'zgarmadi.
+- **Sarlavha va pastki qism:** "To'garaklar" havolasi; telefonda ham sarlavhada **"Kirish"** tugmasi ko'rinadi; bosh sahifaning pastki bannerida "Kirish" endi yo'q (u sarlavhada bor) — o'rniga "Ro'yxatdan o'tish" va "To'garaklar". Footer'da soxta kontaktlar o'rniga haqiqiy sahifalar, yangi `/privacy` sahifasi.
+- **AI ustoz telefonda:** endi butun ekranni egallamaydi — pastdan chiquvchi panel (ekranning ~86%, tepada sahifa ko'rinadi, qoraytirilgan fonni bosish yoki Esc yopadi). Klaviatura ochilganda panel VisualViewport bo'yicha klaviatura ustiga ko'tariladi; yozish maydoni 16px (iOS kattalashtirmaydi); yangi xabarga faqat foydalanuvchi pastda bo'lsa suriladi ("pastga" tugmasi); kod bloklarida "Nusxa olish". Planshet/kompyuterda — o'ng pastda 420px oyna, past landshaft ekranda balandligi ekranga moslanadi.
+
