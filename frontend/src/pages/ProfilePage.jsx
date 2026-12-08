@@ -113,13 +113,39 @@ export default function ProfilePage() {
           <button type="submit" className="btn btn-primary" disabled={profile.formState.isSubmitting}><Save /> Saqlash</button>
         </form>
 
-        <form className="card p-6" onSubmit={pwd.handleSubmit(savePassword)} noValidate>
-          <h2 className="mb-4 text-lg font-bold">Parolni o'zgartirish</h2>
-          <PasswordField label="Joriy parol" autoComplete="current-password" {...pwd.register('currentPassword')} error={pwd.formState.errors.currentPassword?.message} />
-          <PasswordField label="Yangi parol" autoComplete="new-password" {...pwd.register('newPassword')} error={pwd.formState.errors.newPassword?.message} />
-          <PasswordField label="Yangi parolni tasdiqlang" autoComplete="new-password" {...pwd.register('confirmPassword')} error={pwd.formState.errors.confirmPassword?.message} />
-          <button type="submit" className="btn btn-outline" disabled={pwd.formState.isSubmitting}><KeyRound /> Parolni yangilash</button>
-        </form>
+        <div className="space-y-6">
+          {user.hasPassword === false ? (
+            // Google orqali ochilgan akkauntda parol yo'q — joriy parolni so'rash ma'nosiz
+            <div className="card p-6">
+              <h2 className="mb-2 text-lg font-bold">Parol</h2>
+              <p className="mb-4 text-sm text-muted">Siz Google orqali ro'yxatdan o'tgansiz, akkauntingizda hali parol yo'q. Email orqali parol o'rnatishingiz mumkin.</p>
+              <Link to="/forgot-password" className="btn btn-outline"><KeyRound /> Parol o'rnatish</Link>
+            </div>
+          ) : (
+            <form className="card p-6" onSubmit={pwd.handleSubmit(savePassword)} noValidate>
+              <h2 className="mb-4 text-lg font-bold">Parolni o'zgartirish</h2>
+              <PasswordField label="Joriy parol" autoComplete="current-password" {...pwd.register('currentPassword')} error={pwd.formState.errors.currentPassword?.message} />
+              <PasswordField label="Yangi parol" autoComplete="new-password" {...pwd.register('newPassword')} error={pwd.formState.errors.newPassword?.message} />
+              <PasswordField label="Yangi parolni tasdiqlang" autoComplete="new-password" {...pwd.register('confirmPassword')} error={pwd.formState.errors.confirmPassword?.message} />
+              <button type="submit" className="btn btn-outline" disabled={pwd.formState.isSubmitting}><KeyRound /> Parolni yangilash</button>
+            </form>
+          )}
+
+          <div className="card p-6">
+            <h2 className="mb-2 text-lg font-bold">Kirish usullari</h2>
+            <p className="text-sm text-muted">Akkaunt ochilgan usul: <span className="font-semibold text-ink">{PROVIDERS[user.provider] || 'Email va parol'}</span></p>
+            {user.googleLinked ? (
+              <p className="mt-3 flex items-center gap-2 text-sm font-medium text-emerald-700"><CheckCircle2 className="size-4" /> Google akkaunt ulangan</p>
+            ) : googleEnabled && user.role !== 'SUPER_ADMIN' ? (
+              <>
+                <p className="mt-3 text-sm text-muted">Google'ni ulasangiz, keyingi safar bir tugma bilan kirasiz. Faqat {user.email} emailli Google akkaunt ulanadi.</p>
+                <a href={googleUrl({ mode: 'link', returnTo: location.pathname })} className="btn btn-outline mt-3"><Link2 /> Google akkauntni ulash</a>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-muted">Google akkaunt ulanmagan.</p>
+            )}
+          </div>
+        </div>
       </div>
       {user.role === 'STUDENT' && <TeacherRequestCard />}
     </div>
