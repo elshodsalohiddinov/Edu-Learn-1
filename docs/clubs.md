@@ -27,3 +27,13 @@ Akkaunt shart emas — mehmon ham ariza yubora oladi. O'qituvchi/admin akkaunti 
 
 Boshqa o'tishlar (masalan, rad etilganni qabul qilish) — **409**.
 
+## 4. Himoya va to'g'rilik
+
+- **Takror ariza yo'q:** bir to'garakka bir xil ism + familiya + telefon bilan faol (`PENDING`/`APPROVED`) ariza faqat bitta. Bu bazada **qisman unikal indeks** bilan kafolatlangan (`dedupeKey` = SHA-256 hash), kirgan talaba uchun esa `(clubId, userId)` bo'yicha. Ikki marta bosish ikki ariza yaratmaydi (tugma o'chadi + server 409).
+- **Joylar soni poyga holatida ham oshmaydi:** qabul qilish tranzaksiyada `SELECT ... FOR UPDATE` bilan to'garak qatorini qulflab, qabul qilinganlar sonini qayta sanaydi. Test: 4 ta parallel "qabul qilish" → 2 joyli to'garakda aynan 2 tasi o'tadi.
+- **Anti-spam:** IP bo'yicha 15 daqiqada 6 ta ariza (`clubApplyLimiter`), yashirin "honeypot" maydoni (bot to'ldirsa — 400), Zod validatsiyasi (faqat harflar, uzunliklar, telefon formati).
+- **RBAC:** o'qituvchi faqat **o'ziga biriktirilgan** to'garaklarni va ularning arizalarini ko'radi; boshqasiniki — 404 (borligi ham oshkor bo'lmaydi). Talaba faqat o'z arizalarini ko'radi (IDOR yo'q). To'garak yaratish, rahbar biriktirish, nashr qilish, joylar soni — faqat super admin.
+- **Audit:** har bir qaror `admin_audit_logs` ga yoziladi (`CLUB_APP_APPROVED/REJECTED/CANCELLED`, `CLUB_CREATED`, `CLUB_TEACHER_ASSIGNED`, `CLUB_STATUS`, `CLUB_ARCHIVED/DELETED`).
+- **Ma'lumot o'chmaydi:** arizasi bor to'garakni o'chirib bo'lmaydi — u arxivga o'tadi (arizalar saqlanadi).
+- **Shaxsiy ma'lumot:** telefon raqami faqat rahbar va adminga ko'rinadi. AI ustoz to'garaklarni qidiradi, lekin arizalar va telefonlarni ko'rmaydi.
+
