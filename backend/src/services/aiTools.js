@@ -372,3 +372,4 @@ async function platformScope() {
   return value;
 }
 
+module.exports = { TOOLS, createToolRunner, platformScope, _resetScope: () => { scopeCache = null; } };
