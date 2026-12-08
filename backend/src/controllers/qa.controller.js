@@ -58,3 +58,49 @@ function toQuestion(q, user, manager) {
   };
 }
 
+const INCLUDE = {
+  user: AUTHOR,
+  answers: { include: { user: AUTHOR }, orderBy: { createdAt: 'asc' } },
+};
+
+// GET /api/v1/lessons/:lessonId/questions?filter=all|mine|unanswered
+async function list(req, res) {
+  const { lessonId } = req.valid.params;
+  const { filter, ...q } = req.valid.query;
+  const { manager } = await lessonAccess(req.user, lessonId);
+
+  const where = { lessonId };
+  // Talaba: ko'rinadigan savollar + o'zining (yashirilgan bo'lsa ham — nima bo'lganini bilsin)
+  if (!manager) where.OR = [{ status: 'VISIBLE' }, { userId: req.user.id }];
+  if (filter === 'mine') where.userId = req.user.id;
+  if (filter === 'unanswered') where.answers = { none: { status: 'VISIBLE' } };
+
+  const page = paginate(q);
+  const [total, rows] = await Promise.all([
+    prisma.lessonQuestion.count({ where }),
+    prisma.lessonQuestion.findMany({ where, include: INCLUDE, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: page.skip, take: page.take }),
+  ]);
+  sendSuccess(res, rows.map((r) => toQuestion(r, req.user, manager)), { meta: pageMeta(page, total) });
+}
+
+// POST /api/v1/lessons/:lessonId/questions
+async function ask(req, res) {
+  const { lessonId } = req.valid.params;
+  if (req.user.role !== ROLES.STUDENT) throw ApiError.forbidden('Savolni kursga yozilgan talaba beradi');
+  if (!req.user.emailVerified) throw new ApiError(403, 'Savol berish uchun avval emailingizni tasdiqlang', undefined, 'EMAIL_NOT_VERIFIED');
+  const { lesson, course } = await lessonAccess(req.user, lessonId);
+
+  const q = await prisma.lessonQuestion.create({
+    data: { lessonId, userId: req.user.id, text: req.valid.body.text },
+    include: INCLUDE,
+  });
+  await notifySafe([course.teacherId], {
+    type: 'NEW_QUESTION',
+    title: `Yangi savol: ${lesson.title}`,
+    body: `${req.user.firstName} ${req.user.lastName}: ${q.text.slice(0, 200)}`,
+    link: `/teacher/questions?focus=${q.id}`,
+    dedupeKey: `question:${q.id}`,
+  });
+  sendSuccess(res, toQuestion(q, req.user, false), { status: 201 });
+}
+
