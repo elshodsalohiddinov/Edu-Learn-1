@@ -48,3 +48,18 @@ Migratsiya: `backend/prisma/migrations/20261204072536_ultra6_clubs` — **faqat 
 
 Namuna to'garaklar (faqat development uchun): `npm run seed:demo-clubs --prefix backend` — 6 ta, "Namuna" belgisi bilan (`isDemo`). Production'da avtomatik ishga tushmaydi.
 
+## 6. API
+
+| Metod | Manzil | Kim |
+|---|---|---|
+| GET | `/api/v1/clubs?search=&mode=&open=1&page=` | hamma (faqat nashr qilinganlar) |
+| GET | `/api/v1/clubs/:slug` | hamma (admin/rahbar qoralamani ham ko'radi; talabaga `myApplication`) |
+| POST | `/api/v1/clubs/:id/applications` | mehmon, talaba |
+| GET | `/api/v1/my/club-applications` | talaba |
+| POST | `/api/v1/my/club-applications/:id/cancel` | talaba (faqat o'ziniki) |
+| GET / PATCH | `/api/v1/teacher/clubs`, `/teacher/clubs/:id` | o'qituvchi (o'z to'garaklari; faqat tavsif, jadval, manzil) |
+| GET / PATCH | `/api/v1/teacher/club-applications`, `.../:id/status` | o'qituvchi (o'z to'garaklari) |
+| GET / POST / PATCH / DELETE | `/api/v1/admin/clubs[/:id]` | super admin |
+| GET / PATCH | `/api/v1/admin/club-applications`, `.../:id/status` | super admin |
+| GET | `/api/v1/admin/clubs/statistics` | super admin |
+
