@@ -36,3 +36,14 @@ Belgilar: **TL** — team lead, **BE** — backend, **DB** — ma'lumotlar bazas
 | 17 | Talaba paneli va dars sahifasi (Learn) | FE | `feature/student-panel` |
 | 18 | Backend testlari: auth, RBAC, CRUD, enrollment | BE | `test/api` |
 
+## Milestone: 14-hafta (code freeze 19-dekabr)
+| # | Issue | Mas'ul | Branch |
+|---|---|---|---|
+| 19 | O'qituvchi paneli: kurs formasi, darslar boshqaruvi, talabalar | FE | `feature/teacher-panel` |
+| 20 | Admin API: stats, users (role/status), courses status, messages | BE + DB | `feature/admin-api` |
+| 21 | Admin paneli: statistika grafiklari, foydalanuvchilar, kurslar, kategoriyalar | FE | `feature/admin-panel` |
+| 22 | Profil sahifasi va parolni o'zgartirish | FE + BE | `feature/profile` |
+| 23 | Responsive, 404/403, loading/empty/error holatlari | FE | `fix/ux-states` |
+| 24 | README: o'rnatish, endpointlar, jamoa; Postman to'plami | TL | `docs/readme` |
+| 25 | Taqdimot slaydlari (PDF) va demo ssenariysi | TL | — |
+| 26 | (Bonus) Deploy: Render + managed PostgreSQL | TL | `chore/deploy` |
