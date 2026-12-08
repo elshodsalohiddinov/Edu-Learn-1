@@ -25,6 +25,9 @@ export default function CourseDetail() {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(null);
+  // Kurs dasturi ko'rinishi: kartalar (standart) yoki ro'yxat — tanlov eslab qolinadi
+  const [view, setViewState] = useState(() => (localStorage.getItem('edulearn-lessons-view') === 'list' ? 'list' : 'grid'));
+  const setView = (v) => { setViewState(v); localStorage.setItem('edulearn-lessons-view', v); };
 
   const course = useFetch(() => coursesApi.get(slug), [slug, user?.id]);
   const lessons = useFetch(() => (course.data ? lessonsApi.list(course.data.id) : Promise.resolve({ data: [], meta: null })), [course.data?.id, course.data?.viewer?.isEnrolled]);
