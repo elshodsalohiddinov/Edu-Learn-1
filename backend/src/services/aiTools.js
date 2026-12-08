@@ -99,3 +99,256 @@ async function enrolledSet(user, courseIds) {
   return new Set(rows.map((r) => r.courseId));
 }
 
+// Har bir so'rov uchun alohida "ijrochi": topilgan kurs kartalarini yig'adi (UI'da bosiladigan karta bo'lib chiqadi)
+function createToolRunner(user) {
+  const found = new Map(); // id -> karta
+  const foundClubs = new Map(); // id -> to'garak kartasi
+
+  async function kurslarniQidirish(raw) {
+    const { soz, daraja } = searchInput.parse(raw);
+    const base = { status: 'PUBLISHED', ...(daraja ? { level: daraja } : {}) };
+    const where = buildWhere({ search: soz });
+    const order = [{ enrollments: { _count: 'desc' } }, { id: 'desc' }];
+    let rows = await prisma.course.findMany({ where: { ...base, ...where }, include: CARD_INCLUDE, orderBy: order, take: 6 });
+    let partial = false;
+    // Hamma so'z birga topilmasa — istalgan so'z bo'yicha (masalan "python asoslari o'rganish")
+    if (!rows.length && where.AND?.length > 1) {
+      rows = await prisma.course.findMany({ where: { ...base, OR: where.AND }, include: CARD_INCLUDE, orderBy: order, take: 6 });
+      partial = rows.length > 0;
+    }
+    const cards = await withRatings(rows.map(toCard));
+    const enrolled = await enrolledSet(user, cards.map((c) => c.id));
+
+    // Har bir kursdan qidiruvga mos kelgan darslar (dars nomi bo'yicha)
+    const variants = searchTerms(soz).flat();
+    const lessons = variants.length && cards.length
+      ? await prisma.lesson.findMany({
+        where: {
+          courseId: { in: cards.map((c) => c.id) },
+          isPublished: true,
+          OR: variants.map((v) => ({ title: { contains: escapeLike(v), mode: 'insensitive' } })),
+        },
+        select: { id: true, title: true, courseId: true, durationMinutes: true, videoId: true, isPreview: true },
+        orderBy: { orderIndex: 'asc' },
+        take: 20,
+      })
+      : [];
+
+    for (const c of cards) found.set(c.id, { ...c, isEnrolled: enrolled.has(c.id) });
+    return {
+      topildi: cards.length,
+      ...(partial ? { izoh: "Barcha so'zlar birga topilmadi — ayrim so'zlar bo'yicha natijalar" } : {}),
+      kurslar: cards.map((c) => ({
+        slug: c.slug,
+        nomi: c.title,
+        url: `/courses/${c.slug}`,
+        kategoriya: c.category?.name,
+        daraja: LEVELS[c.level],
+        darslar_soni: c.lessonCount,
+        talabalar: c.studentCount,
+        baho: c.rating?.count ? `${c.rating.average}/5 (${c.rating.count} ta)` : "hali baho yo'q",
+        qisqacha: c.shortDescription,
+        oqituvchi: [c.teacher?.firstName, c.teacher?.lastName].filter(Boolean).join(' '),
+        talaba_yozilgan: enrolled.has(c.id),
+        mos_darslar: lessons.filter((l) => l.courseId === c.id).slice(0, 4).map((l) => ({
+          nomi: l.title,
+          url: lessonUrl(c, l.id, enrolled.has(c.id)),
+          daqiqa: l.durationMinutes,
+          video: Boolean(l.videoId),
+          bepul_korish: l.isPreview,
+        })),
+      })),
+    };
+  }
+
+  async function kursDarslari(raw) {
+    const { slug } = courseInput.parse(raw);
+    const row = await prisma.course.findFirst({ where: { slug, status: 'PUBLISHED' }, include: CARD_INCLUDE });
+    if (!row) return { xato: 'Bunday nashr qilingan kurs topilmadi' };
+    const [card] = await withRatings([toCard(row)]);
+    const enrolled = (await enrolledSet(user, [card.id])).has(card.id);
+    const lessons = await prisma.lesson.findMany({
+      where: { courseId: card.id, isPublished: true },
+      orderBy: { orderIndex: 'asc' },
+      select: { id: true, title: true, durationMinutes: true, videoId: true, isPreview: true },
+      take: 80,
+    });
+    let done = new Set();
+    if (enrolled) {
+      const p = await prisma.lessonProgress.findMany({ where: { studentId: user.id, lessonId: { in: lessons.map((l) => l.id) } }, select: { lessonId: true } });
+      done = new Set(p.map((x) => x.lessonId));
+    }
+    found.set(card.id, { ...card, isEnrolled: enrolled });
+    return {
+      nomi: card.title,
+      url: `/courses/${card.slug}`,
+      daraja: LEVELS[card.level],
+      tavsif: row.description.slice(0, 600),
+      talaba_yozilgan: enrolled,
+      ...(enrolled ? {} : { izoh: "Talaba yozilmagan — darslar kurs sahifasida 'Kursga yozilish' tugmasidan keyin ochiladi" }),
+      darslar: lessons.map((l, i) => ({
+        tartib: i + 1,
+        nomi: l.title,
+        url: lessonUrl(card, l.id, enrolled),
+        daqiqa: l.durationMinutes,
+        video: Boolean(l.videoId),
+        bepul_korish: l.isPreview,
+        ...(enrolled ? { tugatilgan: done.has(l.id) } : {}),
+      })),
+    };
+  }
+
+  async function meningKurslarim() {
+    if (user?.role !== 'STUDENT') return { xato: user ? 'Bu faqat talabalar uchun' : "Foydalanuvchi tizimga kirmagan — progressni ko'rish uchun kirish kerak" };
+    const rows = await prisma.enrollment.findMany({
+      where: { studentId: user.id },
+      include: { course: { include: CARD_INCLUDE } },
+      orderBy: { enrolledAt: 'desc' },
+      take: 10,
+    });
+    const out = [];
+    for (const e of rows) {
+      const lessons = await prisma.lesson.findMany({ where: { courseId: e.courseId, isPublished: true }, orderBy: { orderIndex: 'asc' }, select: { id: true, title: true } });
+      const p = await prisma.lessonProgress.findMany({ where: { studentId: user.id, lessonId: { in: lessons.map((l) => l.id) } }, select: { lessonId: true } });
+      const done = new Set(p.map((x) => x.lessonId));
+      const next = lessons.find((l) => !done.has(l.id));
+      const card = toCard(e.course);
+      found.set(card.id, { ...card, isEnrolled: true, rating: { average: null, count: 0 } });
+      out.push({
+        nomi: card.title,
+        url: `/courses/${card.slug}`,
+        tugatilgan: `${done.size}/${lessons.length}`,
+        foiz: lessons.length ? Math.round((done.size / lessons.length) * 100) : 0,
+        keyingi_dars: next ? { nomi: next.title, url: `/student/learn/${card.id}/${next.id}` } : null,
+      });
+    }
+    return { kurslar: out, jami: out.length };
+  }
+
+  // Faqat nashr qilingan to'garaklar; arizalar, telefonlar, emaillar hech qachon qaytmaydi
+  async function togaraklarniQidirish(raw) {
+    const { soz } = z.object({ soz: z.string().max(120).default('') }).parse(raw);
+    const terms = searchTerms(soz);
+    const text = (v) => ({ contains: escapeLike(v), mode: 'insensitive' });
+    const where = {
+      status: 'PUBLISHED',
+      ...(terms.length ? { AND: terms.map((vs) => ({ OR: vs.flatMap((v) => [{ title: text(v) }, { shortDescription: text(v) }, { description: text(v) }]) })) } : {}),
+    };
+    let rows = await prisma.club.findMany({ where, include: clubsSvc.CLUB_INCLUDE, orderBy: { createdAt: 'desc' }, take: 6 });
+    let partial = false;
+    if (!rows.length && terms.length > 1) {
+      rows = await prisma.club.findMany({ where: { status: 'PUBLISHED', OR: where.AND }, include: clubsSvc.CLUB_INCLUDE, take: 6 });
+      partial = rows.length > 0;
+    }
+    const clubs = await clubsSvc.toClubs(rows);
+    for (const c of clubs) foundClubs.set(c.id, c);
+    const MODE = { ONLINE: 'onlayn', OFFLINE: 'oflayn (joyida)', HYBRID: 'aralash' };
+    const STATE = { OPEN: 'qabul ochiq', CLOSED: 'qabul yopilgan', FULL: "joy qolmagan" };
+    return {
+      topildi: clubs.length,
+      ...(partial ? { izoh: "Barcha so'zlar birga topilmadi — ayrim so'zlar bo'yicha" } : {}),
+      togaraklar: clubs.map((c) => ({
+        slug: c.slug,
+        nomi: c.title,
+        url: `/clubs/${c.slug}`,
+        qisqacha: c.shortDescription,
+        format: MODE[c.mode],
+        jadval: c.scheduleText || "ko'rsatilmagan",
+        manzil: c.locationText || null,
+        yosh: c.minAge || c.maxAge ? `${c.minAge ?? '?'}–${c.maxAge ?? '?'} yosh` : 'cheklanmagan',
+        qabul: STATE[c.enrollment],
+        bosh_joy: c.seatsLeft,
+        rahbar: c.teacher ? `${c.teacher.firstName} ${c.teacher.lastName}` : null,
+        namuna: c.isDemo || undefined,
+      })),
+      yozilish: "Ariza to'garak sahifasidagi \"To'garakka yozilish\" formasi orqali: ism, familiya, telefon va rozilik. AI ariza yubormaydi.",
+    };
+  }
+
+  // Faqat ommaviy ma'lumot (saytdagi /teachers va /courses sahifalarida ham ko'rinadi): email, telefon, rol tafsilotlari yo'q
+  async function platformaHaqida() {
+    const teacherWhere = { role: 'TEACHER', isActive: true, courses: { some: { status: 'PUBLISHED' } } };
+    const [categories, teachers, clubCount, courseCount, teacherCount] = await Promise.all([
+      prisma.category.findMany({
+        orderBy: { name: 'asc' },
+        select: { name: true, courses: { where: { status: 'PUBLISHED' }, select: { title: true, slug: true }, orderBy: { title: 'asc' } } },
+      }),
+      prisma.user.findMany({
+        where: teacherWhere,
+        select: { id: true, firstName: true, lastName: true, bio: true, _count: { select: { courses: { where: { status: 'PUBLISHED' } } } } },
+        orderBy: { firstName: 'asc' },
+        take: 30,
+      }),
+      prisma.club.count({ where: { status: 'PUBLISHED' } }),
+      prisma.course.count({ where: { status: 'PUBLISHED' } }),
+      prisma.user.count({ where: teacherWhere }),
+    ]);
+    return {
+      yonalishlar: categories.filter((c) => c.courses.length).map((c) => ({
+        nomi: c.name,
+        kurslar_soni: c.courses.length,
+        kurslar: c.courses.slice(0, 12).map((k) => ({ nomi: k.title, url: `/courses/${k.slug}` })),
+      })),
+      oqituvchilar: teachers.map((t) => ({
+        ism: `${t.firstName} ${t.lastName}`,
+        url: `/teachers/${t.id}`,
+        kurslari: t._count.courses,
+        ...(t.bio ? { haqida: t.bio.slice(0, 160) } : {}),
+      })),
+      jami: {
+        kurslar: courseCount,
+        oqituvchilar: teacherCount,
+        togaraklar: clubCount,
+      },
+      havolalar: { kurslar: '/courses', togaraklar: '/clubs', oqituvchilar: '/teachers' },
+    };
+  }
+
+  // Butun sayt bo'yicha bitta so'rov: kurslar (+ mos darslar), to'garaklar, o'qituvchilar. Model bir qadamda hammasini oladi (tezroq).
+  async function saytdanQidirish(raw) {
+    const { soz } = z.object({ soz: z.string().trim().min(1).max(120) }).parse(raw);
+    const variants = searchTerms(soz).flat();
+    const text = (v) => ({ contains: escapeLike(v), mode: 'insensitive' });
+    const [k, t, teachers] = await Promise.all([
+      kurslarniQidirish({ soz }),
+      togaraklarniQidirish({ soz }),
+      variants.length
+        ? prisma.user.findMany({
+          where: { role: 'TEACHER', isActive: true, OR: variants.flatMap((v) => [{ firstName: text(v) }, { lastName: text(v) }, { bio: text(v) }]) },
+          select: { id: true, firstName: true, lastName: true, bio: true },
+          take: 4,
+        })
+        : [],
+    ]);
+    const jami = k.topildi + t.topildi + teachers.length;
+    return {
+      soz,
+      topildi: jami,
+      ...(jami ? {} : { izoh: "Saytda bu mavzu bo'yicha kurs, dars, to'garak yoki o'qituvchi topilmadi" }),
+      kurslar: k.kurslar.map((c) => ({ nomi: c.nomi, url: c.url, kategoriya: c.kategoriya, qisqacha: c.qisqacha, mos_darslar: c.mos_darslar.map((l) => ({ nomi: l.nomi, url: l.url })) })),
+      togaraklar: t.togaraklar.map((c) => ({ nomi: c.nomi, url: c.url, qisqacha: c.qisqacha, qabul: c.qabul })),
+      oqituvchilar: teachers.map((u) => ({ ism: `${u.firstName} ${u.lastName}`, url: `/teachers/${u.id}`, ...(u.bio ? { haqida: u.bio.slice(0, 120) } : {}) })),
+    };
+  }
+
+  const handlers = {
+    togaraklarni_qidirish: togaraklarniQidirish, kurslarni_qidirish: kurslarniQidirish, kurs_darslari: kursDarslari,
+    mening_kurslarim: meningKurslarim, platforma_haqida: platformaHaqida, saytdan_qidirish: saytdanQidirish,
+  };
+
+  return {
+    found,
+    foundClubs,
+    async run(name, input) {
+      const h = handlers[name];
+      if (!h) return { xato: "Noma'lum asbob" };
+      try {
+        return await h(input || {});
+      } catch (err) {
+        if (err instanceof z.ZodError) return { xato: "Asbobga noto'g'ri ma'lumot berildi", tafsilot: err.issues.map((i) => i.message).slice(0, 3) };
+        throw err;
+      }
+    },
+  };
+}
+
