@@ -49,3 +49,17 @@ Katalog: `GET /courses?q=&hasVideo=true` — ko'p so'zli qidiruv (kirillcha ham)
 | DELETE | `/materials/:materialId` | egasi | Fayl diskdan ham o'chadi |
 | GET | `/materials/:materialId/download` | yozilgan S, egasi | Har doim `attachment` |
 
+## Testlar (quiz)
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/courses/:courseId/quizzes` | egasi (to'liq) / yozilgan S (nashr qilinganlar + holat) | |
+| POST | `/courses/:courseId/quizzes` | egasi | `{ title, description, passPercent, maxAttempts (0=cheksiz), timeLimitMinutes\|null, isFinal, isPublished, questions: [{ text, options: [4 ta { text, isCorrect }] }] }` — aynan bitta to'g'ri |
+| GET | `/teacher/quizzes` | T, A | O'z kurslaridagi testlar |
+| GET | `/quizzes/:quizId/manage` | egasi | Tahrirlash uchun (to'g'ri javoblar bilan) |
+| PUT | `/quizzes/:quizId` | egasi | Urinishlar bo'lsa savollarni o'zgartirib bo'lmaydi — 409 `QUIZ_HAS_ATTEMPTS` |
+| DELETE | `/quizzes/:quizId` | egasi | |
+| GET | `/students/me/quizzes` | S | Yozilgan kurslardagi testlar va holati |
+| POST | `/quizzes/:quizId/start` | yozilgan S | Urinish (ochiq bo'lsa — o'sha). `isCorrect` yuborilmaydi. `deadline`, `serverNow`. 409 `QUIZ_NO_ATTEMPTS` / `QUIZ_ALREADY_PASSED` |
+| POST | `/quizzes/:quizId/submit` | urinish egasi | `{ attemptId, answers: [{ questionId, optionId }] }`. Vaqt + 1 daqiqadan kech — 0 ball. To'g'ri javoblar faqat o'tganda yoki urinishlar tugaganda. Yakuniy testdan o'tilsa sertifikat avtomatik |
+
