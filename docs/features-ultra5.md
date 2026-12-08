@@ -16,3 +16,6 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 - Talaba savol beradi (email tasdiqlangan bo'lishi kerak), o'qituvchi javob beradi, har ikkisiga bildirishnoma. O'qituvchida "Savol-javob" sahifasi — barcha kurslardagi savollar, "javob kutmoqda" filtri.
 - Moderatsiya (yashirish), muallif 15 daqiqa ichida javobsiz savolni tahrirlay oladi.
 
+## 4. Dars materiallari
+- Fayl (10 MB, 11 ta format; kengaytma + MIME + fayl imzosi) yoki https havola. Fayl tasodifiy nom bilan `backend/uploads/materials` da (gitga kirmaydi), yuklab olish faqat API orqali va kirish huquqi bilan.
+
