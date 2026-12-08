@@ -183,3 +183,4 @@ async function teacher(req, res) {
   });
 }
 
+module.exports = { student, teacher, _internal: { dayKey, lastDays, lastMonths, streak } };
