@@ -110,3 +110,16 @@ function toApiError(err) {
   return null;
 }
 
+// Javobda tilga olingan, asboblar bazadan topgan kurs/to'garaklar — UI'da bosiladigan haqiqiy kartalar
+function payload(r, tools, ctx, action) {
+  const mentioned = [...tools.found.values()].filter((c) => r.text.includes(`/courses/${c.slug}`) || r.text.includes(c.title));
+  return {
+    reply: r.text,
+    truncated: Boolean(r.truncated),
+    model: r.model,
+    courses: mentioned.slice(0, 4),
+    clubs: [...tools.foundClubs.values()].filter((c) => r.text.includes(`/clubs/${c.slug}`) || r.text.includes(c.title)).slice(0, 4),
+    recommendations: action === 'recommend' ? ctx.cards : [],
+  };
+}
+
