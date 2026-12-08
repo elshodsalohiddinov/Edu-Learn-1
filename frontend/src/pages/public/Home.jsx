@@ -175,7 +175,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container-page mt-16">
+      <section className="container-page mt-10 sm:mt-16">
         <SectionHead
           icon={Users}
           title="Bizning o'qituvchilar"
