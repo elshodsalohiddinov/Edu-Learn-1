@@ -66,3 +66,37 @@ export function TeacherClubs() {
   );
 }
 
+function ClubTextForm({ club, errors, saving, onSubmit, onCancel }) {
+  const field = (name, label, props = {}) => (
+    <div className="mb-4">
+      <label className="label" htmlFor={`tc-${name}`}>{label}</label>
+      {props.as === 'textarea'
+        ? <textarea id={`tc-${name}`} name={name} className="input" rows={5} defaultValue={club[name] || ''} aria-invalid={errors[name] ? 'true' : 'false'} maxLength={props.max} />
+        : <input id={`tc-${name}`} name={name} className="input" defaultValue={club[name] || ''} aria-invalid={errors[name] ? 'true' : 'false'} maxLength={props.max} />}
+      {errors[name] && <p className="field-error">{errors[name]}</p>}
+    </div>
+  );
+  return (
+    <form onSubmit={onSubmit} noValidate>
+      {field('scheduleText', 'Jadval', { max: 200 })}
+      {field('locationText', 'Manzil', { max: 200 })}
+      {field('shortDescription', 'Qisqa tavsif', { max: 220 })}
+      {field('description', "To'liq tavsif", { as: 'textarea', max: 5000 })}
+      <div className="flex justify-end gap-2 max-sm:[&>.btn]:flex-1">
+        <button type="button" className="btn btn-outline" onClick={onCancel}>Bekor</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saqlanmoqda...' : 'Saqlash'}</button>
+      </div>
+    </form>
+  );
+}
+
+export function TeacherClubApplications() {
+  useTitle("To'garak arizalari");
+  const clubs = useFetch(() => clubsApi.teacherClubs(), []);
+  return (
+    <div>
+      <PageHeader title="To'garak arizalari" subtitle="Faqat sizning to'garaklaringizga kelgan arizalar" />
+      <ClubApplicationsBoard load={clubsApi.teacherApplications} decide={clubsApi.teacherDecide} clubs={clubs.data || []} />
+    </div>
+  );
+}
