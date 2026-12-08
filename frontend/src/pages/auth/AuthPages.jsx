@@ -121,29 +121,39 @@ export function Login() {
   return (
     <AuthShell title="Xush kelibsiz!" subtitle="Email va parolingiz bilan kiring — panelingiz rolingizga qarab avtomatik ochiladi.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        {errors.root && <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{errors.root.message}</div>}
+        {googleError && !errors.root && <Alert>{googleError}</Alert>}
+        {errors.root && <Alert>{errors.root.message}</Alert>}
         <TextField label="Email" type="email" autoComplete="email" placeholder="siz@gmail.com" {...register('email')} error={errors.email?.message} />
         <PasswordField autoComplete="current-password" placeholder="••••••••" {...register('password')} error={errors.password?.message} />
+        <div className="-mt-2 mb-4 text-right">
+          <Link to="/forgot-password" className="text-sm font-semibold text-brand-700 hover:underline">Parolni unutdingizmi?</Link>
+        </div>
         <button type="submit" className="btn btn-primary btn-lg w-full" disabled={isSubmitting}>
           <LogIn /> {isSubmitting ? 'Tekshirilmoqda...' : 'Kirish'}
         </button>
+        <GoogleButton label="Google orqali kirish" returnTo={location.state?.from?.startsWith('/courses') ? location.state.from : undefined} />
         <p className="mt-6 text-center text-sm text-muted">
           Hisobingiz yo'qmi? <Link to="/register" state={location.state} className="font-semibold text-brand-700 hover:underline">Ro'yxatdan o'ting</Link>
+        </p>
+        <p className="mt-2 text-center text-sm text-muted">
+          O'qituvchimisiz? <Link to="/teacher/login" className="font-semibold text-brand-700 hover:underline">O'qituvchilar paneliga kirish</Link>
         </p>
       </form>
     </AuthShell>
   );
 }
 
+const newPassword = z.string()
+  .min(8, 'Parol kamida 8 ta belgi')
+  .regex(/[A-Za-z]/, 'Parolda kamida bitta harf bo\'lsin')
+  .regex(/\d/, 'Parolda kamida bitta raqam bo\'lsin');
+
 const registerSchema = z
   .object({
     firstName: z.string().trim().min(2, 'Ism kamida 2 ta harf').max(60),
     lastName: z.string().trim().min(2, 'Familiya kamida 2 ta harf').max(60),
     email: z.string().trim().min(1, 'Email kiriting').email('Email noto\'g\'ri formatda'),
-    password: z.string()
-      .min(8, 'Parol kamida 8 ta belgi')
-      .regex(/[A-Za-z]/, 'Parolda kamida bitta harf bo\'lsin')
-      .regex(/\d/, 'Parolda kamida bitta raqam bo\'lsin'),
+    password: newPassword,
     confirmPassword: z.string().min(1, 'Parolni tasdiqlang'),
   })
   .refine((d) => d.password === d.confirmPassword, { path: ['confirmPassword'], message: 'Parollar mos kelmadi' });
