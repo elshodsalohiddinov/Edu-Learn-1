@@ -57,58 +57,83 @@ export default function Learn() {
     }
   };
 
+  const goPrev = () => navigate(`/student/learn/${courseId}/${prev.id}`);
+  const goNext = () => navigate(`/student/learn/${courseId}/${next.id}`);
+
   return (
     <div>
-      <Link to="/student/my-courses" className="mb-4 inline-flex items-center gap-1.5 font-medium text-muted hover:text-brand-700"><ArrowLeft className="size-4" /> Mening kurslarim</Link>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link to={`/courses/${course.data.slug}`} className="text-sm font-semibold text-brand-700 hover:underline">{course.data.title}</Link>
-          <h1 className="text-2xl font-bold sm:text-3xl">{lesson.title}</h1>
-        </div>
-        <div className="w-full max-w-xs">
-          <ProgressBar value={progress.data?.percent || 0} />
-          <p className="mt-1 text-right text-xs text-muted">{progress.data?.completed} / {progress.data?.total} dars</p>
-        </div>
-      </div>
+      <Link to="/student/my-courses" className="mb-3 inline-flex min-h-11 items-center gap-1.5 font-medium text-muted hover:text-brand-700 sm:mb-4"><ArrowLeft className="size-4" /> Mening kurslarim</Link>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_340px]">
-        <article className="card p-5 sm:p-7">
-          {embed ? (
-            <div className="mb-6 aspect-video overflow-hidden rounded-xl bg-ink">
-              <iframe className="size-full" src={embed} title={lesson.title} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-6">
+        <div className="grid min-w-0 gap-5 xl:gap-6">
+          {/* Videopleer — har doim bitta, konteyner kengligida, 16:9 (ikki ustunga bo'linmaydi) */}
+          {lesson.videoId && (
+            <div className="min-w-0">
+              <VideoPlayer key={lesson.id} provider={lesson.videoProvider} videoId={lesson.videoId} title={lesson.title} className="rounded-xl sm:rounded-2xl" />
+              <VideoAttribution {...lesson} provider={lesson.videoProvider} className="mt-2" />
             </div>
-          ) : lesson.videoUrl ? (
-            <a href={lesson.videoUrl} target="_blank" rel="noopener noreferrer" className="btn btn-soft mb-6"><PlayCircle /> Videoni ochish</a>
-          ) : null}
-          <span className="badge bg-brand-50 text-brand-700">{idx + 1}-dars · {lesson.durationMinutes} daqiqa</span>
-          {/* Matn oddiy matn sifatida chiqariladi (HTML sifatida emas) — XSS xavfi yo'q */}
-          <div className="mt-4 whitespace-pre-line text-[16px] leading-7 text-ink/85">{lesson.content}</div>
+          )}
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
-            <button type="button" className="btn btn-outline" disabled={!prev} onClick={() => navigate(`/student/learn/${courseId}/${prev.id}`)}><ArrowLeft /> Oldingi</button>
-            <button type="button" className={cn('btn', isDone ? 'btn-soft' : 'btn-primary')} onClick={toggle} disabled={saving}>
-              {isDone ? <><CheckCircle2 /> Tugatilgan (bekor qilish)</> : <><Check /> Tugallandi</>}
-            </button>
-            <button type="button" className="btn btn-outline" disabled={!next} onClick={() => navigate(`/student/learn/${courseId}/${next.id}`)}>Keyingi <ArrowRight /></button>
+          {/* Dars nomi, progress, boshqaruv tugmalari */}
+          <div className="card p-4 sm:p-6">
+            <Link to={`/courses/${course.data.slug}`} className="text-sm font-semibold text-brand-700 hover:underline">{course.data.title}</Link>
+            <h1 className="mt-0.5 break-words text-xl font-bold leading-tight sm:text-3xl">{lesson.title}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="badge bg-brand-50 text-brand-700">{idx + 1}-dars · {lesson.durationMinutes} daqiqa</span>
+              <div className="min-w-40 flex-1">
+                <ProgressBar value={progress.data?.percent || 0} />
+                <p className="mt-1 text-xs text-muted">{progress.data?.completed} / {progress.data?.total} dars tugatildi</p>
+              </div>
+            </div>
+            {/* Telefonda: 3 tugma bitta qatorda (oldingi/keyingi faqat belgi), hech biri ekrandan chiqmaydi */}
+            <div className="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-t border-line pt-4">
+              <button type="button" className="btn btn-outline px-3 sm:px-5" disabled={!prev} onClick={goPrev} aria-label="Oldingi dars"><ArrowLeft /> <span className="hidden sm:inline">Oldingi dars</span></button>
+              <button type="button" className={cn('btn min-w-0 px-3', isDone ? 'btn-soft' : 'btn-primary')} onClick={toggle} disabled={saving}>
+                {isDone ? <><CheckCircle2 /> <span className="truncate">Tugatilgan<span className="hidden sm:inline"> (bekor qilish)</span></span></> : <><Check /> <span className="truncate">Tugatildi deb belgilash</span></>}
+              </button>
+              <button type="button" className="btn btn-outline px-3 sm:px-5" disabled={!next} onClick={goNext} aria-label="Keyingi dars"><span className="hidden sm:inline">Keyingi dars</span> <ArrowRight /></button>
+            </div>
+            {/* O'ng burchakdagi "AI ustoz" shu dars konteksti bilan ochiladi */}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => openAiTutor({ action: 'explain', message: 'Shu darsni tushuntirib bering' })}><Sparkles className="size-4" /> AI ustoz tushuntirsin</button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => openAiTutor()}>AI ustozga savol berish</button>
+            </div>
           </div>
-        </article>
 
-        <aside className="card p-2 xl:sticky xl:top-6">
+          {/* Telefon va planshet: darslar plitkalari videodan keyin (2 ustun); kompyuterda — o'ng ustunda ro'yxat */}
+          <section className="xl:hidden" aria-labelledby="lessons-tiles">
+            <h2 id="lessons-tiles" className="mb-2.5 font-bold">Kurs darslari <span className="font-normal text-muted">({list.length})</span></h2>
+            <LessonTiles list={list} currentId={lesson.id} done={done} courseId={courseId} />
+          </section>
+
+          {/* Dars matni — bitta o'qishga qulay ustun */}
+          {lesson.content && (
+            <article className="card p-4 sm:p-7">
+              {/* Matn oddiy matn sifatida chiqariladi (HTML sifatida emas) — XSS xavfi yo'q */}
+              <div className="max-w-[72ch] whitespace-pre-line break-words text-[15px] leading-7 text-ink/85 sm:text-[16px]">{lesson.content}</div>
+            </article>
+          )}
+
+          {/* Dars materiallari. Savollar uchun — o'ng burchakdagi AI ustoz */}
+          <section className="card p-4 sm:p-7" aria-labelledby="lesson-materials">
+            <h2 id="lesson-materials" className="mb-4 flex items-center gap-2 font-bold"><Paperclip className="size-4 text-brand-600" aria-hidden="true" /> Dars materiallari</h2>
+            <LessonMaterials key={lesson.id} lessonId={lesson.id} />
+          </section>
+        </div>
+
+        <aside className="card hidden p-2 xl:sticky xl:top-6 xl:block">
           <h2 className="px-3 pb-2 pt-3 font-bold">Kurs darslari</h2>
-          <ol className="max-h-[65vh] overflow-y-auto">
+          <ol className="max-h-[70vh] overflow-y-auto">
             {list.map((l, i) => (
               <li key={l.id}>
-                <Link
-                  to={`/student/learn/${courseId}/${l.id}`}
-                  aria-current={l.id === lesson.id ? 'page' : undefined}
-                  className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5', l.id === lesson.id ? 'bg-brand-50' : 'hover:bg-canvas')}
-                >
+                <LessonLink l={l} courseId={courseId} className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-150', l.id === lesson.id ? 'bg-brand-50' : 'hover:bg-canvas')} current={l.id === lesson.id}>
                   <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold', done.has(l.id) ? 'bg-emerald-500 text-white' : 'bg-canvas')}>
                     {done.has(l.id) ? <Check className="size-3.5" aria-label="Tugatilgan" /> : i + 1}
                   </span>
                   <span className="min-w-0 flex-1 text-sm font-medium">{l.title}</span>
-                  {l.locked && <Lock className="size-4 text-muted" />}
-                </Link>
+                  {l.hasVideo && !l.locked && <PlayCircle className="size-4 shrink-0 text-brand-600" aria-label="Videodars" />}
+                  {l.locked && <Lock className="size-4 text-muted" aria-label="Yopiq" />}
+                </LessonLink>
               </li>
             ))}
           </ol>
