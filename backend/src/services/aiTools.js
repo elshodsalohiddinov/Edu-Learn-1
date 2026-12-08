@@ -93,3 +93,9 @@ const courseInput = z.object({ slug: z.string().trim().min(1).max(160).regex(/^[
 // Talaba yozilgan bo'lsa — dars sahifasiga, aks holda kurs sahifasiga havola
 const lessonUrl = (course, lessonId, enrolled) => (enrolled ? `/student/learn/${course.id}/${lessonId}` : `/courses/${course.slug}`);
 
+async function enrolledSet(user, courseIds) {
+  if (user?.role !== 'STUDENT' || !courseIds.length) return new Set();
+  const rows = await prisma.enrollment.findMany({ where: { studentId: user.id, courseId: { in: courseIds } }, select: { courseId: true } });
+  return new Set(rows.map((r) => r.courseId));
+}
+
