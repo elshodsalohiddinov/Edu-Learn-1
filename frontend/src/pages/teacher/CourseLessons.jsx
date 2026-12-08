@@ -207,6 +207,9 @@ export function CourseLessons() {
         </ol>
       )}
       <p className="mt-4 text-sm text-muted"><Eye className="mr-1 inline size-4" />Talabalar ko'rinishi: <Link className="font-semibold text-brand-700 hover:underline" to={`/courses/${course.data.slug}`}>kurs sahifasi</Link></p>
+      <Modal open={Boolean(materialsFor)} onClose={() => setMaterialsFor(null)} title={`Materiallar: ${materialsFor?.title || ''}`} size="max-w-2xl">
+        {materialsFor && <LessonMaterials lessonId={materialsFor.id} />}
+      </Modal>
       <LessonModal
         open={Boolean(modal)}
         onClose={() => setModal(null)}
