@@ -60,3 +60,16 @@ Ruxsatsiz holatlar:
 
 [README → Rollar va huquqlar](../README.md#rollar-va-huquqlar-rbac) va [README → REST API](../README.md#rest-api) (har bir endpoint qaysi rolga ochiqligi). Kodda: [backend/src/routes/index.js](../backend/src/routes/index.js).
 
+## D. ERD
+
+[README → Ma'lumotlar bazasi](../README.md#malumotlar-bazasi) va [schema.prisma](../backend/prisma/schema.prisma).
+
+One-to-many munosabatlar:
+- User (o'qituvchi) → Course
+- Category → Course
+- Course → Lesson
+
+Many-to-many munosabatlar oraliq jadvallar orqali qurilgan:
+- User ↔ Course: `enrollments` jadvali
+- User ↔ Lesson: `lesson_progress` jadvali
+
