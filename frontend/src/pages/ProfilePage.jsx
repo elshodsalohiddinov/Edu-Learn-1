@@ -32,6 +32,32 @@ const passwordSchema = z
 export default function ProfilePage() {
   useTitle('Profil');
   const { user, setUser } = useAuth();
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    authApi.config().then((c) => setGoogleEnabled(Boolean(c?.google))).catch(() => {});
+  }, []);
+
+  // Google'ni ulashdan qaytganda natija URL'da keladi: ?google=linked yoki ?google_error=...
+  useEffect(() => {
+    const ok = params.get('google');
+    const err = params.get('google_error');
+    if (!ok && !err) return;
+    if (ok === 'linked') {
+      toast.success('Google akkaunt ulandi');
+      usersApi.me().then(({ user: u }) => setUser((prev) => ({ ...prev, ...u }))).catch(() => {});
+    } else {
+      const texts = {
+        email_mismatch: 'Google akkaunt emaili sizning emailingiz bilan bir xil bo\'lishi kerak.',
+        already_linked: 'Bu Google akkaunt boshqa foydalanuvchiga ulangan.',
+        cancelled: 'Google ulash bekor qilindi.',
+      };
+      toast.error(texts[err] || 'Google akkauntni ulab bo\'lmadi.');
+    }
+    setParams({}, { replace: true });
+  }, [params, setParams, setUser]);
 
   const profile = useForm({
     resolver: zodResolver(profileSchema),
