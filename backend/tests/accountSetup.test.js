@@ -29,3 +29,56 @@ describe('accounts:setup — .env tekshiruvi', () => {
   });
 });
 
+describe('accounts:setup — baza', () => {
+  it("yangi admin va o'qituvchi yaratiladi, barcha namuna kurs/to'garaklar o'qituvchiga o'tadi", async () => {
+    const before = { courses: await prisma.course.count({ where: { isDemo: true } }), clubs: await prisma.club.count({ where: { isDemo: true } }) };
+    await inRollback(async (tx) => {
+      // test bazasida namuna to'garak bo'lmasa — bittasini shu tranzaksiyada yaratamiz
+      const owner = await tx.user.findFirst({ where: { role: 'TEACHER' } });
+      const cat = await tx.category.findFirst();
+      await tx.club.create({ data: {
+        title: 'Setup sinov', slug: 'setup-sinov-club', shortDescription: 'Sinov', description: 'Sinov tavsif', categoryId: cat.id, teacherId: owner.id,
+        isDemo: true, scheduleText: "Namuna jadval — haqiqiy jadvalni o'qituvchi kiritadi", locationText: 'Toshkent, 5-maktab',
+      } });
+
+      const r = await setupAccounts(tx, readAccountEnv(ENV));
+      expect(r.admin).toMatchObject({ action: 'yaratildi', user: { role: 'SUPER_ADMIN', emailVerified: true } });
+      expect(r.teacher).toMatchObject({ action: 'yaratildi', user: { role: 'TEACHER', firstName: "Ra'no", lastName: 'Qodirova' } });
+      expect(await bcrypt.compare(ENV.TEACHER_PASSWORD, r.teacher.user.passwordHash)).toBe(true);
+      expect(r.courses).toBe(before.courses);
+      expect(r.clubs).toBe(before.clubs + 1);
+
+      expect(await tx.course.count({ where: { isDemo: true } })).toBe(0);
+      expect(await tx.club.count({ where: { isDemo: true } })).toBe(0);
+      const club = await tx.club.findUnique({ where: { slug: 'setup-sinov-club' } });
+      expect(club).toMatchObject({ teacherId: r.teacher.user.id, isDemo: false, scheduleText: null, locationText: 'Toshkent, 5-maktab' });
+      expect(await tx.adminAuditLog.count({ where: { action: 'DEMO_CONTENT_ASSIGNED', targetUserId: r.teacher.user.id } })).toBe(1);
+    });
+    expect(await prisma.user.count({ where: { email: { startsWith: 'egasi.setup.' } } })).toBe(0); // rollback ishladi
+  });
+
+  it("mavjud talaba o'qituvchiga aylanadi: audit yozuvi, yangi parol, eski sessiyalar bekor", async () => {
+    await inRollback(async (tx) => {
+      const old = await tx.user.create({ data: { email: 'egasi.setup.teacher@example.com', firstName: 'Eski', lastName: 'Ism', passwordHash: await bcrypt.hash('EskiParol2026x', 4), role: 'STUDENT', provider: 'PASSWORD' } });
+      const r = await setupAccounts(tx, readAccountEnv(ENV));
+      expect(r.teacher.action).toBe('STUDENT -> TEACHER');
+      expect(r.teacher.user).toMatchObject({ id: old.id, role: 'TEACHER', firstName: "Ra'no", tokenVersion: old.tokenVersion + 1 });
+      expect(await bcrypt.compare(ENV.TEACHER_PASSWORD, r.teacher.user.passwordHash)).toBe(true);
+      const log = await tx.adminAuditLog.findFirst({ where: { targetUserId: old.id, action: 'ROLE_CHANGE' } });
+      expect(log).toMatchObject({ oldValue: 'STUDENT', newValue: 'TEACHER (accounts:setup)' });
+
+      // ikkinchi marta ishga tushirish xavfsiz: rol o'zgarmaydi, faqat parol yangilanadi
+      const again = await setupAccounts(tx, readAccountEnv(ENV));
+      expect(again.teacher.action).toBe('paroli yangilandi');
+      expect(again.admin.action).toBe('paroli yangilandi');
+      expect(again.courses + again.clubs).toBe(0);
+    });
+  });
+
+  it("super admin emaili o'qituvchi sifatida berilsa — rad etiladi, hech narsa o'zgarmaydi", async () => {
+    await inRollback(async (tx) => {
+      const admin = await tx.user.findFirst({ where: { role: 'SUPER_ADMIN' } });
+      await expect(setupAccounts(tx, readAccountEnv({ ...ENV, TEACHER_EMAIL: admin.email }))).rejects.toThrow(/super admin/);
+    });
+  });
+});
