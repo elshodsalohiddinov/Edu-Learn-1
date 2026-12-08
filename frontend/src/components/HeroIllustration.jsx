@@ -49,14 +49,14 @@ export default function HeroIllustration() {
 
         {/* stol */}
         <rect x="90" y="306" width="372" height="16" rx="8" fill="#e2defe" />
-        <rect x="120" y="322" width="12" height="70" rx="6" fill="#cbc1fd" />
-        <rect x="420" y="322" width="12" height="70" rx="6" fill="#cbc1fd" />
+        <rect x="120" y="322" width="12" height="70" rx="6" fill="#c7d2fe" />
+        <rect x="420" y="322" width="12" height="70" rx="6" fill="#c7d2fe" />
 
         {/* noutbuk (orqa tomoni) */}
         <path d="M196 236h148a10 10 0 0 1 10 10v58H186v-58a10 10 0 0 1 10-10Z" fill="#e5e7eb" />
         <path d="M196 236h148a10 10 0 0 1 10 10v58H186v-58a10 10 0 0 1 10-10Z" fill="none" stroke="#cbd5e1" strokeWidth="2" />
-        <path d="M270 258l20 10-20 10-20-10Z" fill="#6236f5" />
-        <path d="M258 272v8c6 5 18 5 24 0v-8" fill="none" stroke="#6236f5" strokeWidth="3" strokeLinecap="round" />
+        <path d="M270 258l20 10-20 10-20-10Z" fill="#4f46e5" />
+        <path d="M258 272v8c6 5 18 5 24 0v-8" fill="none" stroke="#4f46e5" strokeWidth="3" strokeLinecap="round" />
         <rect x="170" y="300" width="200" height="10" rx="5" fill="#cbd5e1" />
 
         {/* qo'llar */}
