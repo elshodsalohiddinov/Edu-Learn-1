@@ -110,3 +110,73 @@ describe('AiAssistant — oqimli javob va suhbat uslubi', () => {
     expect(screen.queryByRole('button', { name: "To'xtatish" })).toBeNull();
   });
 
+  it("javob o'rtasida xato bo'lsa — yozilgan qism qoladi, ostida xato va \"Qayta urinish\"", async () => {
+    aiApi.chat.mockImplementationOnce(async (_b, { onDelta }) => {
+      onDelta('Yarim javob');
+      throw Object.assign(new Error("Aloqa uzilib qoldi. Qayta urinib ko'ring."), { code: 'STREAM_CUT', status: 0 });
+    });
+    render(<MemoryRouter><AiAssistant status={ON} /></MemoryRouter>);
+    fireEvent.change(screen.getByPlaceholderText('Xabar yozing...'), { target: { value: 'savol' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
+    expect(await screen.findByText(/Aloqa uzilib qoldi/)).toBeInTheDocument();
+    expect(screen.getByText('Yarim javob')).toBeInTheDocument();
+    aiApi.chat.mockResolvedValueOnce({ reply: 'Toʻliq javob', courses: [] });
+    fireEvent.click(screen.getByRole('button', { name: /Qayta urinish/ }));
+    expect(await screen.findByText('Toʻliq javob')).toBeInTheDocument();
+    expect(screen.getAllByText('savol')).toHaveLength(1); // savol ikki marta chiqmaydi
+    expect(screen.queryByText('Yarim javob')).toBeNull();
+  });
+
+  it("bosh sahifada — suhbatni boshlovchi takliflar (kurs sotish emas); mehmonga ro'yxatdan o'tish", () => {
+    render(<MemoryRouter><AiAssistant status={ON} /></MemoryRouter>);
+    expect(screen.getByText(/platformadagi yo'nalishlar .* bo'yicha istalgan savolingizga javob beraman/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /EduLearn nima\?/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Qanday yo'nalishlar bor\?/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Qanday ro'yxatdan o'taman\?/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Kurs tavsiya qiling/ })).toBeNull();
+  });
+
+  it("AI bergan sayt sahifalari havolasi bosiladi (/register, /contact), boshqa ichki sahifa — yo'q", () => {
+    const { container } = render(<MemoryRouter><SafeMarkdown internalLinks text={"[Ro'yxatdan o'tish](/register) [Aloqa](/contact) [admin](/admin/users) [Tekshirish](/certificates/verify) [Ustoz](/teachers/16) [yomon](/teachers/abc) [Dizayn](/courses?category=dizayn) [yomon2](/courses?category=../admin) [yomon3](/courses?role=admin)"} /></MemoryRouter>);
+    expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/register', '/contact', '/certificates/verify', '/teachers/16', '/courses?category=dizayn']);
+  });
+});
+
+describe('AiAssistant — to\'garaklar', () => {
+  beforeEach(() => { sessionStorage.clear(); mockUser = null; aiApi.chat.mockReset(); });
+  it('to\'garak sahifasida clubSlug yuboradi va topilgan to\'garak kartasini ko\'rsatadi', async () => {
+    aiApi.chat.mockResolvedValueOnce({
+      reply: 'Sizga mos: [Robototexnika](/clubs/robototexnika)',
+      courses: [],
+      clubs: [{ id: 3, slug: 'robototexnika', title: 'Robototexnika', scheduleText: 'Du, Chor — 16:00', enrollment: 'OPEN' }],
+    });
+    render(<MemoryRouter><AiAssistant status={ON} ctx={{ clubSlug: 'robototexnika', page: '/clubs/robototexnika' }} /></MemoryRouter>);
+    expect(screen.getByRole('button', { name: /Bu to'garak menga mosmi/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Xabar yozing...'), { target: { value: 'Mosmi?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
+    await waitFor(() => expect(aiApi.chat).toHaveBeenCalled());
+    expect(aiApi.chat.mock.calls[0][0]).toMatchObject({ clubSlug: 'robototexnika', page: '/clubs/robototexnika' });
+    const links = await screen.findAllByRole('link', { name: /Robototexnika/ });
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/clubs/robototexnika', '/clubs/robototexnika']);
+    expect(screen.getByText('Qabul ochiq')).toBeInTheDocument();
+  });
+  it('server bilan aloqa bo\'lmasa — "Qayta urinish"', () => {
+    const reload = vi.fn();
+    render(<MemoryRouter><AiAssistant status={{ loading: false, error: new Error('x'), reload }} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /Qayta urinish/ }));
+    expect(reload).toHaveBeenCalled();
+  });
+});
+
+describe('SafeMarkdown — to\'garak havolasi va kodni nusxalash', () => {
+  it('/clubs/<slug> bosiladi, /clubs/../admin — yo\'q; kod blokida nusxa tugmasi', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { container } = render(<MemoryRouter><SafeMarkdown internalLinks text={'[Shaxmat](/clubs/shaxmat) [yomon](/clubs/../admin)\n```\nprint(1)\n```'} /></MemoryRouter>);
+    expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/clubs/shaxmat']);
+    fireEvent.click(screen.getByRole('button', { name: 'Kodni nusxalash' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('print(1)'));
+    expect(await screen.findByRole('button', { name: 'Nusxa olindi' })).toBeInTheDocument();
+  });
+});
+
