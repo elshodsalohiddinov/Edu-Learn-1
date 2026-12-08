@@ -32,3 +32,8 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 ## 7. Bildirishnomalar
 - Sarlavhada qo'ng'iroqcha (30 soniyada yangilanadi, faqat sahifa ochiq turganda), ro'yxat sahifasi, "hammasini o'qildi". Hodisalar: yangi dars, savol, javob, yozilish, rol o'zgarishi/ariza qarori, test natijasi, sertifikat. Takroriy xabarlar `dedupeKey` bilan oldi olinadi.
 
+## 8. Email tasdiqlash
+- Ro'yxatdan o'tganda 24 soatlik bir martalik havola (bazada faqat hash). Panelda ogohlantirish va "Xatni qayta yuborish" (60 soniya kutish).
+- **SOZLASH KERAK:** SMTP. Sozlanmagan bo'lsa development'da havola server konsoliga chiqadi; foydalanuvchiga "xat yuborilmadi" deb halol aytiladi.
+- Bu funksiyadan oldin ro'yxatdan o'tganlar "tasdiqlangan" deb belgilandi (migratsiya).
+
