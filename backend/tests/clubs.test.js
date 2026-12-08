@@ -99,3 +99,69 @@ describe("To'garaklar — ariza", () => {
   });
 });
 
+describe("To'garaklar — o'qituvchi va admin", () => {
+  it("o'qituvchi faqat o'z to'garagi arizalarini ko'radi; boshqa o'qituvchi — bo'sh ro'yxat va 404", async () => {
+    const t = await asTeacher();
+    const list = await t.get(`${API}/teacher/club-applications?clubId=${pub.id}`);
+    expect(list.status).toBe(200);
+    expect(list.body.data.length).toBeGreaterThan(0);
+    expect(list.body.data[0].phone).toMatch(/^\+998/);
+    expect((await t.get(`${API}/teacher/clubs`)).body.data.map((c) => c.id)).toContain(pub.id);
+    const t2 = await asTeacher2();
+    expect((await t2.get(`${API}/teacher/club-applications?clubId=${pub.id}`)).body.data).toEqual([]);
+    expect((await t2.patch(`${API}/teacher/club-applications/${list.body.data[0].id}/status`).send({ status: 'APPROVED' })).status).toBe(404);
+    expect((await t2.patch(`${API}/teacher/clubs/${pub.id}`).send({ scheduleText: 'x' })).status).toBe(404);
+    expect((await t.get(`${API}/admin/club-applications`)).status).toBe(403);
+    expect((await guest().get(`${API}/admin/club-applications`)).status).toBe(401);
+  });
+
+  it("joylar soni: 4 ta bir vaqtdagi qabul — faqat 2 tasi o'tadi, qolgani 409", async () => {
+    const extra = [];
+    for (const n of ['Aziz', 'Bekzod']) {
+      // eslint-disable-next-line no-await-in-loop
+      extra.push((await guest().post(`${API}/clubs/${pub.id}/applications`).send(form({ firstName: n, phone: '+998935550000' }))).body.data.id);
+    }
+    const pending = await prisma.clubApplication.findMany({ where: { clubId: pub.id, status: 'PENDING' }, select: { id: true } });
+    expect(pending.length).toBeGreaterThanOrEqual(4);
+    const res = await Promise.all(pending.slice(0, 4).map((p) => admin.patch(`${API}/admin/club-applications/${p.id}/status`).send({ status: 'APPROVED' })));
+    expect(res.filter((r) => r.status === 200)).toHaveLength(2);
+    expect(res.filter((r) => r.status === 409).every((r) => /Bo'sh joy qolmagan/.test(r.body.message))).toBe(true);
+    expect(await prisma.clubApplication.count({ where: { clubId: pub.id, status: 'APPROVED' } })).toBe(2);
+    const c = (await guest().get(`${API}/clubs/${pub.slug}`)).body.data;
+    expect(c).toMatchObject({ enrollment: 'FULL', seatsLeft: 0 });
+    expect((await guest().post(`${API}/clubs/${pub.id}/applications`).send(form({ firstName: 'Kechikkan' }))).status).toBe(409);
+    expect(await prisma.adminAuditLog.count({ where: { action: 'CLUB_APP_APPROVED' } })).toBeGreaterThanOrEqual(2);
+  });
+
+  it("noto'g'ri holat o'tishi — 409; rad etish talabaga bildirishnoma beradi", async () => {
+    const s2 = await asStudent2();
+    const app = (await s2.post(`${API}/clubs/${closed.id}/applications`).send(form())).body; // yopiq
+    expect(app.success).toBe(false);
+    await admin.patch(`${API}/admin/clubs/${closed.id}`).send({ enrollmentOpen: true });
+    const a = (await s2.post(`${API}/clubs/${closed.id}/applications`).send(form({ firstName: 'Sevara' }))).body.data;
+    const rej = await admin.patch(`${API}/admin/club-applications/${a.id}/status`).send({ status: 'REJECTED', note: "Guruh to'ldi" });
+    expect(rej.status).toBe(200);
+    expect((await admin.patch(`${API}/admin/club-applications/${a.id}/status`).send({ status: 'APPROVED' })).status).toBe(409);
+    const me = await prisma.user.findUnique({ where: { email: 'sevara@edulearn.uz' } });
+    expect(await prisma.notification.count({ where: { userId: me.id, type: 'CLUB_APPLICATION_DECIDED' } })).toBeGreaterThan(0);
+    expect((await s2.get(`${API}/my/club-applications`)).body.data.find((x) => x.id === a.id)).toMatchObject({ status: 'REJECTED', decisionNote: "Guruh to'ldi" });
+  });
+
+  it("admin: rahbar faqat o'qituvchi bo'ladi (422); arizasi bor to'garak o'chirilmaydi — arxivlanadi; statistika", async () => {
+    const student = await prisma.user.findUnique({ where: { email: 'talaba@edulearn.uz' } });
+    const bad = await admin.patch(`${API}/admin/clubs/${pub.id}`).send({ teacherId: student.id });
+    expect(bad.status).toBe(422);
+    expect(bad.body.errors[0].field).toBe('teacherId');
+    expect((await admin.patch(`${API}/admin/clubs/${pub.id}`).send({ capacity: 1 })).status).toBe(422); // 2 kishi qabul qilingan
+    const del = await admin.delete(`${API}/admin/clubs/${pub.id}`);
+    expect(del.body.data.archived).toBe(true);
+    expect((await prisma.club.findUnique({ where: { id: pub.id } })).status).toBe('ARCHIVED');
+    const delDraft = await admin.delete(`${API}/admin/clubs/${draft.id}`);
+    expect(delDraft.body.data.archived).toBe(false);
+    const st = await admin.get(`${API}/admin/clubs/statistics`);
+    expect(st.status).toBe(200);
+    expect(st.body.data.applications.APPROVED).toBeGreaterThanOrEqual(2);
+    expect((await (await asStudent()).post(`${API}/admin/clubs`).send(base)).status).toBe(403);
+  });
+});
+
