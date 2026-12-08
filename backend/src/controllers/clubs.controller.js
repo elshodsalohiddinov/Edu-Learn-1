@@ -190,3 +190,38 @@ async function teacherDecide(req, res) {
   sendSuccess(res, row);
 }
 
+// ---------- Admin ----------
+async function assertTeacher(teacherId) {
+  if (!teacherId) return;
+  const t = await prisma.user.findUnique({ where: { id: teacherId }, select: { role: true, isActive: true } });
+  if (!t || t.role !== 'TEACHER' || !t.isActive) {
+    throw ApiError.unprocessable("Ma'lumotlar noto'g'ri", [{ field: 'teacherId', message: "Faqat faol o'qituvchini biriktirish mumkin" }]);
+  }
+}
+
+async function adminClubs(req, res) {
+  const { status, search, ...pg } = req.valid.query;
+  const where = { ...(status ? { status } : {}), ...searchWhere(search) };
+  const [rows, total] = await Promise.all([
+    prisma.club.findMany({ where, include: { ...C.CLUB_INCLUDE, _count: { select: { applications: true } } }, orderBy: { createdAt: 'desc' }, ...skipTake(pg) }),
+    prisma.club.count({ where }),
+  ]);
+  const clubs = await C.toClubs(rows);
+  sendSuccess(res, clubs.map((c, i) => ({
+    ...c, description: rows[i].description, status: rows[i].status, enrollmentOpen: rows[i].enrollmentOpen,
+    categoryId: rows[i].categoryId, teacherId: rows[i].teacherId, applicationCount: rows[i]._count.applications,
+  })), { meta: pageMeta(pg, total) });
+}
+
+async function adminCreateClub(req, res) {
+  const data = req.valid.body;
+  await assertTeacher(data.teacherId);
+  const slug = await uniqueSlug(data.title, async (s) => Boolean(await prisma.club.findUnique({ where: { slug: s } })));
+  const row = await prisma.$transaction(async (tx) => {
+    const club = await tx.club.create({ data: { ...data, slug }, include: C.CLUB_INCLUDE });
+    await audit(tx, { actorId: req.user.id, targetUserId: data.teacherId, action: 'CLUB_CREATED', newValue: `club#${club.id} ${club.status}` });
+    return club;
+  });
+  sendSuccess(res, C.toClub(row, 0, { full: true }), { status: 201 });
+}
+
