@@ -146,3 +146,57 @@ async function generate({ apiKey, model, system, contents, tools, timeoutMs, fir
   }
 }
 
+const textOf = (content) => (content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join('').trim();
+
+const REFUSAL = "Kechirasiz, bu so'rovga javob bera olmayman. Savolni boshqacha shakllantirib ko'ring.";
+
+// messages: [{ role: 'user'|'assistant', content: string }] — oxirgisi joriy savol
+// state.emitted — oqimda foydalanuvchiga matn yuborilganmi (yuborilgan bo'lsa zaxira modelga o'tilmaydi)
+async function chatOnce({ apiKey, model, timeoutMs, firstByteMs, system, messages, tools, maxRounds, thinking, signal, onText, onTool, state }) {
+  const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  let data;
+  let content;
+  const texts = [];
+  let streamed = '';
+  let roundStart = false;
+  // Bosqichlar orasida (asbobdan keyin) matnlar bo'sh qator bilan ajratiladi
+  const emit = onText ? (t) => {
+    if (!t) return;
+    if (roundStart && streamed) { streamed += '\n\n'; onText('\n\n'); }
+    roundStart = false;
+    streamed += t;
+    state.emitted = true;
+    onText(t);
+  } : null;
+  for (let round = 0; round < maxRounds; round += 1) {
+    roundStart = true;
+    data = await generate({ apiKey, model, system, contents, tools: Boolean(tools), timeoutMs, firstByteMs, thinking, signal, onText: emit });
+    if (data.promptFeedback?.blockReason) return { text: REFUSAL, model, stopReason: 'refusal' };
+    const cand = data.candidates?.[0];
+    if (!cand) return { text: REFUSAL, model, stopReason: 'refusal' };
+    if (['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'].includes(cand.finishReason)) return { text: REFUSAL, model: data.modelVersion || model, stopReason: 'refusal' };
+    content = cand.content || { role: 'model', parts: [] };
+    const t = textOf(content);
+    if (t) texts.push(t);
+    const calls = (content.parts || []).filter((p) => p.functionCall);
+    if (!calls.length || !tools) break;
+    onTool?.(calls.map((p) => p.functionCall.name));
+    // Model javobini o'zgartirmasdan qaytaramiz (Gemini 3 "thoughtSignature" shuni talab qiladi)
+    contents.push(content);
+    const parts = [];
+    for (const p of calls) {
+      const out = await tools.run(p.functionCall.name, p.functionCall.args || {});
+      parts.push({ functionResponse: { name: p.functionCall.name, ...(p.functionCall.id ? { id: p.functionCall.id } : {}), response: out && typeof out === 'object' && !Array.isArray(out) ? out : { natija: out } } });
+    }
+    contents.push({ role: 'user', parts });
+  }
+  const finish = data.candidates?.[0]?.finishReason;
+  const text = onText ? streamed.trim() : (textOf(content) || texts.at(-1));
+  return {
+    text: text || "Javob bo'sh qaytdi. Qayta urinib ko'ring.",
+    model: data.modelVersion || model,
+    stopReason: finish,
+    truncated: finish === 'MAX_TOKENS',
+  };
+}
+
