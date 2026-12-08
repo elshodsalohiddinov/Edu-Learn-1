@@ -63,3 +63,15 @@ Katalog: `GET /courses?q=&hasVideo=true` — ko'p so'zli qidiruv (kirillcha ham)
 | POST | `/quizzes/:quizId/start` | yozilgan S | Urinish (ochiq bo'lsa — o'sha). `isCorrect` yuborilmaydi. `deadline`, `serverNow`. 409 `QUIZ_NO_ATTEMPTS` / `QUIZ_ALREADY_PASSED` |
 | POST | `/quizzes/:quizId/submit` | urinish egasi | `{ attemptId, answers: [{ questionId, optionId }] }`. Vaqt + 1 daqiqadan kech — 0 ball. To'g'ri javoblar faqat o'tganda yoki urinishlar tugaganda. Yakuniy testdan o'tilsa sertifikat avtomatik |
 
+## Sertifikatlar
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/courses/:courseId/certificate` | S | Shartlar: `{ eligible, lessons: { completed, total }, finalQuiz: { required, passed }, certificate }` |
+| POST | `/courses/:courseId/certificate` | S | Olish. Shart bajarilmagan — 422 `CERT_NOT_ELIGIBLE` |
+| GET | `/certificates/me` | S | Mening sertifikatlarim |
+| GET | `/certificates/:code/pdf` | egasi, A | PDF (A4, DejaVu shrift) |
+| GET | `/certificates/verify/:code` | hamma | Faqat ism, kurs, sana (email yo'q). Kod: `EL-XXXX-XXXX-XXXX` |
+
+Shart: barcha nashr qilingan darslar tugatilgan (kamida 1 ta) + nashr qilingan yakuniy test bo'lsa — undan o'tilgan.
+
