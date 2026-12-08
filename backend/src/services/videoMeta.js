@@ -56,3 +56,60 @@ async function fetchOembed(provider, videoId) {
   };
 }
 
+function getVideoMeta(provider, videoId) {
+  return cached(`meta:${provider}:${videoId}`, () => fetchOembed(provider, videoId));
+}
+
+// ISO 8601 davomiylik (PT1H2M3S) -> soniya
+function isoDuration(s) {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s || '');
+  return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : null;
+}
+
+// YouTube Data API v3: search.list (faqat joylashtirish mumkin bo'lgan videolar) + videos.list (aniq holat).
+// Kalit bo'lmasa null qaytaradi — controller "sozlanmagan" deb javob beradi.
+async function searchYoutube({ q, pageToken, language }) {
+  if (!config.youtubeApiKey) return null;
+  return cached(`search:${q}:${pageToken || ''}:${language || ''}`, async () => {
+    const p = new URLSearchParams({
+      part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: '12', safeSearch: 'strict',
+      q, key: config.youtubeApiKey,
+    });
+    if (pageToken) p.set('pageToken', pageToken);
+    if (language) p.set('relevanceLanguage', language);
+    const sr = await fetch(`https://www.googleapis.com/youtube/v3/search?${p}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!sr.ok) {
+      const err = new Error('YOUTUBE_API_ERROR');
+      err.status = sr.status;
+      throw err;
+    }
+    const sd = await sr.json();
+    const ids = (sd.items || []).map((i) => i.id?.videoId).filter(Boolean);
+    let details = {};
+    if (ids.length) {
+      const vp = new URLSearchParams({ part: 'contentDetails,status', id: ids.join(','), key: config.youtubeApiKey });
+      const vr = await fetch(`https://www.googleapis.com/youtube/v3/videos?${vp}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (vr.ok) details = Object.fromEntries(((await vr.json()).items || []).map((v) => [v.id, v]));
+    }
+    const items = (sd.items || [])
+      .filter((i) => i.id?.videoId)
+      .map((i) => {
+        const d = details[i.id.videoId];
+        return {
+          provider: 'YOUTUBE',
+          videoId: i.id.videoId,
+          url: canonicalUrl('YOUTUBE', i.id.videoId),
+          title: i.snippet?.title || '',
+          author: i.snippet?.channelTitle || '',
+          publishedAt: i.snippet?.publishedAt || null,
+          thumbnailUrl: i.snippet?.thumbnails?.medium?.url || thumbnailOf('YOUTUBE', i.id.videoId),
+          durationSeconds: d ? isoDuration(d.contentDetails?.duration) : null,
+          // videos.list bo'yicha aniq holat: ommaviy va joylashtirishga ruxsat bor
+          embeddable: d ? Boolean(d.status?.embeddable) && d.status?.privacyStatus === 'public' : null,
+        };
+      })
+      .filter((v) => v.embeddable !== false);
+    return { items, nextPageToken: sd.nextPageToken || null };
+  });
+}
+
