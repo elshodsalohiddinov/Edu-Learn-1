@@ -16,3 +16,14 @@ To'garak — muntazam jonli mashg'ulot (masalan, robototexnika, ingliz tili klub
 
 Akkaunt shart emas — mehmon ham ariza yubora oladi. O'qituvchi/admin akkaunti bilan ariza yuborib bo'lmaydi (403).
 
+## 3. Holatlar
+
+| Holat | Ma'nosi | Kim o'zgartiradi |
+|---|---|---|
+| `PENDING` | Ko'rib chiqilmoqda | — (yangi ariza) |
+| `APPROVED` | Qabul qilindi (joy band) | rahbar / admin: `PENDING → APPROVED` |
+| `REJECTED` | Rad etildi (sabab yozish mumkin, arizachiga ko'rinadi) | rahbar / admin: `PENDING → REJECTED` |
+| `CANCELLED` | Bekor qilindi (joy bo'shaydi) | talaba o'zi (`PENDING/APPROVED`) yoki rahbar/admin (`APPROVED → CANCELLED`) |
+
+Boshqa o'tishlar (masalan, rad etilganni qabul qilish) — **409**.
+
