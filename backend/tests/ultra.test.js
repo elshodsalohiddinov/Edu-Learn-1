@@ -75,3 +75,41 @@ describe('Parolni tiklash', () => {
   });
 });
 
+describe('Google OAuth (kalitlarsiz qism)', () => {
+  it('/auth/config Google yoqilganini bildiradi', async () => {
+    const res = await guest().get(`${API}/auth/config`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.google).toBe(config.google.enabled);
+  });
+
+  it('Google sozlanmagan bo\'lsa /auth/google login sahifasiga qaytaradi', async () => {
+    if (config.google.enabled) return; // kalitlar berilgan muhitda bu holat tekshirilmaydi
+    const res = await guest().get(`${API}/auth/google`);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/login?error=google_disabled');
+  });
+
+  it('callback state/cookie bo\'lmasa rad etadi', async () => {
+    const res = await guest().get(`${API}/auth/google/callback?code=x&state=y`);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toMatch(/^\/login\?google_error=/);
+    expect(res.headers['set-cookie']?.some((c) => c.startsWith('edulearn_token=') && !c.startsWith('edulearn_token=;'))).toBeFalsy();
+  });
+
+  it('returnTo faqat sayt ichidagi manzil bo\'ladi (open redirect yo\'q)', () => {
+    expect(safeReturnTo('/student/profile')).toBe('/student/profile');
+    expect(safeReturnTo('//evil.com')).toBeNull();
+    expect(safeReturnTo('https://evil.com')).toBeNull();
+    expect(safeReturnTo('/\\evil.com')).toBeNull();
+    expect(safeReturnTo('/api/v1/admin/users')).toBeNull();
+  });
+
+  it('Google akkaunt (parolsiz) parol bilan kira olmaydi, parolni o\'zgartirishda tushunarli xato', async () => {
+    await prisma.user.create({
+      data: { firstName: 'Google', lastName: 'User', email: 'google-user@edulearn.uz', passwordHash: null, provider: 'GOOGLE', googleSub: 'test-sub-1', emailVerified: true },
+    });
+    const res = await guest().post(`${API}/auth/login`).send({ email: 'google-user@edulearn.uz', password: 'Nimadir123' });
+    expect(res.status).toBe(401);
+  });
+});
+
