@@ -183,7 +183,7 @@ export function Register() {
   return (
     <AuthShell title="EduLearn'da akkaunt yarating" subtitle="Bir daqiqada akkaunt oching va o'qishni boshlang.">
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        {errors.root && <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{errors.root.message}</div>}
+        {errors.root && <Alert>{errors.root.message}</Alert>}
         <div className="grid gap-x-4 sm:grid-cols-2">
           <TextField label="Ism" autoComplete="given-name" {...register('firstName')} error={errors.firstName?.message} />
           <TextField label="Familiya" autoComplete="family-name" {...register('lastName')} error={errors.lastName?.message} />
