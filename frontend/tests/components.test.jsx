@@ -38,8 +38,20 @@ function renderGuard(path, roles) {
 describe('ProtectedRoute', () => {
   it('kirmagan foydalanuvchini /login ga yuboradi', () => {
     mockAuth = { user: null, loading: false };
-    renderGuard('/admin/dashboard', ['SUPER_ADMIN']);
+    renderGuard('/student/dashboard', ['STUDENT']);
     expect(screen.getByText('LOGIN SAHIFASI')).toBeInTheDocument();
+  });
+
+  it('admin bo\'limiga kirmagan holda kelganni /admin/login ga yuboradi', () => {
+    mockAuth = { user: null, loading: false };
+    renderGuard('/admin/dashboard', ['SUPER_ADMIN']);
+    expect(screen.getByText('ADMIN LOGIN')).toBeInTheDocument();
+  });
+
+  it("o'qituvchi bo'limiga kirmagan holda kelganni /teacher/login ga yuboradi", () => {
+    mockAuth = { user: null, loading: false };
+    renderGuard('/teacher/dashboard', ['TEACHER']);
+    expect(screen.getByText('TEACHER LOGIN')).toBeInTheDocument();
   });
 
   it('roli mos kelmasa 403 sahifasini ko\'rsatadi', () => {
