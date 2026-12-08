@@ -41,3 +41,49 @@ describe('parseVideoUrl (unit)', () => {
   });
 });
 
+describe('Video API', () => {
+  const realFetch = global.fetch;
+  afterEach(() => { global.fetch = realFetch; _cache.clear(); });
+
+  it('mehmon 401, talaba 403', async () => {
+    expect((await guest().get(`${API}/videos/preview?url=https://youtu.be/PkZNo7MFNFg`)).status).toBe(401);
+    const s = await asStudent();
+    expect((await s.get(`${API}/videos/preview?url=https://youtu.be/PkZNo7MFNFg`)).status).toBe(403);
+  });
+
+  it('noto\'g\'ri havola 422 va server tashqariga so\'rov yubormaydi', async () => {
+    global.fetch = vi.fn();
+    const t = await asTeacher();
+    const r = await t.get(`${API}/videos/preview`).query({ url: 'https://evil.com/video.mp4' });
+    expect(r.status).toBe(422);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  // Tashqi xizmat javobi testda almashtiriladi (internet talab qilinmasin) — faqat bizning
+  // ishlov berishimiz tekshiriladi. Haqiqiy videolar brauzerda alohida tekshirilgan (docs/video-sources.md).
+  it('oEmbed 200 — nom va muallif qaytadi; so\'rov faqat rasmiy oEmbed manziliga ketadi', async () => {
+    global.fetch = vi.fn(async () => new Response(JSON.stringify({ title: 'Learn JavaScript', author_name: 'freeCodeCamp.org' }), { status: 200 }));
+    const t = await asTeacher();
+    const r = await t.get(`${API}/videos/preview`).query({ url: 'https://youtu.be/PkZNo7MFNFg?si=x' });
+    expect(r.status).toBe(200);
+    expect(r.body.data).toMatchObject({ provider: 'YOUTUBE', videoId: 'PkZNo7MFNFg', embeddable: true, title: 'Learn JavaScript', author: 'freeCodeCamp.org' });
+    expect(String(global.fetch.mock.calls[0][0])).toMatch(/^https:\/\/www\.youtube\.com\/oembed\?format=json&url=https%3A%2F%2Fwww\.youtube\.com%2Fwatch%3Fv%3DPkZNo7MFNFg$/);
+  });
+
+  it('joylashtirish taqiqlangan video — embeddable:false va tushuntirish', async () => {
+    global.fetch = vi.fn(async () => new Response('Unauthorized', { status: 401 }));
+    const t = await asTeacher();
+    const r = await t.get(`${API}/videos/preview`).query({ url: 'https://www.youtube.com/watch?v=G3e-cpL7ofc' });
+    expect(r.status).toBe(200);
+    expect(r.body.data.embeddable).toBe(false);
+    expect(r.body.data.message).toMatch(/taqiqlagan/);
+  });
+
+  it('YOUTUBE_API_KEY yo\'q — qidiruv 503 va aniq kod', async () => {
+    const t = await asTeacher();
+    const r = await t.get(`${API}/videos/search`).query({ q: 'html css' });
+    expect(r.status).toBe(503);
+    expect(r.body.code).toBe('YOUTUBE_SEARCH_NOT_CONFIGURED');
+  });
+});
+
