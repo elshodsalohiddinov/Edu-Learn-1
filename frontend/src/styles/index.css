@@ -114,19 +114,19 @@
   .btn svg { @apply size-[18px] shrink-0; }
   .btn-sm { @apply h-9 rounded-lg px-3.5 text-sm; }
   .btn-lg { @apply h-13 px-6 text-base; }
-  .btn-primary { @apply bg-brand-600 text-white shadow-[0_6px_16px_rgb(98_54_245/0.28)] hover:bg-brand-700 active:bg-brand-800; }
-  .btn-outline { @apply border-line bg-white text-ink hover:border-brand-400 hover:text-brand-600; }
+  .btn-primary { @apply bg-brand-600 text-white shadow-[0_6px_16px_rgb(79_70_229/0.28)] hover:bg-indigo-700 active:bg-indigo-800; }
+  .btn-outline { @apply border-line bg-surface text-ink hover:border-brand-400 hover:text-brand-600; }
   .btn-soft { @apply bg-brand-50 text-brand-700 hover:bg-brand-100; }
   .btn-ghost { @apply text-muted hover:bg-brand-50 hover:text-brand-700; }
   .btn-danger { @apply bg-red-50 text-red-600 hover:bg-red-100; }
   .btn-icon { @apply size-10 px-0; }
 
-  .card { @apply rounded-[18px] border border-line bg-white shadow-card; }
+  .card { @apply rounded-[18px] border border-line bg-surface shadow-card; }
 
   .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
   .input {
-    @apply h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] outline-none transition placeholder:text-muted/70
-      focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:bg-canvas;
+    @apply h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] outline-none transition placeholder:text-muted/70
+      focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:bg-canvas disabled:opacity-70;
   }
   .input[aria-invalid="true"] { @apply border-red-400 focus:ring-red-100; }
   textarea.input { @apply h-auto min-h-28 py-2.5; }
