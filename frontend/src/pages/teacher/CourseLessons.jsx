@@ -6,35 +6,66 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, Paperclip, Pencil, PlayCircle, Plus, Search, Send, Trash2, Users } from 'lucide-react';
+import LessonMaterials from '../../components/LessonMaterials';
 import { TextField, applyServerErrors } from '../../components/FormField';
 import { Modal, useConfirm } from '../../components/Modal';
 import { Avatar, EmptyState, ErrorState, PageHeader, PageLoader, ProgressBar, StatusBadge } from '../../components/ui';
 import { coursesApi, lessonsApi, teacherApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
-import { formatDate, fullName } from '../../utils/format';
+import { VideoCheck, VideoSearchModal } from './LessonVideo';
+import { VIDEO_LANGUAGES, formatDate, fullName, parseVideoUrl } from '../../utils/format';
 import NotFound from '../public/NotFound';
 
 const lessonSchema = z.object({
   title: z.string().trim().min(3, 'Kamida 3 ta belgi').max(150),
   content: z.string().trim().min(1, 'Dars matni bo\'sh bo\'lmasligi kerak'),
-  videoUrl: z.union([z.literal(''), z.string().trim().url('To\'g\'ri havola kiriting')]).optional(),
+  // Faqat YouTube (watch, youtu.be, shorts, live, embed) yoki Vimeo havolasi. Server ham xuddi shunday tekshiradi.
+  videoUrl: z.string().trim().max(500).optional()
+    .refine((v) => !v || parseVideoUrl(v), 'Faqat YouTube yoki Vimeo havolasi (masalan: https://youtu.be/PkZNo7MFNFg)'),
+  videoTitle: z.string().max(200).optional(),
+  videoAuthor: z.string().max(120).optional(),
+  videoLanguage: z.string().optional(),
   durationMinutes: z.coerce.number().int().min(1, 'Kamida 1 daqiqa').max(600),
   isPreview: z.boolean().optional(),
+  isPublished: z.boolean().optional(),
 });
 
 function LessonModal({ open, onClose, lesson, courseId, onSaved }) {
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
+  const [searchOpen, setSearchOpen] = useState(false);
+  const {
+    register, handleSubmit, setError, watch, setValue, getValues, formState: { errors, isSubmitting, dirtyFields },
+  } = useForm({
     resolver: zodResolver(lessonSchema),
+    mode: 'onTouched', // xato maydondan chiqqanda darhol ko'rinadi
     values: lesson
-      ? { title: lesson.title, content: lesson.content || '', videoUrl: lesson.videoUrl || '', durationMinutes: lesson.durationMinutes, isPreview: lesson.isPreview }
-      : { title: '', content: '', videoUrl: '', durationMinutes: 10, isPreview: false },
+      ? {
+        title: lesson.title, content: lesson.content || '', videoUrl: lesson.originalVideoUrl || '',
+        videoTitle: lesson.videoTitle || '', videoAuthor: lesson.videoAuthor || '', videoLanguage: lesson.videoLanguage || '',
+        durationMinutes: lesson.durationMinutes, isPreview: lesson.isPreview, isPublished: lesson.isPublished,
+      }
+      : {
+        title: '', content: '', videoUrl: '', videoTitle: '', videoAuthor: '', videoLanguage: '',
+        durationMinutes: 10, isPreview: false, isPublished: true,
+      },
   });
+  const videoUrl = watch('videoUrl');
+
+  // Server video ma'lumotini qaytarsa — manba (nom, muallif) saqlanadi; bo'sh maydonlar avtomatik to'ldiriladi
+  const onMeta = (m) => {
+    if (!m?.embeddable) return;
+    setValue('videoTitle', m.title || '');
+    setValue('videoAuthor', m.author || '');
+    if (!getValues('title')?.trim() && m.title) setValue('title', m.title.slice(0, 150), { shouldValidate: true });
+    if (m.durationSeconds && !dirtyFields.durationMinutes) setValue('durationMinutes', Math.min(600, Math.max(1, Math.round(m.durationSeconds / 60))));
+  };
 
   const onSubmit = async (values) => {
+    const body = { ...values };
+    if (!body.videoUrl) Object.assign(body, { videoTitle: null, videoAuthor: null, videoLanguage: null });
     try {
-      if (lesson) await lessonsApi.update(lesson.id, values);
-      else await lessonsApi.create(courseId, values);
+      if (lesson) await lessonsApi.update(lesson.id, body);
+      else await lessonsApi.create(courseId, body);
       toast.success(lesson ? 'Dars saqlandi' : 'Dars qo\'shildi');
       onSaved();
       onClose();
@@ -48,11 +79,26 @@ function LessonModal({ open, onClose, lesson, courseId, onSaved }) {
     <Modal open={open} onClose={onClose} title={lesson ? 'Darsni tahrirlash' : 'Yangi dars'} size="max-w-2xl">
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <TextField label="Dars nomi" {...register('title')} error={errors.title?.message} />
-        <TextField label="Dars matni" as="textarea" rows={8} {...register('content')} error={errors.content?.message} />
-        <div className="grid gap-x-4 sm:grid-cols-[1fr_180px]">
-          <TextField label="Video havolasi (YouTube/Vimeo, ixtiyoriy)" placeholder="https://youtu.be/..." {...register('videoUrl')} error={errors.videoUrl?.message} />
+        <div className="grid gap-x-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <TextField label="Video havolasi (YouTube yoki Vimeo, ixtiyoriy)" placeholder="https://youtu.be/... yoki https://vimeo.com/..." {...register('videoUrl')} error={errors.videoUrl?.message} />
+          <button type="button" className="btn btn-outline mb-4" onClick={() => setSearchOpen(true)}><Search /> Video izlash</button>
+        </div>
+        <VideoCheck url={videoUrl} onMeta={onMeta} />
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <label className="mb-4 block">
+            <span className="label">Video tili</span>
+            <select className="input" {...register('videoLanguage')} disabled={!videoUrl}>
+              <option value="">Ko'rsatilmagan</option>
+              {Object.entries(VIDEO_LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
           <TextField label="Davomiyligi (daqiqa)" type="number" min={1} {...register('durationMinutes')} error={errors.durationMinutes?.message} />
         </div>
+        <TextField label="Dars matni (tavsif, konspekt)" as="textarea" rows={6} {...register('content')} error={errors.content?.message} />
+        <label className="mb-3 flex items-center gap-2.5 text-sm">
+          <input type="checkbox" className="size-4 accent-brand-600" {...register('isPublished')} />
+          Nashr qilish (belgi olib tashlansa — dars qoralama bo'ladi va talabalarga ko'rinmaydi)
+        </label>
         <label className="mb-5 flex items-center gap-2.5 text-sm">
           <input type="checkbox" className="size-4 accent-brand-600" {...register('isPreview')} />
           Ochiq dars (kursga yozilmaganlar ham ko'ra oladi)
@@ -62,6 +108,14 @@ function LessonModal({ open, onClose, lesson, courseId, onSaved }) {
           <button type="submit" className="btn btn-primary" disabled={isSubmitting}>{lesson ? 'Saqlash' : 'Qo\'shish'}</button>
         </div>
       </form>
+      <VideoSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onPick={(v) => {
+          setValue('videoUrl', v.url, { shouldValidate: true, shouldDirty: true });
+          if (!getValues('title')?.trim()) setValue('title', v.title.slice(0, 150), { shouldValidate: true });
+        }}
+      />
     </Modal>
   );
 }
@@ -72,6 +126,7 @@ export function CourseLessons() {
   const course = useFetch(() => coursesApi.get(id), [id]);
   const lessons = useFetch(() => lessonsApi.list(id), [id]);
   const [modal, setModal] = useState(null); // null | 'new' | lesson
+  const [materialsFor, setMaterialsFor] = useState(null); // materiallar oynasi ochilgan dars
   useTitle(course.data ? `${course.data.title} — darslar` : 'Darslar');
 
   if (course.loading || lessons.loading) return <PageLoader />;
@@ -87,6 +142,16 @@ export function CourseLessons() {
     try {
       await lessonsApi.reorder(id, ids);
       lessons.reload();
+    } catch (e) { toast.error(e.message); }
+  };
+
+  // Bir bosishda nashr qilish / qoralamaga qaytarish
+  const togglePublish = async (l) => {
+    try {
+      await lessonsApi.update(l.id, { isPublished: !l.isPublished });
+      toast.success(l.isPublished ? 'Dars qoralamaga qaytarildi' : 'Dars nashr qilindi');
+      lessons.reload();
+      course.reload();
     } catch (e) { toast.error(e.message); }
   };
 
@@ -120,12 +185,20 @@ export function CourseLessons() {
             <li key={l.id} className="flex flex-wrap items-center gap-3 p-4">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 font-bold text-brand-700">{i + 1}</span>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{l.title}</p>
-                <p className="text-sm text-muted">{l.durationMinutes} daqiqa{l.isPreview && ' · ochiq dars'}{l.videoUrl && ' · video bor'}</p>
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {l.title}
+                  {!l.isPublished && <span className="badge bg-slate-100 text-slate-600"><EyeOff className="size-3" /> Qoralama</span>}
+                </p>
+                <p className="flex items-center gap-1 text-sm text-muted">
+                  {l.durationMinutes} daqiqa{l.isPreview && ' · ochiq dars'}
+                  {l.videoId && <><span>·</span><PlayCircle className="size-3.5" /> {l.videoProvider === 'VIMEO' ? 'Vimeo' : 'YouTube'}</>}
+                </p>
               </div>
               <div className="flex gap-1">
                 <button type="button" className="btn btn-ghost btn-sm btn-icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Yuqoriga"><ArrowUp /></button>
                 <button type="button" className="btn btn-ghost btn-sm btn-icon" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="Pastga"><ArrowDown /></button>
+                <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => togglePublish(l)} aria-label={l.isPublished ? 'Qoralamaga qaytarish' : 'Nashr qilish'} title={l.isPublished ? 'Qoralamaga qaytarish' : 'Nashr qilish'}>{l.isPublished ? <EyeOff /> : <Send />}</button>
+                <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setMaterialsFor(l)} aria-label="Materiallar" title="Materiallar"><Paperclip /></button>
                 <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setModal(l)} aria-label="Tahrirlash"><Pencil /></button>
                 <button type="button" className="btn btn-danger btn-sm btn-icon" onClick={() => remove(l)} aria-label="O'chirish"><Trash2 /></button>
               </div>
@@ -134,6 +207,9 @@ export function CourseLessons() {
         </ol>
       )}
       <p className="mt-4 text-sm text-muted"><Eye className="mr-1 inline size-4" />Talabalar ko'rinishi: <Link className="font-semibold text-brand-700 hover:underline" to={`/courses/${course.data.slug}`}>kurs sahifasi</Link></p>
+      <Modal open={Boolean(materialsFor)} onClose={() => setMaterialsFor(null)} title={`Materiallar: ${materialsFor?.title || ''}`} size="max-w-2xl">
+        {materialsFor && <LessonMaterials lessonId={materialsFor.id} />}
+      </Modal>
       <LessonModal
         open={Boolean(modal)}
         onClose={() => setModal(null)}
@@ -165,8 +241,8 @@ export function CourseStudents() {
       {!list.length ? (
         <div className="card"><EmptyState icon={Users} title="Hali talaba yozilmagan" text="Kurs nashr qilingach talabalar yoziladi." /></div>
       ) : (
-        <div className="card overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+        <div className="card table-wrap overflow-x-auto">
+          <table className="w-full text-sm table-stack">
             <thead className="text-left text-muted">
               <tr className="border-b border-line">
                 <th className="px-4 py-3 font-semibold">Talaba</th>
@@ -178,12 +254,12 @@ export function CourseStudents() {
             <tbody>
               {list.map((r) => (
                 <tr key={r.enrollmentId} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3">
+                  <td data-label="" className="px-4 py-3">
                     <div className="flex items-center gap-3"><Avatar user={r.student} size="size-9 text-xs" /><div><p className="font-semibold">{fullName(r.student)}</p><p className="text-muted">{r.student.email}</p></div></div>
                   </td>
-                  <td className="px-4 py-3 text-muted">{formatDate(r.enrolledAt)}</td>
-                  <td className="px-4 py-3">{r.progress.completed} / {r.progress.total}</td>
-                  <td className="px-4 py-3"><ProgressBar value={r.progress.percent} /></td>
+                  <td data-label="Yozilgan sana" className="px-4 py-3 text-muted">{formatDate(r.enrolledAt)}</td>
+                  <td data-label="Darslar" className="px-4 py-3">{r.progress.completed} / {r.progress.total}</td>
+                  <td data-label="Progress" className="px-4 py-3"><ProgressBar value={r.progress.percent} /></td>
                 </tr>
               ))}
             </tbody>
@@ -216,8 +292,8 @@ export function TeacherStudents() {
               {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
             </select>
           </label>
-          <div className="card overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+          <div className="card table-wrap overflow-x-auto">
+            <table className="w-full text-sm table-stack">
               <thead className="text-left text-muted">
                 <tr className="border-b border-line">
                   <th className="px-4 py-3 font-semibold">Talaba</th>
@@ -229,12 +305,12 @@ export function TeacherStudents() {
               <tbody>
                 {list.map((r) => (
                   <tr key={r.enrollmentId} className="border-b border-line last:border-0">
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <div className="flex items-center gap-3"><Avatar user={r.student} size="size-9 text-xs" /><div><p className="font-semibold">{fullName(r.student)}</p><p className="text-muted">{r.student.email}</p></div></div>
                     </td>
-                    <td className="px-4 py-3"><Link to={`/teacher/courses/${r.course.id}/students`} className="hover:text-brand-700">{r.course.title}</Link></td>
-                    <td className="px-4 py-3"><ProgressBar value={r.progress.percent} /></td>
-                    <td className="px-4 py-3 text-muted">{formatDate(r.enrolledAt)}</td>
+                    <td data-label="Kurs" className="px-4 py-3"><Link to={`/teacher/courses/${r.course.id}/students`} className="hover:text-brand-700">{r.course.title}</Link></td>
+                    <td data-label="Progress" className="px-4 py-3"><ProgressBar value={r.progress.percent} /></td>
+                    <td data-label="Yozilgan sana" className="px-4 py-3 text-muted">{formatDate(r.enrolledAt)}</td>
                   </tr>
                 ))}
               </tbody>
