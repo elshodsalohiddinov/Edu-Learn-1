@@ -77,17 +77,24 @@ export function AdminUsers() {
           <option value="active">Faol</option>
           <option value="blocked">Bloklangan</option>
         </select>
+        <select className="input w-auto" value={provider} onChange={filter(setProvider)} aria-label="Kirish usuli bo'yicha filtr">
+          <option value="">Barcha kirish usullari</option>
+          <option value="PASSWORD">Email va parol</option>
+          <option value="GOOGLE">Google</option>
+        </select>
       </div>
       {loading && <SkeletonGrid count={1} className="h-96" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.length ? (
-        <div className="card overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+        <div className="card table-wrap overflow-x-auto">
+          <table className="w-full text-sm table-stack">
             <thead className="text-left text-muted">
               <tr className="border-b border-line">
                 <th className="px-4 py-3 font-semibold">Foydalanuvchi</th>
                 <th className="px-4 py-3 font-semibold">Rol</th>
+                <th className="px-4 py-3 font-semibold">Kirish usuli</th>
                 <th className="px-4 py-3 font-semibold">Faollik</th>
+                <th className="px-4 py-3 font-semibold">Oxirgi kirish</th>
                 <th className="px-4 py-3 font-semibold">Ro'yxatdan o'tgan</th>
                 <th className="px-4 py-3 text-right font-semibold">Amallar</th>
               </tr>
