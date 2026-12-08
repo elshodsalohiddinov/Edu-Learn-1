@@ -135,7 +135,32 @@ async function login(req, res) {
   }
 
   // Rol PAROLDAN emas, bazadagi `role` maydonidan olinadi
-  setAuthCookie(res, user);
+  await signIn(res, user);
+  sendSuccess(res, { user: publicUser(user) });
+}
+
+// POST /api/v1/auth/admin/login — faqat SUPER_ADMIN ("EduLearn Control Center")
+async function adminLogin(req, res) {
+  const { email, password } = req.valid.body;
+  const user = await checkCredentials(email, password);
+  // Admin bo'lmagan akkaunt uchun ham xuddi shu umumiy xabar — admin email'larini taxmin qilib bo'lmaydi
+  if (user.role !== ROLES.SUPER_ADMIN) throw ApiError.unauthorized('Email yoki parol noto\'g\'ri');
+  if (!user.isActive) throw ApiError.forbidden('Akkaunt bloklangan.');
+
+  await signIn(res, user);
+  sendSuccess(res, { user: publicUser(user) });
+}
+
+// POST /api/v1/auth/teacher/login — o'qituvchilar paneli uchun alohida kirish (faqat TEACHER).
+// O'qituvchi oddiy /auth/login orqali ham kira oladi; bu sahifa — qulaylik va aniq ajratish uchun.
+// Boshqa rol uchun ham umumiy xabar — kim o'qituvchi ekanini taxmin qilib bo'lmaydi.
+async function teacherLogin(req, res) {
+  const { email, password } = req.valid.body;
+  const user = await checkCredentials(email, password);
+  if (user.role !== ROLES.TEACHER) throw ApiError.unauthorized('Email yoki parol noto\'g\'ri');
+  if (!user.isActive) throw ApiError.forbidden('Akkaunt bloklangan.');
+
+  await signIn(res, user);
   sendSuccess(res, { user: publicUser(user) });
 }
 
