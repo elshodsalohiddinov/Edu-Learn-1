@@ -406,3 +406,12 @@ Frontend alohida domenda bo'lsa (Vercel), qo'shimcha sozlash kerak:
 - Postman to'plami yangi endpointlar bilan yangilanmagan.
 - Reference repo (Edu-Learn-1) tarixida `.pgdata/` va `data/` fayllari bor — ularni tozalash faqat jamoa kelishuvi bilan (umumiy tarixni qayta yozish kerak bo'ladi).
 
+## ULTRA 5.0 — o'zgarishlar hisoboti
+
+Batafsil: [docs/features-ultra5.md](docs/features-ultra5.md). Qisqacha:
+
+- **Migratsiyalar** (faqat qo'shuvchi, ma'lumot o'chmaydi): `20261204030000_ultra5_video_meta_token_version`, `20261204040000_ultra5_features` — savol-javob, materiallar, testlar, sertifikatlar, sharhlar, bildirishnomalar, email tasdiqlash tokenlari. Mavjud foydalanuvchilar "tasdiqlangan" deb belgilandi.
+- **Videodarslar:** 7 ta namuna kurs, 27 ta tekshirilgan video (`npm run seed:video-lessons --prefix backend`, takror ishga tushirish xavfsiz). Manbalar: [docs/video-sources.md](docs/video-sources.md).
+- **Yangi sahifalar:** talaba — Testlar, Sertifikatlar, Bildirishnomalar; o'qituvchi — Savol-javob (eski savollar), Testlar, Statistika; hamma uchun — o'ng burchakdagi **AI ustoz** (eski `/student/ai`, `/teacher/ai` havolalari uni ochadi); admin — Tizim holati; ochiq — `/certificates/verify`, `/verify-email`.
+- **Mavzu:** Yorug' / Qorong'i / Tizim (foydalanuvchi menyusida va sayt sarlavhasida).
+
