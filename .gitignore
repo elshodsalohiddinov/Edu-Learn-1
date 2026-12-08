@@ -6,8 +6,9 @@ node_modules/
 .env.*
 !.env.example
 
-# Lokal PostgreSQL ma'lumotlari (npm run db)
-backend/.pgdata/
+# Lokal PostgreSQL ma'lumotlari (npm run db) — ichida parol hash'lari bor, repoga QO'SHILMAYDI
+.pgdata/
+**/.pgdata/
 
 # Build va loglar
 frontend/dist/
@@ -19,3 +20,7 @@ Thumbs.db
 # Eski versiyadan qolgan lokal baza
 data/
 *.db
+
+# Lokal bazaning zaxira nusxalari (npm run db:backup) — ichida parol hash lari bor
+backend/backups/
+backend/uploads/
