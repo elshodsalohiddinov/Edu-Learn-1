@@ -75,7 +75,7 @@ describe('CourseCard', () => {
     teacher: { firstName: 'Sardor', lastName: 'Jo\'rayev' },
   };
   it('nom, o\'qituvchi va darslar sonini ko\'rsatadi, kurs sahifasiga havola', () => {
-    render(<MemoryRouter><CourseCard course={course} /></MemoryRouter>);
+    render(<MemoryRouter><FavoritesProvider><CourseCard course={course} /></FavoritesProvider></MemoryRouter>);
     expect(screen.getByText('React asoslari')).toBeInTheDocument();
     expect(screen.getByText('Sardor Jo\'rayev')).toBeInTheDocument();
     expect(screen.getByText('6 dars')).toBeInTheDocument();
