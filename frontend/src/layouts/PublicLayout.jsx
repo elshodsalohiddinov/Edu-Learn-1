@@ -117,16 +117,17 @@ function Navbar() {
         </div>
       </div>
       {open && (
-        <nav id="mobile-menu" className="border-t border-line bg-white px-4 pb-4 pt-2 shadow-lg lg:hidden" aria-label="Mobil menyu">
+        <nav id="mobile-menu" className="menu-in max-h-[calc(100dvh-56px)] overflow-y-auto border-t border-line bg-surface px-3 pb-4 pt-2 shadow-lg min-[360px]:px-4 lg:hidden" aria-label="Mobil menyu">
           {LINKS.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cn('block rounded-xl px-4 py-3 font-medium', isActive ? 'bg-brand-50 text-brand-700' : 'hover:bg-canvas')}>
               {label}
             </NavLink>
           ))}
+          <div className="mt-2 border-t border-line pt-2 sm:hidden"><ThemeToggle /></div>
           {!user && (
             <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
-              <Link to="/login" className="btn btn-outline"><LogIn /> Kirish</Link>
-              <Link to="/register" className="btn btn-primary"><UserPlus /> Ro'yxatdan o'tish</Link>
+              <Link to="/login" className="btn btn-outline"><LogIn className="lg:max-xl:hidden" /> Kirish</Link>
+              <Link to="/register" className="btn btn-primary"><UserPlus className="lg:max-xl:hidden" /> Ro'yxatdan o'tish</Link>
             </div>
           )}
         </nav>
