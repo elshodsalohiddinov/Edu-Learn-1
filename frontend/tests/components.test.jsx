@@ -3,8 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 import CourseCard from '../src/components/CourseCard';
+import { FavoritesProvider } from '../src/contexts/FavoritesContext';
 import { Pagination, ProgressBar } from '../src/components/ui';
-import { toEmbedUrl } from '../src/utils/format';
+import VideoPlayer from '../src/components/VideoPlayer';
+import { embedUrl, parseVideoUrl } from '../src/utils/format';
 
 // AuthContext ni soxtalashtiramiz — har bir testda foydalanuvchini o'zimiz beramiz
 let mockAuth = { user: null, loading: false };
