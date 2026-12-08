@@ -63,11 +63,22 @@ const AdminUsers = named(() => import('../pages/admin/AdminPages'), 'AdminUsers'
 const AdminCourses = named(() => import('../pages/admin/AdminPages'), 'AdminCourses');
 const AdminCategories = named(() => import('../pages/admin/AdminPages'), 'AdminCategories');
 const AdminMessages = named(() => import('../pages/admin/AdminPages'), 'AdminMessages');
+const AdminTeachers = named(() => import('../pages/admin/AdminPages'), 'AdminTeachers');
+const ClubsCatalog = named(() => import('../pages/public/Clubs'), 'ClubsCatalog');
+const ClubDetail = named(() => import('../pages/public/Clubs'), 'ClubDetail');
+const MyClubApplications = lazy(() => import('../pages/student/MyClubApplications'));
+const TeacherClubs = named(() => import('../pages/teacher/TeacherClubs'), 'TeacherClubs');
+const TeacherClubApplications = named(() => import('../pages/teacher/TeacherClubs'), 'TeacherClubApplications');
+const AdminClubs = named(() => import('../pages/admin/AdminClubs'), 'AdminClubs');
+const AdminClubApplications = named(() => import('../pages/admin/AdminClubs'), 'AdminClubApplications');
+const AdminAuditLog = named(() => import('../pages/admin/AdminPages'), 'AdminAuditLog');
 
 export default function App() {
   return (
+    <ThemeProvider>
     <BrowserRouter>
       <AuthProvider>
+        <FavoritesProvider>
         <ConfirmProvider>
           <Suspense fallback={<PageLoader />}>
           <Routes>
