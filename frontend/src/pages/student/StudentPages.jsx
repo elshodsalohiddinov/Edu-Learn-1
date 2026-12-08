@@ -1,37 +1,42 @@
 // Talaba paneli: bosh sahifa, barcha kurslar, mening kurslarim, progress.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, BarChart3, BookOpen, CheckCircle2, GraduationCap, Layers, PlayCircle, Search, Signal } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, CheckCircle2, GraduationCap, Layers, PlayCircle, Search } from 'lucide-react';
 import CourseCatalog from '../../components/CourseCatalog';
-import { CourseThumb } from '../../components/CourseCard';
+import CourseCard, { CourseGrid, CourseThumb } from '../../components/CourseCard';
 import { EmptyState, ErrorState, PageHeader, ProgressBar, SkeletonGrid, StatCard } from '../../components/ui';
 import { coursesApi, enrollmentApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
 import { useAuth } from '../../contexts/AuthContext';
-import { LEVELS, cn, formatDate, fullName } from '../../utils/format';
+import StudentActivity from './StudentActivity';
+import { cn, formatDate, fullName } from '../../utils/format';
 
+// Yozilgan kurs kartasi: progress va "Davom ettirish". Telefonda 2 ustunli to'rda ixcham (≈144px),
+// kengroq joyda batafsilroq (o'z kengligiga qarab — @container)
 function MyCourseCard({ item }) {
   const { course, progress } = item;
   const url = progress.nextLessonId ? `/student/learn/${course.id}/${progress.nextLessonId}` : `/courses/${course.slug}`;
   return (
-    <div className="card flex flex-col gap-4 p-4 sm:flex-row">
-      <CourseThumb course={course} className="h-32 rounded-xl sm:h-28 sm:w-36 sm:shrink-0" iconSize="size-12" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <div>
-          <Link to={`/courses/${course.slug}`} className="text-[17px] font-bold hover:text-brand-700">{course.title}</Link>
-          <p className="text-sm text-muted">{fullName(course.teacher)} · {progress.total} dars</p>
+    <div className="@container card flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] @min-[220px]:rounded-[18px]">
+      <Link to={`/courses/${course.slug}`} className="block" tabIndex={-1} aria-hidden="true">
+        <CourseThumb course={course} className="aspect-[16/10] w-full" iconSize="size-10 @min-[220px]:size-12" />
+      </Link>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2.5 @min-[220px]:gap-2.5 @min-[220px]:p-4">
+        <div className="min-w-0">
+          <Link to={`/courses/${course.slug}`} className="line-clamp-2 break-words text-[13px] font-bold leading-[1.35] hover:text-brand-700 @min-[220px]:text-base">{course.title}</Link>
+          <p className="truncate text-[11px] text-muted @min-[220px]:text-sm">{fullName(course.teacher)}<span className="hidden @min-[220px]:inline"> · {progress.total} dars</span></p>
         </div>
         <ProgressBar value={progress.percent} />
-        <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[11px] text-muted @min-[220px]:text-sm">
           {progress.isCompleted
-            ? <span className="badge bg-emerald-50 text-emerald-700"><CheckCircle2 className="size-3.5" /> Yakunlangan</span>
-            : <span className="text-sm text-muted">{progress.completed} / {progress.total} dars tugatildi</span>}
-          {progress.total > 0 && (
-            <Link to={url} className="btn btn-primary btn-sm ml-auto">
-              {progress.isCompleted ? 'Qayta ko\'rish' : progress.completed ? 'Davom ettirish' : 'Boshlash'} <PlayCircle />
-            </Link>
-          )}
-        </div>
+            ? <span className="inline-flex items-center gap-1 font-semibold text-emerald-700"><CheckCircle2 className="size-3.5" /> Yakunlangan</span>
+            : `${progress.completed} / ${progress.total} dars`}
+        </p>
+        {progress.total > 0 && (
+          <Link to={url} className="btn btn-primary mt-auto h-10 w-full px-2 text-[13px] @min-[220px]:h-11 @min-[220px]:text-sm">
+            <PlayCircle className="size-4" /> {progress.isCompleted ? "Qayta ko'rish" : progress.completed ? 'Davom ettirish' : 'Boshlash'}
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -45,7 +50,7 @@ export function StudentDashboard() {
 
   const items = mine.data || [];
   const active = items.filter((i) => !i.progress.isCompleted);
-  const recommended = (rec.data || []).filter((c) => !c.isEnrolled).slice(0, 3);
+  const recommended = (rec.data || []).filter((c) => !c.isEnrolled).slice(0, 4);
 
   return (
     <div>
@@ -54,7 +59,7 @@ export function StudentDashboard() {
         <p className="mt-1 text-muted">Kurslaringizni davom ettiring, yangi bilimlar o'rganing.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
         <StatCard icon={GraduationCap} label="Mening kurslarim" value={mine.meta?.total ?? '—'} />
         <StatCard icon={PlayCircle} label="Jarayondagi kurslar" value={mine.meta?.inProgress ?? '—'} tone="blue" />
         <StatCard icon={CheckCircle2} label="Yakunlangan kurslar" value={mine.meta?.completed ?? '—'} tone="green" />
@@ -65,10 +70,10 @@ export function StudentDashboard() {
           <h2 className="text-xl font-bold">Davom ettirish</h2>
           <Link to="/student/my-courses" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">Barchasini ko'rish <ArrowRight className="size-4" /></Link>
         </div>
-        {mine.loading && <SkeletonGrid count={2} className="h-36" />}
+        {mine.loading && <SkeletonGrid variant="course" count={4} />}
         {mine.error && <ErrorState error={mine.error} onRetry={mine.reload} />}
         {!mine.loading && !mine.error && (items.length ? (
-          <div className="grid gap-4 xl:grid-cols-2">{(active.length ? active : items).slice(0, 4).map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</div>
+          <CourseGrid>{(active.length ? active : items).slice(0, 4).map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</CourseGrid>
         ) : (
           <div className="card"><EmptyState icon={BookOpen} title="Hali hech qaysi kursga yozilmagansiz" text="Katalogdan o'zingizga yoqqan kursni tanlang." action={<Link to="/student/courses" className="btn btn-primary">Kurslarni ko'rish</Link>} /></div>
         ))}
@@ -79,24 +84,9 @@ export function StudentDashboard() {
           <h2 className="text-xl font-bold">Tavsiya etilgan kurslar</h2>
           <Link to="/student/courses" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">Katalog <ArrowRight className="size-4" /></Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {recommended.map((c) => (
-            <div key={c.id} className="card flex flex-col gap-4 p-4">
-              <div className="flex gap-3">
-                <CourseThumb course={c} className="size-16 shrink-0 rounded-xl" iconSize="size-10" />
-                <div className="min-w-0">
-                  <h3 className="line-clamp-2 font-bold">{c.title}</h3>
-                  <p className="mt-1 flex gap-3 text-sm text-muted">
-                    <span className="inline-flex items-center gap-1"><BookOpen className="size-4" />{c.lessonCount} dars</span>
-                    <span className="inline-flex items-center gap-1"><Signal className="size-4" />{LEVELS[c.level]}</span>
-                  </p>
-                </div>
-              </div>
-              <Link to={`/courses/${c.slug}`} className="btn btn-outline mt-auto w-full">Kursga yozilish</Link>
-            </div>
-          ))}
-          {!rec.loading && !recommended.length && <p className="text-muted">Barcha kurslarga yozilgansiz — ajoyib!</p>}
-        </div>
+        {rec.loading && <SkeletonGrid variant="course" count={4} />}
+        {recommended.length > 0 && <CourseGrid>{recommended.map((c) => <CourseCard key={c.id} course={c} />)}</CourseGrid>}
+        {!rec.loading && !recommended.length && <p className="text-muted">Barcha kurslarga yozilgansiz — ajoyib!</p>}
       </section>
     </div>
   );
@@ -134,7 +124,7 @@ export function MyCourses() {
         actions={<Link to="/student/courses" className="btn btn-primary"><Layers /> Yangi kurs topish</Link>}
       />
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="flex gap-1.5" role="tablist" aria-label="Holat bo'yicha filtr">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Holat bo'yicha filtr">
           {FILTERS.map(([key, label]) => (
             <button
               key={key}
@@ -154,12 +144,12 @@ export function MyCourses() {
           <input type="search" className="input pl-11" placeholder="Kurs yoki o'qituvchi..." value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </div>
-      {loading && <SkeletonGrid count={4} className="h-36" />}
+      {loading && <SkeletonGrid variant="course" count={4} />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.length === 0 ? (
         <div className="card"><EmptyState icon={BookOpen} title="Hali kursga yozilmagansiz" text="Katalogdan o'zingizga yoqqan kursni tanlang." action={<Link to="/student/courses" className="btn btn-primary">Kurslarni ko'rish</Link>} /></div>
       ) : items.length ? (
-        <div className="grid gap-4 xl:grid-cols-2">{items.map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</div>
+        <CourseGrid>{items.map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</CourseGrid>
       ) : (
         <div className="card"><EmptyState icon={Search} title="Mos kurs topilmadi" text="Filtrni yoki qidiruv so'zini o'zgartirib ko'ring." /></div>
       ))}
@@ -179,17 +169,18 @@ export function StudentProgress() {
   return (
     <div>
       <PageHeader title="Progress" subtitle="Har bir kurs bo'yicha o'qish natijalaringiz" />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
         <StatCard icon={BarChart3} label="Umumiy progress" value={loading ? '—' : `${overall}%`} />
         <StatCard icon={PlayCircle} label="Tugatilgan darslar" value={loading ? '—' : `${doneLessons} / ${totalLessons}`} tone="blue" />
         <StatCard icon={CheckCircle2} label="Yakunlangan kurslar" value={meta?.completed ?? '—'} tone="green" />
       </div>
+      <StudentActivity />
       <div className="mt-6">
         {loading && <SkeletonGrid count={1} className="h-64" />}
         {error && <ErrorState error={error} onRetry={reload} />}
         {data && (items.length ? (
-          <div className="card overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+          <div className="card table-wrap overflow-x-auto">
+            <table className="w-full text-sm table-stack">
               <thead className="text-left text-muted">
                 <tr className="border-b border-line">
                   <th className="px-4 py-3 font-semibold">Kurs</th>
@@ -201,13 +192,13 @@ export function StudentProgress() {
               <tbody>
                 {items.map((i) => (
                   <tr key={i.enrollmentId} className="border-b border-line last:border-0">
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <Link to={`/courses/${i.course.slug}`} className="font-semibold hover:text-brand-700">{i.course.title}</Link>
                       <p className="text-muted">{fullName(i.course.teacher)}</p>
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{i.progress.completed} / {i.progress.total}</td>
-                    <td className="px-4 py-3"><ProgressBar value={i.progress.percent} /></td>
-                    <td className="px-4 py-3 text-muted">{formatDate(i.enrolledAt)}</td>
+                    <td data-label="Darslar" className="px-4 py-3 tabular-nums">{i.progress.completed} / {i.progress.total}</td>
+                    <td data-label="Progress" className="px-4 py-3"><ProgressBar value={i.progress.percent} /></td>
+                    <td data-label="Yozilgan sana" className="px-4 py-3 text-muted">{formatDate(i.enrolledAt)}</td>
                   </tr>
                 ))}
               </tbody>
