@@ -50,7 +50,7 @@ export function StudentDashboard() {
 
   const items = mine.data || [];
   const active = items.filter((i) => !i.progress.isCompleted);
-  const recommended = (rec.data || []).filter((c) => !c.isEnrolled).slice(0, 3);
+  const recommended = (rec.data || []).filter((c) => !c.isEnrolled).slice(0, 4);
 
   return (
     <div>
