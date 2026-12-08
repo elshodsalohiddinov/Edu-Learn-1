@@ -65,3 +65,83 @@ function starters(ctx, role) {
   return list.slice(0, 4);
 }
 
+function MiniCourse({ c, onLink }) {
+  return (
+    <Link to={`/courses/${c.slug}`} onClick={onLink} className="group flex min-w-0 items-center gap-3 rounded-xl border border-line bg-surface p-2 transition hover:border-brand-300 hover:shadow-card">
+      <CourseThumb course={c} className="aspect-[16/10] w-20 shrink-0 rounded-lg" iconSize="size-7" />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-[13px] font-semibold leading-snug group-hover:text-brand-700">{c.title}</span>
+        <span className="mt-0.5 flex items-center gap-2 text-[11px] text-muted">
+          <span className="inline-flex items-center gap-0.5"><BookOpen className="size-3" aria-hidden="true" />{c.lessonCount} dars</span>
+          {c.rating?.count > 0 && <span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />{c.rating.average}</span>}
+          {c.isEnrolled && <span className="font-semibold text-emerald-700">Yozilgansiz</span>}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+const ENROLL = { OPEN: ['Qabul ochiq', 'text-emerald-700'], FULL: ["Joy yo'q", 'text-red-600'], CLOSED: ['Qabul yopiq', 'text-muted'] };
+
+function MiniClub({ c, onLink }) {
+  const e = ENROLL[c.enrollment];
+  return (
+    <Link to={`/clubs/${c.slug}`} onClick={onLink} className="group flex min-w-0 items-center gap-3 rounded-xl border border-line bg-surface p-2 transition hover:border-brand-300 hover:shadow-card">
+      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-brand-600 text-white"><Shapes className="size-5" aria-hidden="true" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-[13px] font-semibold leading-snug group-hover:text-brand-700">{c.title}</span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+          {c.scheduleText && <span className="truncate">{c.scheduleText}</span>}
+          {e && <span className={cn('font-semibold', e[1])}>{e[0]}</span>}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+// Javob hali boshlanmagan: "yozmoqda" nuqtalari; sayt bazasidan qidirilayotgan bo'lsa — shuni aytadi
+function Typing({ searching }) {
+  return (
+    <span className="flex items-center gap-2 text-sm text-muted" aria-label={searching ? 'Saytdan qidirilmoqda' : 'AI ustoz javob yozmoqda'}>
+      <span className="flex items-center gap-1 rounded-2xl rounded-tl-md bg-canvas px-3.5 py-3">
+        {[0, 1, 2].map((i) => <span key={i} className="ai-dot size-1.5 rounded-full bg-brand-500" style={{ animationDelay: `${i * 160}ms` }} />)}
+      </span>
+      <span className="text-xs">{searching ? 'Saytdan qidiryapman...' : 'Yozmoqda...'}</span>
+    </span>
+  );
+}
+
+// ctx: { courseId?, lessonId?, courseSlug?, clubSlug?, clubs?, page }
+// status: AiWidget yuklagan /ai/status natijasi ({ loading, data }); onError(code) — vidjet indikatori uchun
+const AiAssistant = forwardRef(function AiAssistant({ ctx = {}, status = { loading: true }, onLink, onError, active = true, className = '' }, ref) {
+  const { user } = useAuth();
+  const [messages, setMessages] = useState(load); // { role, content, courses?, error?, code? }
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ctrl = useRef(null);
+  const end = useRef(null);
+  const scroller = useRef(null);
+  const stick = useRef(true); // foydalanuvchi pastda bo'lsa — yangi xabarga avtomatik suriladi
+  const [away, setAway] = useState(false); // yuqoriga surib o'qiyapti — "pastga" tugmasi
+  const input = useRef(null);
+  const queued = useRef(null);
+
+  // Javob yozilayotganda har bo'lakda saqlamaymiz — tugagach bir marta
+  useEffect(() => {
+    if (busy) return;
+    try { sessionStorage.setItem(STORE, JSON.stringify(messages.filter((m) => !m.pending).slice(-MAX_KEEP))); } catch { /* joy yo'q — e'tiborsiz */ }
+  }, [messages, busy]);
+  const toBottom = (behavior = 'smooth') => { stick.current = true; setAway(false); end.current?.scrollIntoView?.({ block: 'end', behavior }); };
+  // Oqim paytida silliq aylantirish "titraydi" — darhol suriladi
+  useEffect(() => { if (stick.current) end.current?.scrollIntoView?.({ block: 'end', behavior: busy ? 'auto' : 'smooth' }); }, [messages, busy]);
+  useEffect(() => { if (active) toBottom('auto'); }, [active]);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    stick.current = near;
+    setAway(!near);
+  };
+  useEffect(() => () => ctrl.current?.abort(), []);
+  useEffect(() => { if (active) setTimeout(() => input.current?.focus({ preventScroll: true }), 60); }, [active]);
+
