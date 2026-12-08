@@ -249,4 +249,4 @@ async function markMessageRead(req, res) {
   sendSuccess(res, await prisma.contactMessage.update({ where: { id }, data: { isRead: true } }));
 }
 
-module.exports = { stats, users, setRole, setStatus, courses, setCourseStatus, messages, markMessageRead };
+module.exports = { stats, users, teachers, auditLogs, setRole, setStatus, courses, setCourseStatus, messages, markMessageRead };
