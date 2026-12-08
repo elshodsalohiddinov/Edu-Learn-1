@@ -230,3 +230,8 @@ async function chat({ action, message, history, context, tools, onText, onTool, 
   };
 }
 
+module.exports = {
+  chat, isConfigured, contextBlock, ACTIONS, SYSTEM, AnthropicClient, GeminiError,
+  providerName: () => (config.ai.provider === 'gemini' ? 'Google Gemini' : 'Anthropic Claude'),
+  _setTestClient: (c) => { testClient = c; },
+};
