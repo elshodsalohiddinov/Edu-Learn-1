@@ -93,3 +93,42 @@ describe('Sevimli kurslar', () => {
   });
 });
 
+describe('Parol o\'zgarganda eski sessiyalar bekor bo\'ladi', () => {
+  const email = 'session-test@edulearn.uz';
+  beforeAll(async () => {
+    await prisma.user.create({
+      data: { firstName: 'Sessiya', lastName: 'Test', email, passwordHash: await bcrypt.hash('Eski12345', 10) },
+    });
+  });
+
+  it('parol tiklangach eski cookie 401 qaytaradi', async () => {
+    const oldSession = await loginAs(email, 'Eski12345');
+    expect((await oldSession.get(`${API}/auth/me`)).status).toBe(200);
+    // Kutish yo'q: tokenVersion tufayli AYNAN SHU SONIYADA berilgan token ham bekor bo'lishi kerak
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    const token = crypto.randomBytes(32).toString('hex');
+    await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60000) } });
+    const r = await guest().post(`${API}/auth/reset-password`).send({ token, password: 'Yangi12345', confirmPassword: 'Yangi12345' });
+    expect(r.status).toBe(200);
+
+    expect((await oldSession.get(`${API}/auth/me`)).status).toBe(401);
+    const fresh = await loginAs(email, 'Yangi12345');
+    expect((await fresh.get(`${API}/auth/me`)).status).toBe(200);
+  });
+
+  it('parolni o\'zgartirgan qurilma tizimda qoladi, boshqa qurilma chiqib ketadi', async () => {
+    const deviceA = await loginAs(email, 'Yangi12345');
+    const deviceB = await loginAs(email, 'Yangi12345');
+    const res = await deviceA.patch(`${API}/users/me/password`).send({
+      currentPassword: 'Yangi12345', newPassword: 'Boshqa12345', confirmPassword: 'Boshqa12345',
+    });
+    expect(res.status).toBe(204);
+    expect((await deviceA.get(`${API}/auth/me`)).status).toBe(200);
+    expect((await deviceB.get(`${API}/auth/me`)).status).toBe(401);
+  });
+
+  afterAll(async () => {
+    await prisma.user.deleteMany({ where: { email } });
+  });
+});
