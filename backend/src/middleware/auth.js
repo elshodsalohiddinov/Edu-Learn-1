@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 const config = require('../config/env');
 const prisma = require('../lib/prisma');
 const ApiError = require('../utils/ApiError');
-const { PUBLIC_USER_SELECT } = require('../utils/roles');
+const { USER_WITH_FLAGS_SELECT, publicUser } = require('../utils/roles');
 
 const cookieOptions = () => ({
   httpOnly: true, // JS (document.cookie) orqali o'qib bo'lmaydi
@@ -16,7 +16,8 @@ const cookieOptions = () => ({
 });
 
 function setAuthCookie(res, user) {
-  const token = jwt.sign({ sub: user.id, role: user.role }, config.jwtSecret, {
+  // tv — sessiya versiyasi: parol almashganda bazadagi tokenVersion oshadi va eski tokenlar ishlamay qoladi
+  const token = jwt.sign({ sub: user.id, role: user.role, tv: user.tokenVersion ?? 0 }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   });
   res.cookie(config.cookieName, token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
@@ -37,9 +38,16 @@ async function loadUser(req) {
   } catch {
     return null; // muddati o'tgan yoki soxta token
   }
-  const user = await prisma.user.findUnique({ where: { id: Number(payload.sub) }, select: PUBLIC_USER_SELECT });
+  const user = await prisma.user.findUnique({
+    where: { id: Number(payload.sub) },
+    select: { ...USER_WITH_FLAGS_SELECT, tokenVersion: true },
+  });
   if (!user || !user.isActive) return null;
-  return user;
+  // Parol tiklangan/o'zgartirilgan bo'lsa tokenVersion oshgan — eski versiyali tokenlar (boshqa qurilmalar) ishlamaydi.
+  // Vaqtga emas, versiyaga qaraladi: shuning uchun "bir soniya ichida" degan bo'shliq yo'q.
+  if ((payload.tv ?? 0) !== user.tokenVersion) return null;
+  delete user.tokenVersion;
+  return publicUser(user); // req.user ichida parol hash'i ham, Google ID ham bo'lmaydi
 }
 
 // Kirish ixtiyoriy (masalan kurslar katalogi): bo'lsa req.user, bo'lmasa mehmon.
