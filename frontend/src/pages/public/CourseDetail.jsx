@@ -3,16 +3,19 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import {
-  BookOpen, CheckCircle2, Clock, Eye, Lock, LogIn, PlayCircle, Settings, Signal, Users,
+  BookOpen, CheckCircle2, Clock, Eye, LayoutGrid, List, Lock, LogIn, PlayCircle, Settings, Signal, Users,
 } from 'lucide-react';
 import { CourseThumb } from '../../components/CourseCard';
 import { Modal, useConfirm } from '../../components/Modal';
 import { Avatar, Breadcrumbs, ErrorState, PageLoader, ProgressBar, StatusBadge } from '../../components/ui';
 import { coursesApi, enrollmentApi, lessonsApi } from '../../services/coursesApi';
+import FavoriteButton from '../../components/FavoriteButton';
+import VideoPlayer, { VideoAttribution } from '../../components/VideoPlayer';
 import { useFetch, useTitle } from '../../hooks/useFetch';
 import { useAuth } from '../../contexts/AuthContext';
-import { LEVELS, fullName, minutesLabel } from '../../utils/format';
+import { LEVELS, cn, fullName, minutesLabel } from '../../utils/format';
 import NotFound from './NotFound';
+import CourseReviews from '../../components/CourseReviews';
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -22,6 +25,9 @@ export default function CourseDetail() {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(null);
+  // Kurs dasturi ko'rinishi: kartalar (standart) yoki ro'yxat — tanlov eslab qolinadi
+  const [view, setViewState] = useState(() => (localStorage.getItem('edulearn-lessons-view') === 'list' ? 'list' : 'grid'));
+  const setView = (v) => { setViewState(v); localStorage.setItem('edulearn-lessons-view', v); };
 
   const course = useFetch(() => coursesApi.get(slug), [slug, user?.id]);
   const lessons = useFetch(() => (course.data ? lessonsApi.list(course.data.id) : Promise.resolve({ data: [], meta: null })), [course.data?.id, course.data?.viewer?.isEnrolled]);
@@ -84,19 +90,19 @@ export default function CourseDetail() {
   }
 
   return (
-    <div className="container-page pt-8">
+    <div className="container-page pt-4 sm:pt-8">
       <Breadcrumbs items={[["Bosh sahifa", "/"], ["Kurslar", "/courses"], [c.category.name, `/courses?category=${c.category.slug}`], [c.title]]} />
 
-      <section className="card grid gap-6 overflow-hidden p-5 md:grid-cols-[320px_1fr] md:p-6">
+      <section className="card grid gap-4 overflow-hidden p-3 sm:gap-6 sm:p-5 md:grid-cols-[320px_minmax(0,1fr)] md:p-6 [&>*]:min-w-0">
         <CourseThumb course={c} className="aspect-video rounded-xl md:self-start" iconSize="size-20" />
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Link to={`/courses?category=${c.category.slug}`} className="badge bg-brand-50 text-brand-700 hover:bg-brand-100">{c.category.name}</Link>
             {c.status !== 'PUBLISHED' && <StatusBadge status={c.status} />}
           </div>
-          <h1 className="mt-3 text-3xl font-bold leading-tight">{c.title}</h1>
-          <p className="mt-3 max-w-3xl whitespace-pre-line text-ink/75">{c.description}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink/75">
+          <h1 className="mt-2 break-words text-2xl font-bold leading-tight sm:mt-3 sm:text-3xl">{c.title}</h1>
+          <p className="mt-2 max-w-3xl whitespace-pre-line break-words text-[15px] text-ink/75 sm:mt-3 sm:text-base">{c.description}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink/75 sm:mt-5 sm:gap-x-5">
             <Link to={`/teachers/${c.teacher.id}`} className="inline-flex items-center gap-2 font-medium hover:text-brand-700">
               <Avatar user={c.teacher} size="size-7 text-[11px]" /> {fullName(c.teacher)}
             </Link>
@@ -106,43 +112,97 @@ export default function CourseDetail() {
             <span className="inline-flex items-center gap-1.5"><Users className="size-4" />{c.studentCount} talaba</span>
             <span className="font-bold text-emerald-600">Bepul</span>
           </div>
-          <div className="mt-6 flex flex-wrap items-center gap-3">{action}</div>
+          <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6 [&>.btn]:max-sm:h-auto [&>.btn]:max-sm:min-h-11 [&>.btn]:max-sm:w-full [&>.btn]:max-sm:whitespace-normal [&>.btn]:max-sm:py-2.5">
+            {action}
+            {(viewer.canFavorite || !user) && c.status === 'PUBLISHED' && (
+              <FavoriteButton course={{ id: c.id, isFavorite: viewer.isFavorite }} withLabel className="h-11" />
+            )}
+          </div>
         </div>
       </section>
 
-      <section className="card mt-6 p-2 sm:p-3">
-        <div className="flex items-center justify-between px-3 py-3">
-          <h2 className="text-xl font-bold">Kurs dasturi</h2>
-          <span className="text-sm text-muted">{c.lessons.length} ta dars</span>
+      <section className="card mt-5 p-3 sm:mt-6 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 className="text-lg font-bold sm:text-xl">Kurs dasturi <span className="text-sm font-normal text-muted">· {c.lessons.length} ta dars</span></h2>
+          {c.lessons.length > 0 && (
+            <div className="inline-flex rounded-xl bg-canvas p-1" role="group" aria-label="Ko'rinish">
+              {[['grid', 'Kartalar', LayoutGrid], ['list', "Ro'yxat", List]].map(([k, label, Icon]) => (
+                <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}
+                  className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition', view === k ? 'bg-surface text-brand-700 shadow-sm' : 'text-muted hover:text-ink')}>
+                  <Icon className="size-4" aria-hidden="true" /> {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {!c.lessons.length && <p className="px-3 pb-4 text-muted">Bu kursga hali dars qo'shilmagan.</p>}
-        <ol>
-          {(lessons.data || c.lessons).map((l, i) => {
-            const done = viewer.progress?.completedLessonIds?.includes(l.id);
-            const open = viewer.isEnrolled || viewer.canManage;
-            return (
-              <li key={l.id} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-canvas">
-                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? 'bg-emerald-500 text-white' : 'bg-canvas'}`}>
+        {!c.lessons.length && <p className="px-1 pb-2 text-muted">Bu kursga hali dars qo'shilmagan.</p>}
+        {/* Kartalar: telefonda 2 ustun; Ro'yxat: bitta ustun, batafsil */}
+        <div className={view === 'grid' ? 'card-grid-wrap' : ''}>
+          <ol className={view === 'grid' ? 'card-grid' : 'grid gap-1'}>
+            {(lessons.data || c.lessons).map((l, i) => {
+              const done = viewer.progress?.completedLessonIds?.includes(l.id);
+              const open = viewer.isEnrolled || viewer.canManage;
+              // Bitta amal: o'qish (yozilgan talaba), ochiq darsni ko'rish (preview) yoki yopiq
+              const act = open && user?.role === 'STUDENT' ? 'learn' : l.isPreview && l.content ? 'preview' : !open ? 'locked' : null;
+              const num = (
+                <span className={cn('grid shrink-0 place-items-center rounded-full font-bold', view === 'grid' ? 'size-6 text-[11px]' : 'size-8 text-sm', done ? 'bg-emerald-500 text-white' : 'bg-canvas')}>
                   {done ? <CheckCircle2 className="size-4" aria-label="Tugatilgan" /> : i + 1}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{l.title}</span>
-                  <span className="text-xs text-muted">{l.durationMinutes} daqiqa</span>
+              );
+              const meta = (
+                <span className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted sm:text-xs">
+                  {l.hasVideo && <PlayCircle className="size-3.5 text-brand-600" aria-label="Videodars" />}
+                  {l.durationMinutes} daq
+                  {act === 'locked' && view === 'list' && <Lock className="ml-0.5 size-3.5" aria-label="Yopiq dars" />}
                 </span>
-                {open && user?.role === 'STUDENT' ? (
-                  <Link to={learnUrl(l.id)} className="btn btn-soft btn-sm">Ochish</Link>
-                ) : l.isPreview && l.content ? (
-                  <button type="button" className="btn btn-soft btn-sm" onClick={() => setPreview(l)}><Eye /> Ko'rish</button>
-                ) : !open ? (
-                  <Lock className="size-4 text-muted" aria-label="Yopiq dars" />
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
+              );
+              if (view === 'grid') {
+                const tileCls = cn('flex h-full min-h-[104px] w-full flex-col gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-left transition duration-150',
+                  act === 'learn' || act === 'preview' ? 'hover:border-brand-300 hover:shadow-card active:scale-[0.98]' : 'opacity-80');
+                const inner = (
+                  <>
+                    <span className="flex items-center justify-between gap-1">{num}{meta}</span>
+                    <span className="line-clamp-2 break-words text-[13px] font-semibold leading-snug">{l.title}</span>
+                    <span className={cn('mt-auto text-[11px] font-semibold', act === 'locked' ? 'text-muted' : 'text-brand-700')}>
+                      {act === 'learn' ? 'Ochish →' : act === 'preview' ? "Bepul ko'rish →" : act === 'locked' ? <span className="inline-flex items-center gap-1"><Lock className="size-3" aria-hidden="true" /> Yozilgach ochiladi</span> : ''}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={l.id} className="min-w-0">
+                    {act === 'learn' ? <Link to={learnUrl(l.id)} className={tileCls}>{inner}</Link>
+                      : act === 'preview' ? <button type="button" className={tileCls} onClick={() => setPreview(l)}>{inner}</button>
+                      : <div className={tileCls}>{inner}</div>}
+                  </li>
+                );
+              }
+              return (
+                <li key={l.id} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-canvas sm:px-3">
+                  {num}
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words font-medium">{l.title}</span>
+                    {meta}
+                  </span>
+                  {act === 'learn' ? <Link to={learnUrl(l.id)} className="btn btn-soft btn-sm">Ochish</Link>
+                    : act === 'preview' ? <button type="button" className="btn btn-soft btn-sm" onClick={() => setPreview(l)}><Eye /> Ko'rish</button>
+                    : null}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </section>
 
-      <Modal open={Boolean(preview)} onClose={() => setPreview(null)} title={preview?.title} size="max-w-2xl">
+      {c.status === 'PUBLISHED' && <CourseReviews courseId={c.id} />}
+
+      <Modal open={Boolean(preview)} onClose={() => setPreview(null)} title={preview?.title} size="max-w-3xl">
+        {/* Ochiq (preview) dars videosi — kursga yozilmasdan ham shu yerning o'zida ko'rish mumkin */}
+        {preview?.videoId && (
+          <div className="mb-4">
+            <VideoPlayer provider={preview.videoProvider} videoId={preview.videoId} title={preview.title} />
+            <VideoAttribution {...preview} provider={preview.videoProvider} className="mt-2" />
+          </div>
+        )}
         <p className="whitespace-pre-line text-ink/80">{preview?.content}</p>
         {!user && <Link to="/register" className="btn btn-primary mt-6">Ro'yxatdan o'tib davom eting</Link>}
       </Modal>
