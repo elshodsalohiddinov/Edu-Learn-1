@@ -55,7 +55,7 @@ function CoursesTable({ items, reload }) {
   return (
     <div className="grid gap-4">
       {items.map((c) => (
-        <div key={c.id} className="card flex flex-col gap-4 p-4 md:flex-row md:items-center">
+        <div key={c.id} className="card flex min-w-0 flex-col gap-4 p-4 md:flex-row md:items-center">
           <CourseThumb course={c} className="h-28 rounded-xl md:h-20 md:w-28 md:shrink-0" iconSize="size-10" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
