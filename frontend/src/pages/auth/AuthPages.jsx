@@ -1,20 +1,22 @@
-// Kirish, ro'yxatdan o'tish va parolni tiklash sahifalari.
+// Kirish, ro'yxatdan o'tish, parolni tiklash va administrator kirish sahifalari.
 // Rol tanlash YO'Q: login'dan keyin server bazadagi rolni qaytaradi va shunga qarab panel ochiladi.
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { BarChart3, BookOpen, LogIn, MonitorPlay, UserPlus } from 'lucide-react';
-import Logo from '../../components/Logo';
+import { ArrowLeft, BarChart3, BookOpen, KeyRound, LogIn, MailCheck, MonitorPlay, Presentation, ShieldCheck, UserPlus } from 'lucide-react';
+import Logo, { LogoMark } from '../../components/Logo';
 import { PasswordField, TextField, applyServerErrors } from '../../components/FormField';
 import { HOME_BY_ROLE, useAuth } from '../../contexts/AuthContext';
+import { authApi, googleUrl } from '../../services/authApi';
 import { useTitle } from '../../hooks/useFetch';
 
 function AuthShell({ title, subtitle, children }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-400 p-12 text-white lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-indigo-800 via-indigo-600 to-indigo-400 p-12 text-white lg:flex">
         <div className="absolute -bottom-40 -right-40 size-[520px] rounded-full bg-white/10" aria-hidden="true" />
         <Logo light />
         <div className="relative">
