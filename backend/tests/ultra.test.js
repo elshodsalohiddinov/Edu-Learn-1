@@ -113,3 +113,20 @@ describe('Google OAuth (kalitlarsiz qism)', () => {
   });
 });
 
+describe('Video havolalar', () => {
+  it('YouTube watch, youtu.be, shorts, embed va Vimeo taniladi', () => {
+    expect(parseVideoUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10')).toEqual({ provider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ' });
+    expect(parseVideoUrl('https://youtu.be/dQw4w9WgXcQ')).toEqual({ provider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ' });
+    expect(parseVideoUrl('https://youtube.com/shorts/dQw4w9WgXcQ')).toEqual({ provider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ' });
+    expect(parseVideoUrl('https://www.youtube.com/embed/dQw4w9WgXcQ')).toEqual({ provider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ' });
+    expect(parseVideoUrl('https://vimeo.com/76979871')).toEqual({ provider: 'VIMEO', videoId: '76979871' });
+  });
+
+  it('noto\'g\'ri va begona havolalar rad etiladi', () => {
+    expect(parseVideoUrl('https://www.youtube.com/watch?v=qisqa')).toBeNull();
+    expect(parseVideoUrl('https://evil.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+    expect(parseVideoUrl('javascript:alert(1)')).toBeNull();
+    expect(parseVideoUrl('https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+  });
+});
+
