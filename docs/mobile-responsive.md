@@ -68,3 +68,8 @@ Klasslar: `.card-grid-wrap` + `.card-grid` ([index.css](../frontend/src/styles/i
 - Testlar: frontend 34/34, build xatosiz, e2e rollar testi 36/36. Backend o'zgarmagan (oldingi natija 166/166).
 - Skrinshotlar: [screenshots/mobile/](screenshots/mobile/).
 
+## Tekshirilmagan / cheklovlar
+
+- Haqiqiy telefonda (iOS Safari, Android Chrome) tekshirilmagan, faqat brauzer emulyatsiyasida. Klaviatura ochilganda pastki menyuning yashirinishi kod darajasida qilingan, haqiqiy qurilmada sinalmagan.
+- Google OAuth tugmasi kalit sozlanmaganligi sababli haqiqiy kirish bilan tekshirilmagan; sahifa joylashuvi tekshirildi.
+- Sevimlilar sahifasi QA talabasida bo'sh edi, shuning uchun bo'sh holat tekshirildi. To'r katalog bilan bir xil komponent (`CourseGrid`).
