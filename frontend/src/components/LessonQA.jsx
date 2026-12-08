@@ -143,3 +143,58 @@ function Question({ q, onChanged }) {
         </ul>
       )}
 
+      {q.canAnswer && (
+        answering
+          ? <div className="mt-4"><TextBox placeholder="Javobingiz" submitText="Javob berish" autoFocus onCancel={() => setAnswering(false)} onSubmit={(t) => run(() => qaApi.answer(q.id, t), 'Javob yuborildi').then(() => setAnswering(false))} /></div>
+          : <button type="button" className="btn btn-soft btn-sm mt-3" onClick={() => setAnswering(true)}><Send className="size-4" /> Javob berish</button>
+      )}
+    </li>
+  );
+}
+
+export default function LessonQA({ lessonId, canAsk }) {
+  const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const list = useFetch(() => qaApi.list(lessonId, { filter, page }), [lessonId, filter, page]);
+
+  const ask = async (text) => {
+    try {
+      await qaApi.ask(lessonId, text);
+      toast.success("Savolingiz o'qituvchiga yuborildi");
+      setFilter('all');
+      setPage(1);
+      list.reload();
+    } catch (e) {
+      toast.error(e.code === 'EMAIL_NOT_VERIFIED' ? 'Savol berish uchun avval emailingizni tasdiqlang — sahifa yuqorisidagi «Xatni qayta yuborish» tugmasi orqali.' : e.message);
+      throw e;
+    }
+  };
+
+  return (
+    <section aria-labelledby="qa-title">
+      <h2 id="qa-title" className="sr-only">Savol-javob</h2>
+      {canAsk && (
+        <div className="mb-5">
+          <TextBox placeholder="Dars bo'yicha savolingizni yozing (kamida 10 ta belgi)..." submitText="Savol yuborish" onSubmit={ask} />
+        </div>
+      )}
+      <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Savollar filtri">
+        {FILTERS.filter(([k]) => canAsk || k !== 'mine').map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => { setFilter(k); setPage(1); }} className={cn('btn btn-sm', filter === k ? 'btn-primary' : 'btn-outline')}>{label}</button>
+        ))}
+      </div>
+      {list.loading && <div className="grid gap-3">{[1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-canvas" />)}</div>}
+      {!list.loading && list.error && <ErrorState error={list.error} onRetry={list.reload} />}
+      {!list.loading && !list.error && (
+        list.data?.length ? (
+          <>
+            <ul className="grid gap-3">{list.data.map((q) => <Question key={q.id} q={q} onChanged={list.reload} />)}</ul>
+            <Pagination meta={list.meta} onPage={setPage} />
+          </>
+        ) : (
+          <EmptyState icon={MessageCircleQuestion} title="Hozircha savol yo'q" text={canAsk ? "Tushunmagan joyingiz bo'lsa — birinchi bo'lib so'rang." : "Talabalar savol berganda shu yerda ko'rinadi."} />
+        )
+      )}
+    </section>
+  );
+}
