@@ -150,3 +150,39 @@ Qoidalar:
 
 Barcha tekshiruvlar **backendda** (`requireRole` middleware va egalik tekshiruvi). Frontenddagi yashirilgan menyular faqat qulaylik uchun.
 
+## Ma'lumotlar bazasi
+
+```mermaid
+erDiagram
+  users ||--o{ courses : "o'qituvchi (teacherId)"
+  categories ||--o{ courses : "categoryId"
+  courses ||--o{ lessons : "courseId"
+  users ||--o{ enrollments : "studentId"
+  courses ||--o{ enrollments : "courseId"
+  users ||--o{ lesson_progress : "studentId"
+  lessons ||--o{ lesson_progress : "lessonId"
+  users ||--o{ teacher_requests : "userId"
+  users ||--o{ password_reset_tokens : "userId"
+  users ||--o{ admin_audit_logs : "actorId / targetUserId"
+  users ||--o{ clubs : "rahbar (teacherId)"
+  clubs ||--o{ club_applications : "clubId"
+  users ||--o{ club_applications : "userId (ixtiyoriy) / reviewedById"
+```
+
+| Jadval | Asosiy maydonlar | Cheklovlar |
+|---|---|---|
+| `users` | firstName, lastName, email, passwordHash (Google akkauntda NULL), role, provider (PASSWORD/GOOGLE), googleSub, emailVerified, lastLoginAt, bio, avatarUrl, isActive | `lower(email)` UNIQUE, googleSub UNIQUE |
+| `categories` | name, slug | name, slug UNIQUE |
+| `courses` | title, slug, shortDescription, description, thumbnailUrl, level, status, teacherId, categoryId | slug UNIQUE; o'qituvchi/kategoriya o'chishi RESTRICT |
+| `lessons` | courseId, title, content, originalVideoUrl, videoProvider (YOUTUBE/VIMEO), videoId, durationMinutes, orderIndex, isPreview, isPublished | kurs o'chsa CASCADE |
+| `enrollments` | studentId, courseId, enrolledAt | UNIQUE(studentId, courseId) |
+| `lesson_progress` | studentId, lessonId, completedAt | UNIQUE(studentId, lessonId) |
+| `contact_messages` | name, email, subject, message, isRead | — |
+| `teacher_requests` | userId, expertise, experience, status, reviewedAt | foydalanuvchi o'chsa CASCADE |
+| `password_reset_tokens` | userId, tokenHash, expiresAt, usedAt | tokenHash UNIQUE; foydalanuvchi o'chsa CASCADE |
+| `admin_audit_logs` | actorId, targetUserId, action, oldValue, newValue, createdAt | RESTRICT (tarix o'chib ketmaydi) |
+| `clubs` | slug, title, description, teacherId, mode, scheduleText, locationText, minAge, maxAge, capacity, status, enrollmentOpen, isDemo | slug UNIQUE; CHECK capacity > 0 va yosh oralig'i |
+| `club_applications` | code, clubId, userId?, firstName, lastName, phone, email, ageGroup, note, consentAt, status, reviewedById, decisionNote | code UNIQUE; faol arizaga qisman UNIQUE (takror ariza yo'q) |
+
+To'liq sxema: [backend/prisma/schema.prisma](backend/prisma/schema.prisma)
+
