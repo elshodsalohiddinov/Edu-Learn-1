@@ -145,3 +145,66 @@ const AiAssistant = forwardRef(function AiAssistant({ ctx = {}, status = { loadi
   useEffect(() => () => ctrl.current?.abort(), []);
   useEffect(() => { if (active) setTimeout(() => input.current?.focus({ preventScroll: true }), 60); }, [active]);
 
+  const configured = status.data?.configured;
+
+  const send = async (action, message) => {
+    const msg = String(message || '').trim();
+    if (!msg || busy) return;
+    const history = messages.filter((m) => !m.error && !m.pending && m.content).slice(-HISTORY).map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
+    // Javob uchun bo'sh "yozilmoqda" xabari — bo'laklar shu xabarga qo'shiladi
+    setMessages((m) => [...m, { role: 'user', content: msg }, { role: 'assistant', content: '', pending: true }]);
+    setText('');
+    if (input.current) input.current.style.height = 'auto';
+    stick.current = true; setAway(false); // o'z savolini yuborgan foydalanuvchi javobni ko'rishi kerak
+    setBusy(true);
+    ctrl.current = new AbortController();
+    const patch = (fn) => setMessages((m) => (m.at(-1)?.pending ? [...m.slice(0, -1), fn(m.at(-1))] : m));
+    try {
+      const body = { action, message: msg.slice(0, 1500), history, page: ctx.page };
+      if (ctx.lessonId) Object.assign(body, { courseId: ctx.courseId, lessonId: ctx.lessonId });
+      else if (ctx.courseSlug) body.courseSlug = ctx.courseSlug;
+      else if (ctx.clubSlug) body.clubSlug = ctx.clubSlug;
+      const r = await aiApi.chatStream(body, {
+        signal: ctrl.current.signal,
+        onDelta: (v) => patch((last) => ({ ...last, content: last.content + v, searching: false })),
+        onTool: () => patch((last) => ({ ...last, searching: true })),
+      });
+      const cards = r.courses?.length ? r.courses : r.recommendations || [];
+      patch(() => ({ role: 'assistant', content: r.reply + (r.truncated ? '\n\n_(javob uzunligi chegarasiga yetdi — "davom eting" deb yozing)_' : ''), courses: cards.slice(0, 4), clubs: (r.clubs || []).slice(0, 3) }));
+    } catch (e) {
+      const canceled = e.name === 'AbortError' || e.code === 'ERR_CANCELED' || e.name === 'CanceledError';
+      setMessages((m) => {
+        const last = m.at(-1);
+        const base = last?.pending ? m.slice(0, -1) : m;
+        // Yozilib ulgurgan qism yo'qolmaydi
+        const partial = last?.pending && last.content ? [{ role: 'assistant', content: last.content + (canceled ? "\n\n_(to'xtatildi)_" : '') }] : [];
+        if (canceled && partial.length) return [...base, ...partial];
+        return [...base, ...partial, { role: 'assistant', content: canceled ? "To'xtatildi." : e.message, error: true, code: canceled ? 'CANCELED' : e.code, status: e.status }];
+      });
+      if (!canceled) onError?.(e.code);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Tashqaridan (masalan, dars sahifasidagi tugma) savol yuborish
+  useImperativeHandle(ref, () => ({
+    ask(action, message) {
+      if (configured) send(action, message);
+      else if (message) queued.current = [action, message];
+    },
+    focus: () => input.current?.focus(),
+    reset() {
+      ctrl.current?.abort();
+      setMessages([]);
+      setText('');
+    },
+  }));
+  useEffect(() => {
+    if (configured && queued.current) {
+      const [a, m] = queued.current;
+      queued.current = null;
+      send(a, m);
+    }
+  }, [configured]); // eslint-disable-line react-hooks/exhaustive-deps
+
