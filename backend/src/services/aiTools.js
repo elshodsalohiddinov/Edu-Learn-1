@@ -84,3 +84,9 @@ const TOOLS = [
   },
 ];
 
+const searchInput = z.object({
+  soz: z.string().max(120).default(''),
+  daraja: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
+});
+const courseInput = z.object({ slug: z.string().trim().min(1).max(160).regex(/^[a-z0-9-]+$/) });
+
