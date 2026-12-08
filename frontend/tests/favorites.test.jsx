@@ -56,3 +56,58 @@ describe('FavoriteButton', () => {
     expect(screen.queryByRole('button', { name: /Sevimli/ })).not.toBeInTheDocument();
   });
 
+  it('talaba bosganda darhol to\'ladi va API chaqiriladi', async () => {
+    mockAuth = { user: { id: 1, role: 'STUDENT' }, loading: false };
+    api.add.mockResolvedValue({ courseId: 7, isFavorite: true });
+    renderCard();
+    const btn = screen.getByRole('button', { name: 'Sevimlilarga qo\'shish' });
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute('aria-pressed', 'true'); // optimistic — javobni kutmasdan
+    await waitFor(() => expect(api.add).toHaveBeenCalledWith(7));
+    expect(screen.getByRole('button', { name: 'Sevimlilardan olib tashlash' })).toBeInTheDocument();
+  });
+
+  it('server xato qaytarsa holat orqaga qaytadi', async () => {
+    mockAuth = { user: { id: 1, role: 'STUDENT' }, loading: false };
+    api.add.mockRejectedValue(new Error('Server xatosi'));
+    renderCard();
+    const btn = screen.getByRole('button', { name: 'Sevimlilarga qo\'shish' });
+    await act(async () => { fireEvent.click(btn); });
+    await waitFor(() => expect(btn).toHaveAttribute('aria-pressed', 'false'));
+  });
+
+  it('saqlangan kursni olib tashlaydi', async () => {
+    mockAuth = { user: { id: 1, role: 'STUDENT' }, loading: false };
+    api.remove.mockResolvedValue({});
+    renderCard({ ...course, isFavorite: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Sevimlilardan olib tashlash' }));
+    await waitFor(() => expect(api.remove).toHaveBeenCalledWith(7));
+  });
+});
+
+describe('Sevimlilar sahifasi', () => {
+  const renderPage = () => render(<MemoryRouter><FavoritesProvider><Favorites /></FavoritesProvider></MemoryRouter>);
+
+  it('bo\'sh holatda tushuntirish va havola ko\'rsatadi', async () => {
+    mockAuth = { user: { id: 1, role: 'STUDENT' }, loading: false };
+    api.list.mockResolvedValue({ data: [], meta: { page: 1, limit: 12, total: 0, totalPages: 0 } });
+    renderPage();
+    expect(await screen.findByText('Hozircha saqlangan kurslar yo\'q')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Kurslarni ko'rish/ })).toHaveAttribute('href', '/student/courses');
+  });
+
+  it('saqlangan kurslarni chiqaradi', async () => {
+    mockAuth = { user: { id: 1, role: 'STUDENT' }, loading: false };
+    api.list.mockResolvedValue({ data: [{ ...course, isFavorite: true }], meta: { page: 1, limit: 12, total: 1, totalPages: 1 } });
+    renderPage();
+    expect(await screen.findByText('React asoslari')).toBeInTheDocument();
+    expect(screen.getByText('1 ta saqlangan kurs')).toBeInTheDocument();
+  });
+
+  it('xatoda qayta urinish tugmasi bor', async () => {
+    mockAuth = { user: { id: 1, role: 'STUDENT' }, loading: false };
+    api.list.mockRejectedValue(Object.assign(new Error('Server bilan aloqa yo\'q'), { status: 0 }));
+    renderPage();
+    expect(await screen.findByText(/Server bilan aloqa/)).toBeInTheDocument();
+  });
+});
