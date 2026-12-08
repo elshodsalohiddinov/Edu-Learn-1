@@ -16,3 +16,13 @@ EduLearn — onlayn kurslar platformasi:
 
 Login sahifasida rol tanlash yo'q. Talaba va o'qituvchilar `/login` sahifasida email + parol yoki **Google** orqali kiradi, rol esa bazadagi `role` maydonidan olinadi. Administrator alohida **`/admin/login`** ("EduLearn Control Center") sahifasidan kiradi.
 
+## Texnologiyalar
+
+| Qism | Texnologiyalar |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router, Axios, React Hook Form + Zod, Recharts, lucide-react, react-hot-toast |
+| Backend | Node.js, Express 5, Prisma ORM 7, Zod, JWT (HttpOnly cookie), bcryptjs, helmet, cors, express-rate-limit |
+| Ma'lumotlar bazasi | PostgreSQL. Lokalda `embedded-postgres` orqali ishlaydi, o'rnatish shart emas |
+| Testlar | Vitest + Supertest (backend, 185 ta), Vitest + React Testing Library (frontend, 52 ta), e2e skript (36 ta tekshiruv) |
+| ULTRA 5.0 | Google Gemini REST (`fetch`) yoki `@anthropic-ai/sdk` (AI ustoz), `pdfkit` + DejaVu shrifti (sertifikat PDF), `multer` (materiallar), YouTube/Vimeo oEmbed (video tekshiruvi) |
+
