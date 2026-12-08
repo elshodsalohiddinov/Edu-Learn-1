@@ -141,23 +141,26 @@ export default function CourseCatalog() {
         })}
       </div>
 
-      <div className="mt-6">
-        {courses.loading && <SkeletonGrid />}
+      <div className="mt-5">
+        {courses.loading && <SkeletonGrid variant="course" count={8} />}
         {!courses.loading && courses.error && <ErrorState error={courses.error} onRetry={courses.reload} />}
         {!courses.loading && !courses.error && (
           <>
-            <p className="mb-4 text-sm text-muted" aria-live="polite">{courses.meta?.total ?? 0} ta kurs topildi</p>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-muted" aria-live="polite">{courses.meta?.total ?? 0} ta kurs topildi</p>
+              {anyFilter && <button type="button" className="btn btn-ghost btn-sm" onClick={reset}><X className="size-4" /> Filtrlarni tozalash</button>}
+            </div>
             {courses.data?.length ? (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <CourseGrid>
                 {courses.data.map((c) => <CourseCard key={c.id} course={c} />)}
-              </div>
+              </CourseGrid>
             ) : (
               <div className="card">
                 <EmptyState
                   icon={SearchX}
                   title="Kurs topilmadi"
                   text="Boshqa so'z bilan qidirib ko'ring yoki filtrlarni tozalang."
-                  action={<button type="button" className="btn btn-outline" onClick={() => { setSearch(''); setParams({}); }}>Filtrlarni tozalash</button>}
+                  action={<button type="button" className="btn btn-outline" onClick={reset}>Filtrlarni tozalash</button>}
                 />
               </div>
             )}
