@@ -37,3 +37,8 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 - **SOZLASH KERAK:** SMTP. Sozlanmagan bo'lsa development'da havola server konsoliga chiqadi; foydalanuvchiga "xat yuborilmadi" deb halol aytiladi.
 - Bu funksiyadan oldin ro'yxatdan o'tganlar "tasdiqlangan" deb belgilandi (migratsiya).
 
+## 9. AI yordamchi
+- Anthropic Claude API (`@anthropic-ai/sdk`, model `claude-opus-5-5`, `effort: low`, xavfsizlik rad etsa server tomonidagi fallback). Dars sahifasida yon panel (telefonda to'liq ekran) va alohida sahifa. Tugmalar: "Mavzuni tushuntir", "Test tuzib ber", "O'qish rejasini tuz", "Yana misol", "Kurs tavsiya qil".
+- Kontekst: kurs, darslar ro'yxati, joriy dars matni, talaba progressi — kirish huquqi tekshirilgandan keyin. Kurs tavsiyalari bazadan (AI o'ylab topgan havola emas). Javob xavfsiz markdown bilan ko'rsatiladi (HTML bajarilmaydi, havolalar bosilmaydi).
+- **SOZLASH KERAK:** `AI_API_KEY`. Kalit yo'q — "AI yordamchi hozircha sozlanmagan", hech qanday soxta javob yo'q. Haqiqiy API bilan javob olish **tekshirilmagan** (kalit yo'q); avtomatik testlar soxta mijoz bilan so'rov shaklini va xatolarni tekshiradi.
+
