@@ -96,3 +96,29 @@ async function listForCourse(req, res) {
   })), { meta: { canManage: false } });
 }
 
+// GET /api/v1/students/me/quizzes — yozilgan kurslardagi barcha nashr qilingan testlar va holati
+async function mine(req, res) {
+  const quizzes = await prisma.quiz.findMany({
+    where: { isPublished: true, course: { status: 'PUBLISHED', enrollments: { some: { studentId: req.user.id } } } },
+    orderBy: [{ courseId: 'asc' }, { createdAt: 'asc' }],
+    include: { course: { select: { id: true, title: true, slug: true } }, _count: { select: { questions: true } } },
+  });
+  for (const q of quizzes) await closeExpired(q, req.user.id);
+  const attempts = await prisma.quizAttempt.findMany({ where: { userId: req.user.id, quizId: { in: quizzes.map((q) => q.id) } }, orderBy: { startedAt: 'asc' } });
+  sendSuccess(res, quizzes.map((q) => ({
+    id: q.id, title: q.title, description: q.description, passPercent: q.passPercent, maxAttempts: q.maxAttempts,
+    timeLimitMinutes: q.timeLimitMinutes, isFinal: q.isFinal, questionCount: q._count.questions, course: q.course,
+    ...summary(q, attempts.filter((a) => a.quizId === q.id)),
+  })));
+}
+
+// GET /api/v1/teacher/quizzes — o'qituvchining barcha kurslaridagi testlar (admin — hammasi)
+async function teacherList(req, res) {
+  const where = req.user.role === 'SUPER_ADMIN' ? {} : { course: { teacherId: req.user.id } };
+  const quizzes = await prisma.quiz.findMany({
+    where, orderBy: { createdAt: 'desc' },
+    include: { course: { select: { id: true, title: true } }, _count: { select: { questions: true, attempts: true } } },
+  });
+  sendSuccess(res, quizzes.map((q) => ({ ...toManage(q), course: q.course })));
+}
+
