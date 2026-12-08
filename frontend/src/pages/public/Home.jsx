@@ -167,7 +167,7 @@ export default function Home() {
               ['Darslar', stats.data?.lessons, PlayCircle, 'bg-amber-50 text-amber-600'],
             ].map(([label, n, Icon, cls]) => (
               <div key={label} className={`flex items-center gap-3 rounded-2xl p-4 ${cls}`}>
-                <span className="grid size-11 place-items-center rounded-full bg-white/80"><Icon className="size-5" aria-hidden="true" /></span>
+                <span className="grid size-11 place-items-center rounded-full bg-surface/80"><Icon className="size-5" aria-hidden="true" /></span>
                 <span><span className="block text-2xl font-bold text-ink tabular-nums">{n ?? '—'}</span><span className="text-sm text-ink/70">{label}</span></span>
               </div>
             ))}
