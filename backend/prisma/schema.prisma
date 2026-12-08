@@ -156,9 +156,15 @@ model Lesson {
   durationMinutes  Int            @default(10)
   orderIndex       Int
   // isPreview = true bo'lsa dars matnini kursga yozilmagan odam ham ko'ra oladi
-  isPreview       Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  isPreview        Boolean        @default(false)
+  // Nashr qilinmagan dars talabalarga ko'rinmaydi (faqat o'qituvchi va admin ko'radi)
+  isPublished      Boolean        @default(true)
+  // Video manbasi haqida (atributsiya): asl nomi, muallif/kanal va video tili (masalan "en", "ru", "uz")
+  videoTitle       String?        @db.VarChar(200)
+  videoAuthor      String?        @db.VarChar(120)
+  videoLanguage    String?        @db.VarChar(10)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   // Kurs o'chirilsa uning darslari ham o'chadi
   course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
