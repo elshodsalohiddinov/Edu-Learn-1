@@ -37,3 +37,14 @@ Boshqa o'tishlar (masalan, rad etilganni qabul qilish) — **409**.
 - **Ma'lumot o'chmaydi:** arizasi bor to'garakni o'chirib bo'lmaydi — u arxivga o'tadi (arizalar saqlanadi).
 - **Shaxsiy ma'lumot:** telefon raqami faqat rahbar va adminga ko'rinadi. AI ustoz to'garaklarni qidiradi, lekin arizalar va telefonlarni ko'rmaydi.
 
+## 5. Ma'lumotlar bazasi
+
+Migratsiya: `backend/prisma/migrations/20261204072536_ultra6_clubs` — **faqat qo'shuvchi** (mavjud jadvallar o'zgarmagan, oldin zaxira nusxa olingan: `backend/backups/`; migratsiyadan oldin va keyin jadvallardagi qatorlar soni bir xil).
+
+| Jadval | Asosiy maydonlar | Cheklovlar |
+|---|---|---|
+| `clubs` | slug, title, shortDescription, description, categoryId, teacherId, coverUrl, mode (ONLINE/OFFLINE/HYBRID), locationText, scheduleText, minAge, maxAge, capacity, status (DRAFT/PUBLISHED/ARCHIVED), enrollmentOpen, isDemo | slug UNIQUE; CHECK capacity > 0, 3 ≤ yosh ≤ 99, minAge ≤ maxAge |
+| `club_applications` | code, clubId, userId?, firstName, lastName, phone, email, ageGroup, note, consentAt, dedupeKey, status, reviewedById, reviewedAt, decisionNote | code UNIQUE; qisman UNIQUE (clubId, dedupeKey) va (clubId, userId) — faqat PENDING/APPROVED uchun |
+
+Namuna to'garaklar (faqat development uchun): `npm run seed:demo-clubs --prefix backend` — 6 ta, "Namuna" belgisi bilan (`isDemo`). Production'da avtomatik ishga tushmaydi.
+
