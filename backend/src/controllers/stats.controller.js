@@ -30,3 +30,12 @@ function lastMonths(n) {
   return out;
 }
 
+// Bugundan (yoki kechadan) orqaga ketma-ket faol kunlar soni
+function streak(daySet) {
+  const days = lastDays(366).reverse();
+  let i = daySet.has(days[0].key) ? 0 : 1; // bugun hali o'qimagan bo'lsa ham kechagi seriya uzilmaydi
+  let n = 0;
+  for (; i < days.length && daySet.has(days[i].key); i++) n++;
+  return n;
+}
+
