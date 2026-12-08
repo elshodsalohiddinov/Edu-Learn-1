@@ -57,37 +57,44 @@ async function unpublishIfEmpty(courseId) {
 async function listByCourse(req, res) {
   const { courseId } = req.valid.params;
   const course = await findVisibleCourse(req.user, courseId);
-  const hasAccess = canManage(req.user, course) || (await isEnrolled(req.user?.id, courseId));
+  const manager = canManage(req.user, course);
+  const hasAccess = manager || (await isEnrolled(req.user?.id, courseId));
 
-  const lessons = await prisma.lesson.findMany({ where: { courseId }, orderBy: ORDER });
-  const items = lessons.map((l) => {
-    const open = hasAccess || l.isPreview;
-    return {
-      id: l.id,
-      courseId: l.courseId,
-      title: l.title,
-      durationMinutes: l.durationMinutes,
-      orderIndex: l.orderIndex,
-      isPreview: l.isPreview,
-      locked: !open,
-      content: open ? l.content : null,
-      videoUrl: open ? l.videoUrl : null,
-    };
+  const lessons = await prisma.lesson.findMany({
+    where: manager ? { courseId } : { courseId, isPublished: true },
+    orderBy: ORDER,
   });
+  const items = lessons.map((l) => toLesson(l, hasAccess || l.isPreview));
   sendSuccess(res, items, { meta: { hasAccess } });
 }
 
 // POST /api/v1/courses/:courseId/lessons — faqat kurs egasi (yoki admin)
+// Dars nashr qilingan (va kurs ham nashr qilingan) bo'lsa — kursga yozilgan talabalarga "yangi dars" xabari.
+// dedupeKey sababli dars qayta-qayta yashirilib/nashr qilinsa ham xabar bir marta boradi.
+async function announceLesson(lesson) {
+  if (!lesson.isPublished) return;
+  const course = await prisma.course.findUnique({ where: { id: lesson.courseId }, select: { id: true, title: true, status: true, enrollments: { select: { studentId: true } } } });
+  if (!course || course.status !== 'PUBLISHED' || !course.enrollments.length) return;
+  await notifySafe(course.enrollments.map((e) => e.studentId), {
+    type: 'NEW_LESSON',
+    title: `Yangi dars: ${lesson.title}`,
+    body: `«${course.title}» kursiga yangi dars qo'shildi.`,
+    link: `/student/learn/${course.id}/${lesson.id}`,
+    dedupeKey: `lesson-published:${lesson.id}`,
+  });
+}
+
 async function create(req, res) {
   const { courseId } = req.valid.params;
   await findManageableCourse(req.user, courseId);
-  const data = req.valid.body;
+  const data = toData(req.valid.body);
   if (!data.orderIndex) {
     const last = await prisma.lesson.aggregate({ where: { courseId }, _max: { orderIndex: true } });
     data.orderIndex = (last._max.orderIndex || 0) + 1;
   }
   const lesson = await prisma.lesson.create({ data: { ...data, courseId } });
-  sendSuccess(res, lesson, { status: 201 });
+  await announceLesson(lesson);
+  sendSuccess(res, toLesson(lesson), { status: 201 });
 }
 
 async function findManageableLesson(user, lessonId) {
@@ -100,11 +107,12 @@ async function findManageableLesson(user, lessonId) {
 // PATCH /api/v1/lessons/:lessonId
 async function update(req, res) {
   const { lessonId } = req.valid.params;
-  const data = req.valid.body;
-  if (!Object.keys(data).length) throw ApiError.unprocessable('O\'zgartirish uchun maydon yuborilmadi');
+  if (!Object.keys(req.valid.body).length) throw ApiError.unprocessable('O\'zgartirish uchun maydon yuborilmadi');
   await findManageableLesson(req.user, lessonId);
-  const lesson = await prisma.lesson.update({ where: { id: lessonId }, data });
-  sendSuccess(res, lesson);
+  const lesson = await prisma.lesson.update({ where: { id: lessonId }, data: toData(req.valid.body) });
+  await announceLesson(lesson);
+  if (lesson.isPublished === false) await unpublishIfEmpty(lesson.courseId);
+  sendSuccess(res, toLesson(lesson));
 }
 
 // DELETE /api/v1/lessons/:lessonId
@@ -112,10 +120,7 @@ async function remove(req, res) {
   const { lessonId } = req.valid.params;
   const lesson = await findManageableLesson(req.user, lessonId);
   await prisma.lesson.delete({ where: { id: lessonId } });
-  // Nashr qilingan kursda dars qolmasa — u qoralamaga qaytadi (darssiz kurs katalogda ko'rinmasin)
-  if ((await prisma.lesson.count({ where: { courseId: lesson.courseId } })) === 0) {
-    await prisma.course.updateMany({ where: { id: lesson.courseId, status: 'PUBLISHED' }, data: { status: 'DRAFT' } });
-  }
+  await unpublishIfEmpty(lesson.courseId);
   res.status(204).end();
 }
 
@@ -133,7 +138,7 @@ async function reorder(req, res) {
   // Hammasi bitta tranzaksiyada: yo hammasi o'zgaradi, yo hech biri
   await prisma.$transaction(lessonIds.map((lid, i) => prisma.lesson.update({ where: { id: lid }, data: { orderIndex: i + 1 } })));
   const lessons = await prisma.lesson.findMany({ where: { courseId }, orderBy: ORDER });
-  sendSuccess(res, lessons);
+  sendSuccess(res, lessons.map((l) => toLesson(l)));
 }
 
 module.exports = { listByCourse, create, update, remove, reorder };
