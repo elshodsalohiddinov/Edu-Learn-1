@@ -77,3 +77,43 @@ function toMaterial(m) {
   };
 }
 
+// GET /api/v1/lessons/:lessonId/materials
+async function list(req, res) {
+  const { lessonId } = req.valid.params;
+  const { manager } = await lessonAccess(req.user, lessonId);
+  const rows = await prisma.lessonMaterial.findMany({ where: { lessonId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+  sendSuccess(res, rows.map(toMaterial), { meta: { canManage: manager } });
+}
+
+async function requireManager(user, lessonId) {
+  const access = await lessonAccess(user, lessonId);
+  if (!access.manager) throw ApiError.forbidden('Materialni faqat kurs o\'qituvchisi yoki admin qo\'sha oladi');
+  return access;
+}
+
+// POST /api/v1/lessons/:lessonId/materials/link
+async function addLink(req, res) {
+  const { lessonId } = req.valid.params;
+  await requireManager(req.user, lessonId);
+  const m = await prisma.lessonMaterial.create({ data: { lessonId, kind: 'LINK', title: req.valid.body.title, url: req.valid.body.url } });
+  sendSuccess(res, toMaterial(m), { status: 201 });
+}
+
+// POST /api/v1/lessons/:lessonId/materials/file  (multipart: file, title)
+async function addFile(req, res) {
+  const { lessonId } = req.valid.params;
+  await requireManager(req.user, lessonId);
+  if (!req.file) throw ApiError.unprocessable('Fayl tanlanmagan', [{ field: 'file', message: 'Fayl tanlang' }]);
+  const ext = checkFile(req.file);
+  const title = String(req.body?.title || '').trim().slice(0, 150) || safeName(req.file.originalname);
+  const storedName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
+  await fs.mkdir(UPLOAD_DIR, { recursive: true });
+  await fs.writeFile(path.join(UPLOAD_DIR, storedName), req.file.buffer, { flag: 'wx' });
+  const m = await prisma.lessonMaterial.create({
+    data: {
+      lessonId, kind: 'FILE', title, fileName: safeName(req.file.originalname), storedName, mimeType: req.file.mimetype, sizeBytes: req.file.size,
+    },
+  });
+  sendSuccess(res, toMaterial(m), { status: 201 });
+}
+
