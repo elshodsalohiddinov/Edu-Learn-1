@@ -196,7 +196,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container-page mt-16">
+      <section className="container-page mt-10 sm:mt-16">
         <SectionHead icon={Sparkles} title="Nega aynan EduLearn?" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
