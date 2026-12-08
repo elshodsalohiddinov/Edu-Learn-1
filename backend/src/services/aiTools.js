@@ -352,3 +352,23 @@ function createToolRunner(user) {
   };
 }
 
+// AI ustozning ish doirasi — bazadagi yo'nalishlar (kategoriyalar) va nashr qilingan to'garaklar.
+// Har so'rovda modelga beriladi: yangi kategoriya yoki to'garak qo'shilsa, AI uni darhol "o'z sohasi" deb biladi.
+// Bir daqiqa keshlanadi (har xabarda bazaga ortiqcha so'rov yubormaslik uchun).
+let scopeCache = null;
+async function platformScope() {
+  if (scopeCache && scopeCache.until > Date.now()) return scopeCache.value;
+  const [categories, clubs] = await Promise.all([
+    prisma.category.findMany({ orderBy: { name: 'asc' }, select: { name: true, slug: true, _count: { select: { courses: { where: { status: 'PUBLISHED' } } } } } }),
+    prisma.club.findMany({ where: { status: 'PUBLISHED' }, select: { title: true, slug: true }, orderBy: { title: 'asc' }, take: 30 }),
+  ]);
+  // Kursi yo'q kategoriya soha hisoblanmaydi — faqat haqiqatda o'qitilayotgan yo'nalishlar.
+  // Havolalar: yo'nalish — katalog shu kategoriya filtri bilan, to'garak — o'z sahifasi
+  const value = {
+    yonalishlar: categories.filter((c) => c._count.courses > 0).map((c) => ({ nomi: c.name, kurslar: c._count.courses, url: `/courses?category=${c.slug}` })),
+    togaraklar: clubs.map((c) => ({ nomi: c.title, url: `/clubs/${c.slug}` })),
+  };
+  scopeCache = { value, until: Date.now() + 60_000 };
+  return value;
+}
+
