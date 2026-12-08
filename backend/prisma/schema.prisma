@@ -37,24 +37,57 @@ enum CourseStatus {
   ARCHIVED
 }
 
+// Akkaunt qanday ochilgan: parol bilan yoki Google orqali
+enum AuthProvider {
+  PASSWORD
+  GOOGLE
+}
+
 model User {
-  id           Int      @id @default(autoincrement())
-  firstName    String   @db.VarChar(60)
-  lastName     String   @db.VarChar(60)
-  email        String   @unique @db.VarChar(120)
-  passwordHash String
-  role         Role     @default(STUDENT)
-  bio          String?  @db.VarChar(300)
-  avatarUrl    String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                Int          @id @default(autoincrement())
+  firstName         String       @db.VarChar(60)
+  lastName          String       @db.VarChar(60)
+  // Email doim kichik harfda saqlanadi. Bazada qo'shimcha lower(email) UNIQUE indeksi bor (migratsiyada),
+  // shuning uchun Test@Gmail.com va test@gmail.com ikki xil akkaunt bo'la olmaydi.
+  email             String       @unique @db.VarChar(120)
+  // Faqat Google orqali ochilgan akkauntda parol bo'lmaydi (null)
+  passwordHash      String?
+  provider          AuthProvider @default(PASSWORD)
+  // Google akkauntining o'zgarmas ID si ("sub"). Bitta Google akkaunt faqat bitta foydalanuvchiga ulanadi.
+  googleSub         String?      @unique @db.VarChar(64)
+  emailVerified     Boolean      @default(false)
+  role              Role         @default(STUDENT)
+  bio               String?      @db.VarChar(300)
+  avatarUrl         String?
+  isActive          Boolean      @default(true)
+  lastLoginAt       DateTime?
+  // Parol o'zgargan vaqt: bundan OLDIN berilgan JWT'lar yaroqsiz bo'ladi (eski sessiyalar chiqib ketadi)
+  passwordChangedAt DateTime?
+  // Parol almashsa 1 ga oshadi — eski JWT (boshqa versiya) darhol yaroqsiz bo'ladi
+  tokenVersion      Int          @default(0)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
   // O'qituvchi kurslari. Kursi bor o'qituvchini o'chirib bo'lmaydi (Restrict).
-  courses         Course[]         @relation("TeacherCourses")
+  courses         Course[]                 @relation("TeacherCourses")
   enrollments     Enrollment[]
   progress        LessonProgress[]
   teacherRequests TeacherRequest[]
+  resetTokens     PasswordResetToken[]
+  auditActions    AdminAuditLog[]          @relation("AuditActor")
+  auditTargets    AdminAuditLog[]          @relation("AuditTarget")
+  favorites       FavoriteCourse[]
+  questions       LessonQuestion[]
+  answers         LessonAnswer[]
+  verifyTokens    EmailVerificationToken[]
+  quizAttempts    QuizAttempt[]
+  certificates    Certificate[]
+  reviews         CourseReview[]
+  notifications   Notification[]
+  // To'garaklar: o'qituvchiga biriktirilgan to'garaklar (faqat admin biriktiradi), yuborilgan va ko'rib chiqilgan arizalar
+  clubs              Club[]            @relation("TeacherClubs")
+  clubApplications   ClubApplication[] @relation("ClubApplicant")
+  reviewedClubApps   ClubApplication[] @relation("ClubReviewer")
 
   @@index([role])
   @@map("users")
@@ -67,6 +100,7 @@ model Category {
   createdAt DateTime @default(now())
 
   courses Course[]
+  clubs   Club[]
 
   @@map("categories")
 }
@@ -82,14 +116,20 @@ model Course {
   status           CourseStatus @default(DRAFT)
   teacherId        Int
   categoryId       Int
+  // Demo (namuna) kurs: faqat development uchun seed:video-lessons yaratadi
+  isDemo           Boolean      @default(false)
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  teacher     User         @relation("TeacherCourses", fields: [teacherId], references: [id], onDelete: Restrict)
+  teacher      User             @relation("TeacherCourses", fields: [teacherId], references: [id], onDelete: Restrict)
   // Kurslari bor kategoriyani o'chirib bo'lmaydi — avval kurslarni boshqa kategoriyaga o'tkazish kerak.
-  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  lessons     Lesson[]
-  enrollments Enrollment[]
+  category     Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  lessons      Lesson[]
+  enrollments  Enrollment[]
+  favoritedBy  FavoriteCourse[]
+  quizzes      Quiz[]
+  certificates Certificate[]
+  reviews      CourseReview[]
 
   @@index([status])
   @@index([teacherId])
@@ -97,22 +137,40 @@ model Course {
   @@map("courses")
 }
 
+// Qo'llab-quvvatlanadigan video xizmatlari. Ixtiyoriy iframe qabul qilinmaydi.
+enum VideoProvider {
+  YOUTUBE
+  VIMEO
+}
+
 model Lesson {
-  id              Int      @id @default(autoincrement())
-  courseId        Int
-  title           String   @db.VarChar(150)
-  content         String
-  videoUrl        String?
-  durationMinutes Int      @default(10)
-  orderIndex      Int
+  id               Int            @id @default(autoincrement())
+  courseId         Int
+  title            String         @db.VarChar(150)
+  content          String
+  // Video: o'qituvchi kiritgan asl havola + undan ajratilgan xizmat va video ID.
+  // Frontend iframe manzilini faqat provider + videoId dan yasaydi (foydalanuvchi URL'i iframe'ga qo'yilmaydi).
+  originalVideoUrl String?
+  videoProvider    VideoProvider?
+  videoId          String?        @db.VarChar(32)
+  durationMinutes  Int            @default(10)
+  orderIndex       Int
   // isPreview = true bo'lsa dars matnini kursga yozilmagan odam ham ko'ra oladi
-  isPreview       Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  isPreview        Boolean        @default(false)
+  // Nashr qilinmagan dars talabalarga ko'rinmaydi (faqat o'qituvchi va admin ko'radi)
+  isPublished      Boolean        @default(true)
+  // Video manbasi haqida (atributsiya): asl nomi, muallif/kanal va video tili (masalan "en", "ru", "uz")
+  videoTitle       String?        @db.VarChar(200)
+  videoAuthor      String?        @db.VarChar(120)
+  videoLanguage    String?        @db.VarChar(10)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   // Kurs o'chirilsa uning darslari ham o'chadi
-  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  progress LessonProgress[]
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress  LessonProgress[]
+  questions LessonQuestion[]
+  materials LessonMaterial[]
 
   @@index([courseId, orderIndex])
   @@map("lessons")
@@ -183,4 +241,374 @@ model TeacherRequest {
   @@index([status])
   @@index([userId])
   @@map("teacher_requests")
+}
+
+// Parolni tiklash tokeni. Bazada tokenning o'zi emas, faqat SHA-256 hash'i saqlanadi:
+// baza o'g'irlansa ham undan foydalanib bo'lmaydi. Token bir martalik va qisqa muddatli.
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+// Super admin amallari tarixi: kim, kimning rolini yoki holatini, qachon o'zgartirdi.
+// Foydalanuvchi API orqali o'chirilmaydi, shuning uchun tarix yo'qolmaydi (Restrict).
+model AdminAuditLog {
+  id           Int      @id @default(autoincrement())
+  actorId      Int
+  targetUserId Int?
+  // ROLE_CHANGE, STATUS_CHANGE, TEACHER_REQUEST_APPROVED, TEACHER_REQUEST_REJECTED
+  action       String   @db.VarChar(40)
+  oldValue     String?  @db.VarChar(100)
+  newValue     String?  @db.VarChar(100)
+  createdAt    DateTime @default(now())
+
+  actor  User  @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  target User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([targetUserId])
+  @@map("admin_audit_logs")
+}
+
+// Sevimli kurslar: foydalanuvchi kursni "yurakcha" bilan saqlaydi.
+// UNIQUE(userId, courseId) — bitta kurs bir foydalanuvchida ikki marta saqlanmaydi (tez ikki marta bosilsa ham).
+// Foydalanuvchi yoki kurs o'chsa, uning sevimlilar yozuvlari ham o'chadi (Cascade) — boshqa jadvallarga ta'sir qilmaydi.
+model FavoriteCourse {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  courseId  Int
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([userId, createdAt])
+  @@index([courseId])
+  @@map("favorite_courses")
+}
+
+// ================= ULTRA 5.0 =================
+
+// Foydalanuvchi yozgan kontent holati: HIDDEN — moderator (o'qituvchi/admin) yashirgan
+enum ContentStatus {
+  VISIBLE
+  HIDDEN
+}
+
+// Dars bo'yicha savol (talaba beradi)
+model LessonQuestion {
+  id        Int           @id @default(autoincrement())
+  lessonId  Int
+  userId    Int
+  text      String        @db.VarChar(2000)
+  status    ContentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  lesson  Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers LessonAnswer[]
+
+  @@index([lessonId, createdAt])
+  @@index([userId])
+  @@map("lesson_questions")
+}
+
+// Savolga javob (kurs o'qituvchisi yoki admin yozadi)
+model LessonAnswer {
+  id         Int           @id @default(autoincrement())
+  questionId Int
+  userId     Int
+  text       String        @db.VarChar(2000)
+  status     ContentStatus @default(VISIBLE)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  question LessonQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@map("lesson_answers")
+}
+
+// Email tasdiqlash tokeni: bazada faqat SHA-256 hash saqlanadi, bir martalik, muddatli
+model EmailVerificationToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("email_verification_tokens")
+}
+
+// Kurs testi (quiz). isFinal = true bo'lsa sertifikat olish uchun shu testdan o'tish shart
+model Quiz {
+  id               Int      @id @default(autoincrement())
+  courseId         Int
+  title            String   @db.VarChar(150)
+  description      String   @default("") @db.VarChar(1000)
+  passPercent      Int      @default(70)
+  // 0 — cheklanmagan urinishlar
+  maxAttempts      Int      @default(3)
+  // null — vaqt cheklanmagan
+  timeLimitMinutes Int?
+  isFinal          Boolean  @default(false)
+  isPublished      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([courseId])
+  @@map("quizzes")
+}
+
+model QuizQuestion {
+  id         Int    @id @default(autoincrement())
+  quizId     Int
+  text       String @db.VarChar(1000)
+  orderIndex Int
+
+  quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options QuizOption[]
+
+  @@index([quizId, orderIndex])
+  @@map("quiz_questions")
+}
+
+// Javob varianti. isCorrect talabaga test topshirilmaguncha HECH QACHON yuborilmaydi
+model QuizOption {
+  id         Int     @id @default(autoincrement())
+  questionId Int
+  text       String  @db.VarChar(300)
+  isCorrect  Boolean @default(false)
+  orderIndex Int
+
+  question QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("quiz_options")
+}
+
+// Test urinishi: boshlanganda yaratiladi (vaqtni server hisoblaydi), topshirilganda baholanadi
+model QuizAttempt {
+  id          Int       @id @default(autoincrement())
+  quizId      Int
+  userId      Int
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+  correct     Int       @default(0)
+  total       Int       @default(0)
+  percent     Int       @default(0)
+  passed      Boolean   @default(false)
+  // [{ questionId, optionId }] — talaba tanlagan javoblar
+  answers     Json?
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([quizId, userId])
+  @@map("quiz_attempts")
+}
+
+// Kursni tugatganlik sertifikati (EduLearn ichki sertifikati, davlat hujjati emas)
+model Certificate {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(32)
+  userId      Int
+  courseId    Int
+  // Berilgan paytdagi ism va kurs nomi (keyin o'zgarsa ham sertifikat o'zgarmaydi)
+  fullName    String   @db.VarChar(130)
+  courseTitle String   @db.VarChar(150)
+  issuedAt    DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@map("certificates")
+}
+
+// Kurs bahosi va sharhi: bitta talaba — bitta kursga bitta sharh
+model CourseReview {
+  id        Int           @id @default(autoincrement())
+  courseId  Int
+  userId    Int
+  rating    Int
+  comment   String        @default("") @db.VarChar(1000)
+  status    ContentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId, status])
+  @@map("course_reviews")
+}
+
+enum MaterialKind {
+  LINK
+  FILE
+}
+
+// Dars materiali: tekshirilgan HTTPS havola yoki yuklangan fayl (PDF, taqdimot, arxiv)
+model LessonMaterial {
+  id         Int          @id @default(autoincrement())
+  lessonId   Int
+  title      String       @db.VarChar(150)
+  kind       MaterialKind
+  url        String?      @db.VarChar(500)
+  fileName   String?      @db.VarChar(200)
+  storedName String?      @unique @db.VarChar(80)
+  mimeType   String?      @db.VarChar(120)
+  sizeBytes  Int?
+  createdAt  DateTime     @default(now())
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+  @@map("lesson_materials")
+}
+
+enum NotificationType {
+  CLUB_APPLICATION_NEW
+  CLUB_APPLICATION_DECIDED
+  NEW_LESSON
+  NEW_QUESTION
+  QUESTION_ANSWERED
+  ROLE_CHANGED
+  ENROLLED
+  QUIZ_GRADED
+  CERTIFICATE_ISSUED
+}
+
+// Sayt ichidagi bildirishnoma. dedupeKey — bir hodisa uchun takroriy xabar yaratilmasin
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  type      NotificationType
+  title     String           @db.VarChar(200)
+  body      String           @default("") @db.VarChar(500)
+  link      String?          @db.VarChar(300)
+  dedupeKey String?          @db.VarChar(120)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+// ================= TO'GARAKLAR =================
+// Kurs — videodarslar va progress; to'garak — muntazam jonli mashg'ulot, jadval, joylar soni, rahbar va ariza.
+
+enum ClubMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
+
+enum ClubStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ClubApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model Club {
+  id               Int        @id @default(autoincrement())
+  slug             String     @unique @db.VarChar(140)
+  title            String     @db.VarChar(120)
+  shortDescription String     @db.VarChar(220)
+  description      String     @db.Text
+  categoryId       Int?
+  // Rahbar o'qituvchi — faqat SUPER_ADMIN biriktiradi
+  teacherId        Int?
+  coverUrl         String?    @db.VarChar(500)
+  mode             ClubMode   @default(OFFLINE)
+  locationText     String?    @db.VarChar(200)
+  // Jadval matn ko'rinishida (masalan "Dushanba, Chorshanba 16:00–17:30"); vaqt zonasi Asia/Tashkent
+  scheduleText     String?    @db.VarChar(200)
+  minAge           Int?
+  maxAge           Int?
+  // null — joylar soni cheklanmagan/ma'lum emas
+  capacity         Int?
+  status           ClubStatus @default(DRAFT)
+  // Qabul ochiq/yopiq (FULL holati qabul qilinganlar soni va capacity'dan hisoblanadi)
+  enrollmentOpen   Boolean    @default(true)
+  // Development uchun namuna (DEMO) — haqiqiy to'garak emasligi UI'da ko'rsatiladi
+  isDemo           Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  category     Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  teacher      User?             @relation("TeacherClubs", fields: [teacherId], references: [id], onDelete: SetNull)
+  applications ClubApplication[]
+
+  @@index([status])
+  @@index([teacherId])
+  @@map("clubs")
+}
+
+// To'garakka ariza. Mehmon ham yubora oladi (userId null). Telefon global unikal EMAS:
+// bitta ota-ona telefoni bilan ikki farzand yozilishi mumkin. Takroriy (bitta odam, bitta to'garak, faol ariza)
+// bazadagi qisman unikal indekslar bilan to'xtatiladi (migratsiyada: dedupeKey va userId bo'yicha).
+model ClubApplication {
+  id           Int                   @id @default(autoincrement())
+  // Foydalanuvchiga ko'rsatiladigan ariza raqami (tasodifiy, ketma-ket emas — boshqalarnikini taxmin qilib bo'lmaydi)
+  code         String                @unique @db.VarChar(16)
+  clubId       Int
+  userId       Int?
+  firstName    String                @db.VarChar(80)
+  lastName     String                @db.VarChar(80)
+  // Normallashtirilgan: +998XXXXXXXXX yoki xalqaro E.164
+  phone        String                @db.VarChar(16)
+  email        String?               @db.VarChar(120)
+  ageGroup     String?               @db.VarChar(40)
+  note         String?               @db.VarChar(500)
+  consentAt    DateTime
+  // sha256(clubId|ism|familiya|telefon) — takroriy yuborishni aniqlash uchun (telefonning o'zi emas)
+  dedupeKey    String                @db.VarChar(64)
+  status       ClubApplicationStatus @default(PENDING)
+  reviewedById Int?
+  reviewedAt   DateTime?
+  decisionNote String?               @db.VarChar(300)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  club       Club  @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  user       User? @relation("ClubApplicant", fields: [userId], references: [id], onDelete: SetNull)
+  reviewedBy User? @relation("ClubReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([clubId, status])
+  @@index([userId])
+  @@index([status, createdAt])
+  @@map("club_applications")
 }
