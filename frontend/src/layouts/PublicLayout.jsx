@@ -43,7 +43,7 @@ function UserMenu() {
     <div className="relative" ref={ref}>
       <button
         type="button"
-        className="flex items-center gap-2.5 rounded-full p-1 pr-2 hover:bg-white"
+        className="flex items-center gap-2.5 rounded-full p-1 pr-2 hover:bg-surface"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
