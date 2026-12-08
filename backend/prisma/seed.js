@@ -1,24 +1,27 @@
 // Test ma'lumotlari: 1 super admin, 3 o'qituvchi, 4 talaba, 5 kategoriya, 10 kurs, darslar, yozilishlar.
 // Ishga tushirish: npm run db:seed   (bazadagi eski ma'lumotlar o'chiriladi!)
 //
-// Parollar .env dagi SEED_ADMIN_PASSWORD va SEED_DEMO_PASSWORD dan olinadi — kodda yozilmagan.
-// Productionda bu skript standart parollar bilan ishlamaydi.
+// Demo foydalanuvchilar paroli .env dagi SEED_DEMO_PASSWORD dan olinadi.
+// Super admin .env dagi ADMIN_EMAIL va ADMIN_PASSWORD bilan yaratiladi (kamida 12 belgi, standart parol yo'q).
+// Bu demo ma'lumotlar (DEMO) — haqiqiy statistika emas. Productionda seed ishlatilmaydi.
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/lib/prisma');
 const { slugify } = require('../src/utils/slugify');
+const { createSuperAdmin } = require('../src/services/adminAccount');
 
-const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@edulearn.uz';
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD;
 
-if (!ADMIN_PASSWORD || !DEMO_PASSWORD) {
-  console.error('.env da SEED_ADMIN_PASSWORD va SEED_DEMO_PASSWORD ni belgilang.');
+if (!DEMO_PASSWORD) {
+  console.error('.env da SEED_DEMO_PASSWORD ni belgilang.');
   process.exit(1);
 }
-if (process.env.NODE_ENV === 'production' && ['Admin12345', 'Parol12345'].includes(ADMIN_PASSWORD)) {
-  console.error('Productionda standart seed parolini ishlatib bo\'lmaydi.');
+if (process.env.NODE_ENV === 'production') {
+  console.error('Seed faqat lokal ishlab chiqish uchun. Productionda admin: npm run admin:create');
   process.exit(1);
 }
+
+// Demo video: YouTube'dagi ochiq ta'limiy rolik (faqat ID saqlanadi, video serverga yuklanmaydi)
+const DEMO_VIDEO_ID = 'PkZNo7MFNFg';
 
 const categories = ['Dasturlash', 'Dizayn', 'Marketing', 'Ingliz tili', 'Biznes'];
 
@@ -153,23 +156,27 @@ async function main() {
   console.log('Eski ma\'lumotlar o\'chirilmoqda...');
   // TRUNCATE ... RESTART IDENTITY — jadvallarni tozalaydi va ID larni yana 1 dan boshlaydi
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE teacher_requests, lesson_progress, enrollments, lessons, courses, categories, contact_messages, users RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE notifications, lesson_materials, course_reviews, certificates, quiz_attempts, quiz_options, quiz_questions, quizzes, email_verification_tokens, lesson_answers, lesson_questions, favorite_courses, admin_audit_logs, password_reset_tokens, teacher_requests, lesson_progress, enrollments, lessons, courses, categories, contact_messages, users RESTART IDENTITY CASCADE',
   );
 
-  const adminHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
   const demoHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
-  await prisma.user.create({
-    data: { firstName: 'Super', lastName: 'Admin', email: ADMIN_EMAIL, passwordHash: adminHash, role: 'SUPER_ADMIN' },
-  });
+  let adminEmail = null;
+  if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
+    const { user } = await createSuperAdmin({ email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
+    adminEmail = user.email;
+  } else {
+    console.warn('DIQQAT: ADMIN_EMAIL/ADMIN_PASSWORD berilmagan — super admin yaratilmadi. Keyin: npm run admin:create');
+  }
 
   const userId = {};
+  const demoUser = { passwordHash: demoHash, provider: 'PASSWORD', emailVerified: true };
   for (const [firstName, lastName, email, bio] of teachers) {
-    const u = await prisma.user.create({ data: { firstName, lastName, email, bio, passwordHash: demoHash, role: 'TEACHER' } });
+    const u = await prisma.user.create({ data: { firstName, lastName, email, bio, ...demoUser, role: 'TEACHER' } });
     userId[email] = u.id;
   }
   for (const [firstName, lastName, email] of students) {
-    const u = await prisma.user.create({ data: { firstName, lastName, email, passwordHash: demoHash, role: 'STUDENT' } });
+    const u = await prisma.user.create({ data: { firstName, lastName, email, ...demoUser, role: 'STUDENT' } });
     userId[email] = u.id;
   }
 
@@ -200,6 +207,13 @@ async function main() {
             durationMinutes: 8 + ((i * 7) % 20),
             orderIndex: i + 1,
             isPreview: i === 0, // birinchi dars hamma uchun ochiq
+            isPublished: true,
+            // Har kursning birinchi darsida demo video — saytning o'zida iframe orqali ko'rinadi
+            ...(i === 0 && {
+              videoProvider: 'YOUTUBE',
+              videoId: DEMO_VIDEO_ID,
+              originalVideoUrl: `https://www.youtube.com/watch?v=${DEMO_VIDEO_ID}`,
+            }),
           })),
         },
       },
@@ -235,7 +249,7 @@ async function main() {
   });
 
   console.log('Tayyor! Foydalanuvchilar:');
-  console.log(`  SUPER_ADMIN: ${ADMIN_EMAIL}  (parol: .env -> SEED_ADMIN_PASSWORD)`);
+  console.log(`  SUPER_ADMIN: ${adminEmail || '(yaratilmadi)'}  (parol: .env -> ADMIN_PASSWORD, kirish: /admin)`);
   console.log(`  TEACHER:     ${teachers.map((t) => t[2]).join(', ')}`);
   console.log(`  STUDENT:     ${students.map((s) => s[2]).join(', ')}`);
   console.log('  O\'qituvchi va talabalar paroli: .env -> SEED_DEMO_PASSWORD');
