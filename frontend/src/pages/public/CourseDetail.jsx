@@ -112,43 +112,97 @@ export default function CourseDetail() {
             <span className="inline-flex items-center gap-1.5"><Users className="size-4" />{c.studentCount} talaba</span>
             <span className="font-bold text-emerald-600">Bepul</span>
           </div>
-          <div className="mt-6 flex flex-wrap items-center gap-3">{action}</div>
+          <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6 [&>.btn]:max-sm:h-auto [&>.btn]:max-sm:min-h-11 [&>.btn]:max-sm:w-full [&>.btn]:max-sm:whitespace-normal [&>.btn]:max-sm:py-2.5">
+            {action}
+            {(viewer.canFavorite || !user) && c.status === 'PUBLISHED' && (
+              <FavoriteButton course={{ id: c.id, isFavorite: viewer.isFavorite }} withLabel className="h-11" />
+            )}
+          </div>
         </div>
       </section>
 
-      <section className="card mt-6 p-2 sm:p-3">
-        <div className="flex items-center justify-between px-3 py-3">
-          <h2 className="text-xl font-bold">Kurs dasturi</h2>
-          <span className="text-sm text-muted">{c.lessons.length} ta dars</span>
+      <section className="card mt-5 p-3 sm:mt-6 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 className="text-lg font-bold sm:text-xl">Kurs dasturi <span className="text-sm font-normal text-muted">· {c.lessons.length} ta dars</span></h2>
+          {c.lessons.length > 0 && (
+            <div className="inline-flex rounded-xl bg-canvas p-1" role="group" aria-label="Ko'rinish">
+              {[['grid', 'Kartalar', LayoutGrid], ['list', "Ro'yxat", List]].map(([k, label, Icon]) => (
+                <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}
+                  className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition', view === k ? 'bg-surface text-brand-700 shadow-sm' : 'text-muted hover:text-ink')}>
+                  <Icon className="size-4" aria-hidden="true" /> {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {!c.lessons.length && <p className="px-3 pb-4 text-muted">Bu kursga hali dars qo'shilmagan.</p>}
-        <ol>
-          {(lessons.data || c.lessons).map((l, i) => {
-            const done = viewer.progress?.completedLessonIds?.includes(l.id);
-            const open = viewer.isEnrolled || viewer.canManage;
-            return (
-              <li key={l.id} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-canvas">
-                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? 'bg-emerald-500 text-white' : 'bg-canvas'}`}>
+        {!c.lessons.length && <p className="px-1 pb-2 text-muted">Bu kursga hali dars qo'shilmagan.</p>}
+        {/* Kartalar: telefonda 2 ustun; Ro'yxat: bitta ustun, batafsil */}
+        <div className={view === 'grid' ? 'card-grid-wrap' : ''}>
+          <ol className={view === 'grid' ? 'card-grid' : 'grid gap-1'}>
+            {(lessons.data || c.lessons).map((l, i) => {
+              const done = viewer.progress?.completedLessonIds?.includes(l.id);
+              const open = viewer.isEnrolled || viewer.canManage;
+              // Bitta amal: o'qish (yozilgan talaba), ochiq darsni ko'rish (preview) yoki yopiq
+              const act = open && user?.role === 'STUDENT' ? 'learn' : l.isPreview && l.content ? 'preview' : !open ? 'locked' : null;
+              const num = (
+                <span className={cn('grid shrink-0 place-items-center rounded-full font-bold', view === 'grid' ? 'size-6 text-[11px]' : 'size-8 text-sm', done ? 'bg-emerald-500 text-white' : 'bg-canvas')}>
                   {done ? <CheckCircle2 className="size-4" aria-label="Tugatilgan" /> : i + 1}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{l.title}</span>
-                  <span className="text-xs text-muted">{l.durationMinutes} daqiqa</span>
+              );
+              const meta = (
+                <span className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted sm:text-xs">
+                  {l.hasVideo && <PlayCircle className="size-3.5 text-brand-600" aria-label="Videodars" />}
+                  {l.durationMinutes} daq
+                  {act === 'locked' && view === 'list' && <Lock className="ml-0.5 size-3.5" aria-label="Yopiq dars" />}
                 </span>
-                {open && user?.role === 'STUDENT' ? (
-                  <Link to={learnUrl(l.id)} className="btn btn-soft btn-sm">Ochish</Link>
-                ) : l.isPreview && l.content ? (
-                  <button type="button" className="btn btn-soft btn-sm" onClick={() => setPreview(l)}><Eye /> Ko'rish</button>
-                ) : !open ? (
-                  <Lock className="size-4 text-muted" aria-label="Yopiq dars" />
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
+              );
+              if (view === 'grid') {
+                const tileCls = cn('flex h-full min-h-[104px] w-full flex-col gap-1.5 rounded-xl border border-line bg-surface p-2.5 text-left transition duration-150',
+                  act === 'learn' || act === 'preview' ? 'hover:border-brand-300 hover:shadow-card active:scale-[0.98]' : 'opacity-80');
+                const inner = (
+                  <>
+                    <span className="flex items-center justify-between gap-1">{num}{meta}</span>
+                    <span className="line-clamp-2 break-words text-[13px] font-semibold leading-snug">{l.title}</span>
+                    <span className={cn('mt-auto text-[11px] font-semibold', act === 'locked' ? 'text-muted' : 'text-brand-700')}>
+                      {act === 'learn' ? 'Ochish →' : act === 'preview' ? "Bepul ko'rish →" : act === 'locked' ? <span className="inline-flex items-center gap-1"><Lock className="size-3" aria-hidden="true" /> Yozilgach ochiladi</span> : ''}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={l.id} className="min-w-0">
+                    {act === 'learn' ? <Link to={learnUrl(l.id)} className={tileCls}>{inner}</Link>
+                      : act === 'preview' ? <button type="button" className={tileCls} onClick={() => setPreview(l)}>{inner}</button>
+                      : <div className={tileCls}>{inner}</div>}
+                  </li>
+                );
+              }
+              return (
+                <li key={l.id} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-canvas sm:px-3">
+                  {num}
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words font-medium">{l.title}</span>
+                    {meta}
+                  </span>
+                  {act === 'learn' ? <Link to={learnUrl(l.id)} className="btn btn-soft btn-sm">Ochish</Link>
+                    : act === 'preview' ? <button type="button" className="btn btn-soft btn-sm" onClick={() => setPreview(l)}><Eye /> Ko'rish</button>
+                    : null}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </section>
 
-      <Modal open={Boolean(preview)} onClose={() => setPreview(null)} title={preview?.title} size="max-w-2xl">
+      {c.status === 'PUBLISHED' && <CourseReviews courseId={c.id} />}
+
+      <Modal open={Boolean(preview)} onClose={() => setPreview(null)} title={preview?.title} size="max-w-3xl">
+        {/* Ochiq (preview) dars videosi — kursga yozilmasdan ham shu yerning o'zida ko'rish mumkin */}
+        {preview?.videoId && (
+          <div className="mb-4">
+            <VideoPlayer provider={preview.videoProvider} videoId={preview.videoId} title={preview.title} />
+            <VideoAttribution {...preview} provider={preview.videoProvider} className="mt-2" />
+          </div>
+        )}
         <p className="whitespace-pre-line text-ink/80">{preview?.content}</p>
         {!user && <Link to="/register" className="btn btn-primary mt-6">Ro'yxatdan o'tib davom eting</Link>}
       </Modal>
