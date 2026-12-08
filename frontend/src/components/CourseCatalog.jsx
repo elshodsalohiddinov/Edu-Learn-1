@@ -133,7 +133,7 @@ export default function CourseCatalog() {
               role="tab"
               aria-selected={active}
               onClick={() => update({ category: c.slug })}
-              className={cn('shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition', active ? 'bg-brand-600 text-white' : 'bg-white text-ink/80 ring-1 ring-line hover:text-brand-700')}
+              className={cn('min-h-10 shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition duration-150', active ? 'bg-brand-600 text-white' : 'bg-surface text-ink/80 ring-1 ring-line hover:text-brand-700')}
             >
               {c.name}{c.courseCount !== undefined && <span className="ml-1.5 opacity-70">{c.courseCount}</span>}
             </button>
