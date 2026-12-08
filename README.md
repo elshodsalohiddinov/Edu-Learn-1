@@ -26,3 +26,91 @@ Login sahifasida rol tanlash yo'q. Talaba va o'qituvchilar `/login` sahifasida e
 | Testlar | Vitest + Supertest (backend, 185 ta), Vitest + React Testing Library (frontend, 52 ta), e2e skript (36 ta tekshiruv) |
 | ULTRA 5.0 | Google Gemini REST (`fetch`) yoki `@anthropic-ai/sdk` (AI ustoz), `pdfkit` + DejaVu shrifti (sertifikat PDF), `multer` (materiallar), YouTube/Vimeo oEmbed (video tekshiruvi) |
 
+## Ishga tushirish
+
+Talab: **Node.js 20+** (24 tavsiya etiladi). PostgreSQL'ni alohida o'rnatish shart emas.
+
+```bash
+git clone <repo-havolasi>
+cd <repo-papkasi>
+npm run setup      # paketlar + backend/.env + baza + migratsiya + test ma'lumotlari
+npm run dev        # PostgreSQL + API (3000) + frontend (5173)
+```
+
+Brauzerda **http://localhost:5173** ni oching.
+
+| Buyruq | Nima qiladi |
+|---|---|
+| `npm run setup` | Birinchi marta: barcha paketlarni o'rnatadi, `backend/.env` yaratadi, bazani tayyorlaydi |
+| `npm run dev` | Ishlab chiqish rejimi: baza, API va frontend birga ishga tushadi, kod o'zgarsa avtomatik yangilanadi |
+| `npm run prod` | Tayyor (build) versiya **o'sha manzilda** — **http://localhost:5173** (telefondan `http://<kompyuter-IP>:5173`): React build qilinadi, baza + API + `vite preview` ishga tushadi. Fayllar siqilgan (gzip) va telefonda keshlanadi — bosh sahifa ~230 KB, hotspotda ~1 s. **Telefon/hotspot uchun shu rejim.** `npm run dev` da kutubxonalar siqilmagan (~15 MB, hotspotda 7–8 s) — u faqat kod yozish uchun. Port band bo'lsa boshqa portga o'tmaydi (`strictPort`) |
+| `npm run build && npm start` | Server (deploy) rejimi: hammasi bitta portda — **http://localhost:3000** |
+| `npm test` | Backend va frontend testlari |
+| `npm run test:e2e` | 3 rol (o'qituvchi → admin → talaba) integratsiyasi testi; `npm run dev` ishlab turishi kerak |
+| `npm run db:seed --prefix backend` | Bazani tozalab, test ma'lumotlarini qaytadan yuklash |
+| `npm run admin:create --prefix backend` | `.env` dagi `ADMIN_EMAIL` / `ADMIN_PASSWORD` bilan super admin yaratish (bazani tozalamaydi) |
+| `npm run admin:create --prefix backend -- --reset-password` | Mavjud super admin parolini `.env` dagi yangi parolga almashtirish |
+| `npm run accounts:setup --prefix backend` | `.env` dagi `ADMIN_*` va `TEACHER_*` bilan super admin va o'qituvchini yaratish/yangilash, barcha namuna kurs va to'garaklarni shu o'qituvchiga biriktirish (oldin zaxira nusxa oladi) |
+| `npm run db:studio --prefix backend` | Prisma Studio — bazani brauzerda ko'rish |
+| `npm run seed:demo-clubs --prefix backend` | Faqat development: 6 ta "Namuna" to'garak qo'shadi (bor bo'lsa takrorlamaydi) |
+
+Kompyuterda o'zingizning PostgreSQL bo'lsa, `backend/.env` dagi `DATABASE_URL` ni o'zgartiring va `npm run dev --prefix backend` hamda `npm run dev --prefix frontend` ni alohida ishga tushiring.
+
+> Windows'da PostgreSQL 16+ ning `initdb` dasturi ba'zi tizim tillarida yiqiladi (`pg_import_system_collations`). Shuning uchun lokal baza PostgreSQL 15 da ishlaydi. Prisma sxemasi 15+ ning barcha versiyalari bilan mos.
+
+### Test hisoblari
+
+Seed skripti quyidagi akkauntlarni yaratadi (seed productionda ishlamaydi).
+
+| Rol | Email | Parol | Qayerdan kiradi |
+|---|---|---|---|
+| Super admin | `.env` dagi `ADMIN_EMAIL` (standart: admin@edulearn.uz) | `.env` dagi `ADMIN_PASSWORD` | `/admin/login` |
+| O'qituvchi | sardor@edulearn.uz, dilnoza@edulearn.uz, malika@edulearn.uz | `.env` dagi `SEED_DEMO_PASSWORD` | `/login` |
+| Talaba | talaba@edulearn.uz, nodira@edulearn.uz, jamshid@edulearn.uz, sevara@edulearn.uz | `.env` dagi `SEED_DEMO_PASSWORD` | `/login` |
+
+- **Standart admin paroli yo'q.** `npm run setup` birinchi marta `backend/.env` ni yaratganda tasodifiy `ADMIN_PASSWORD` hosil qiladi — parolni o'sha fayldan ko'ring.
+- Admin paroli kamida 12 belgi, harf va raqamdan iborat bo'lishi va `Admin12345` kabi oddiy parollar ro'yxatida bo'lmasligi kerak (`backend/src/services/adminAccount.js`).
+- Parolni almashtirish: `backend/.env` da `ADMIN_PASSWORD` ni o'zgartiring va `npm run admin:create --prefix backend -- --reset-password` ni ishga tushiring.
+
+### `.env` sozlamalari (backend/.env)
+
+| O'zgaruvchi | Majburiy | Tavsif |
+|---|:-:|---|
+| `DATABASE_URL` | ✅ | PostgreSQL manzili |
+| `JWT_SECRET` | ✅ | Token imzosi uchun maxfiy kalit (productionda kamida 32 belgi) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed / CLI uchun | Super admin akkaunti |
+| `SEED_DEMO_PASSWORD` | seed uchun | Demo talaba va o'qituvchilar paroli |
+| `APP_URL` | — | Frontend manzili; parolni tiklash havolasi shu bilan yasaladi (standart `http://localhost:5173`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | — | Google orqali kirish. Uchalasi ham berilmasa Google tugmasi ko'rinmaydi |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | — | Email xatlari. Bo'sh bo'lsa development'da xat konsolga chiqadi, productionda yuborilmaydi |
+| `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL`, `AI_FALLBACK_MODELS`, `AI_THINKING_LEVEL` | — | AI ustoz. Provayder kalitdan aniqlanadi: `sk-ant-...` — Anthropic Claude (`@anthropic-ai/sdk`), boshqa kalit — Google Gemini (aistudio.google.com, Node.js `fetch` orqali REST API). Standart model: `gemini-3.5-flash` / `claude-opus-5-5`. Gemini bepul tarifida har model ~5 so'rov/daqiqa — limit tugasa navbatdagi model ishlatiladi. Kalit bo'lmasa "hozircha sozlanmagan", noto'g'ri bo'lsa "API kaliti yaroqsiz" deb ko'rsatiladi — soxta javob berilmaydi. Model standarti `claude-opus-5-5` |
+| `YOUTUBE_API_KEY` | — | O'qituvchi uchun YouTube'dan video qidirish (ixtiyoriy). Video havolasini tekshirish kalitsiz ishlaydi |
+| `CORS_ORIGINS`, `COOKIE_SAMESITE`, `PORT`, `JWT_EXPIRES_IN` | — | Qo'shimcha sozlamalar (`.env.example` ga qarang) |
+
+### Google OAuth sozlash
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → yangi loyiha → **APIs & Services → OAuth consent screen** (External, ilova nomi va email).
+2. **Credentials → Create credentials → OAuth client ID → Web application**.
+3. **Authorized redirect URIs** ga qo'shing:
+   - lokal: `http://localhost:5173/api/v1/auth/google/callback` (Vite `/api` ni backendga proksi qiladi);
+   - production: `https://<sizning-domeningiz>/api/v1/auth/google/callback`.
+4. Olingan qiymatlarni `backend/.env` ga yozing:
+   ```env
+   GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=...
+   GOOGLE_REDIRECT_URI=http://localhost:5173/api/v1/auth/google/callback
+   ```
+5. Backendni qayta ishga tushiring — `/login` va `/register` sahifalarida "Google orqali kirish" tugmasi paydo bo'ladi.
+
+Qoidalar:
+- Bitta email = bitta akkaunt (email katta-kichik harfga qaramay UNIQUE).
+- Google orqali birinchi marta kirgan foydalanuvchi **talaba** bo'lib ro'yxatdan o'tadi (parolsiz, `provider = GOOGLE`).
+- Agar shu email bilan **parolli** akkaunt bo'lsa, Google **avtomatik ulanmaydi**: foydalanuvchi avval parol bilan kiradi va Profil sahifasidagi "Google akkauntni ulash" tugmasini bosadi. Faqat o'z emailiga mos Google akkaunt ulanadi.
+- Administrator Google orqali kira olmaydi.
+
+### Parolni tiklash
+
+`/forgot-password` sahifasida email kiritiladi. Javob har doim bir xil (email bazada bor-yo'qligi oshkor qilinmaydi). Havola 30 daqiqa amal qiladi va bir marta ishlatiladi; bazada tokenning o'zi emas, SHA-256 hash'i saqlanadi.
+
+> **Email xizmati hali ulanmagan.** Ishlab chiqish rejimida havola backend konsoliga chiqadi: `[parolni tiklash] talaba@edulearn.uz: http://localhost:5173/reset-password?token=...`. Productionda havola yuborilmaydi — email xizmati (SMTP) ulanishi kerak.
+
