@@ -8,3 +8,12 @@ Oldingi endpointlar (auth, kurslar, darslar, yozilish, admin) — [README.md](..
 
 Rollar: **G** — mehmon, **S** — talaba, **T** — o'qituvchi, **A** — super admin. "Egasi" — kurs muallifi (o'qituvchi) yoki admin.
 
+## Email tasdiqlash
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| POST | `/auth/verify-email` | hamma | `{ token }` (64 ta hex). Bir martalik, 24 soat. Xato — 400 `VERIFY_TOKEN_INVALID` |
+| POST | `/auth/resend-verification` | kirgan | Yangi xat. 60 soniyada bir marta (429 `RESEND_COOLDOWN` + `Retry-After`), tasdiqlangan bo'lsa 400 `ALREADY_VERIFIED`. Javobda `verification.sent` — SMTP sozlanmagan bo'lsa `false` |
+
+`POST /auth/register` javobida ham `verification: { sent, mode }` qaytadi. Tasdiqlanmagan talaba savol bera olmaydi (403 `EMAIL_NOT_VERIFIED`).
+
