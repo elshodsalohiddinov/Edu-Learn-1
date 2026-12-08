@@ -73,3 +73,67 @@ export default function ClubApplicationsBoard({ load, decide, clubs = [] }) {
         )}
       </div>
 
+      {list.loading && <SkeletonGrid count={3} className="h-24" />}
+      {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
+      {list.data && (list.data.length === 0 ? (
+        <EmptyState title="Arizalar yo'q" text={status === 'PENDING' ? "Yangi arizalar shu yerda ko'rinadi." : "Bu holatda ariza yo'q."} />
+      ) : (
+        <div className="card table-wrap overflow-x-auto">
+          <table className="table-stack w-full text-sm">
+            <thead className="text-left text-muted">
+              <tr className="border-b border-line">
+                <th className="px-4 py-3 font-semibold">Arizachi</th>
+                <th className="px-4 py-3 font-semibold">Telefon</th>
+                <th className="px-4 py-3 font-semibold">To'garak</th>
+                <th className="px-4 py-3 font-semibold">Sana</th>
+                <th className="px-4 py-3 font-semibold">Holat</th>
+                <th className="px-4 py-3 text-right font-semibold">Amallar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.data.map((a) => (
+                <tr key={a.id} className="border-b border-line last:border-0 align-top">
+                  <td data-label="" className="px-4 py-3">
+                    <p className="font-semibold">{a.firstName} {a.lastName}</p>
+                    <p className="font-mono text-xs text-muted">{a.code}{a.userId ? ' · talaba akkaunti' : ' · mehmon'}</p>
+                    {(a.ageGroup || a.note) && <p className="mt-1 max-w-xs break-words text-xs text-ink/75">{[a.ageGroup, a.note].filter(Boolean).join(' · ')}</p>}
+                  </td>
+                  <td data-label="Telefon" className="px-4 py-3">
+                    <a href={`tel:${a.phone}`} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-brand-700 hover:underline"><Phone className="size-3.5" aria-hidden="true" />{formatPhone(a.phone)}</a>
+                    {a.email && <p className="text-xs text-muted">{a.email}</p>}
+                  </td>
+                  <td data-label="To'garak" className="px-4 py-3">{a.club.title}</td>
+                  <td data-label="Sana" className="whitespace-nowrap px-4 py-3 text-muted">{fmtDate(a.createdAt)}</td>
+                  <td data-label="Holat" className="px-4 py-3">
+                    <span className={cn('badge', APP_STATUS[a.status][1])}>{APP_STATUS[a.status][0]}</span>
+                    {a.decisionNote && <p className="mt-1 max-w-[16rem] text-xs text-muted">{a.decisionNote}</p>}
+                    {a.reviewedBy && <p className="text-xs text-muted">{a.reviewedBy.firstName} {a.reviewedBy.lastName}</p>}
+                  </td>
+                  <td data-label="Amallar" className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      {a.status === 'PENDING' && (
+                        <>
+                          <button type="button" className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700" disabled={busy === a.id} onClick={() => approve(a)}><Check className="size-4" /> Qabul qilish</button>
+                          <button type="button" className="btn btn-danger btn-sm" disabled={busy === a.id} onClick={() => { setNote(''); setReject(a); }}><X className="size-4" /> Rad etish</button>
+                        </>
+                      )}
+                      {a.status === 'APPROVED' && <button type="button" className="btn btn-outline btn-sm" disabled={busy === a.id} onClick={() => cancel(a)}><Undo2 className="size-4" /> Bekor qilish</button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <Pagination meta={list.meta} onPage={(p) => set({ page: String(p) })} />
+
+      <Modal open={Boolean(reject)} onClose={() => setReject(null)} title="Arizani rad etish"
+        footer={<><button type="button" className="btn btn-outline" onClick={() => setReject(null)}>Bekor</button><button type="button" className="btn btn-danger" onClick={() => { act(reject, 'REJECTED', note.trim()); setReject(null); }}>Rad etish</button></>}>
+        <p className="text-sm text-ink/80">{reject?.firstName} {reject?.lastName} — «{reject?.club.title}»</p>
+        <label className="label mt-4" htmlFor="reject-note">Sabab (ixtiyoriy, arizachiga ko'rinadi)</label>
+        <textarea id="reject-note" className="input" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Masalan: guruh to'lgan, keyingi qabulni kuting" />
+      </Modal>
+    </>
+  );
+}
