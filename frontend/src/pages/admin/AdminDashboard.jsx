@@ -20,7 +20,7 @@ export function EnrollmentsChart({ data }) {
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="month" {...axisProps} />
           <YAxis allowDecimals={false} {...axisProps} />
-          <Tooltip cursor={{ fill: '#eef0ff' }} content={<ChartTooltip unit="ta yozilish" />} />
+          <Tooltip cursor={{ fill: CHART.cursor }} content={<ChartTooltip unit="ta yozilish" />} />
           <Bar dataKey="count" fill={BRAND} radius={[4, 4, 0, 0]} maxBarSize={36} />
         </BarChart>
       </ResponsiveContainer>
