@@ -87,3 +87,53 @@ describe('Video API', () => {
   });
 });
 
+describe('Videodars: qoralama, nashr, egalik', () => {
+  let course;
+  let lessonId;
+  beforeAll(async () => {
+    // Sardorning nashr qilingan, talaba yozilgan kursi
+    course = await prisma.course.findFirst({
+      where: { status: 'PUBLISHED', teacher: { email: 'sardor@edulearn.uz' }, enrollments: { some: { student: { email: 'talaba@edulearn.uz' } } } },
+    });
+  });
+  afterAll(async () => {
+    if (lessonId) await prisma.lesson.deleteMany({ where: { id: lessonId } });
+  });
+
+  it('o\'qituvchi videoli qoralama dars qo\'shadi — talaba ko\'rmaydi', async () => {
+    const t = await asTeacher();
+    const r = await t.post(`${API}/courses/${course.id}/lessons`).send({
+      title: 'Test videodars', content: 'Matn', videoUrl: 'https://youtu.be/PkZNo7MFNFg',
+      videoTitle: 'Learn JavaScript', videoAuthor: 'freeCodeCamp.org', videoLanguage: 'en', isPublished: false,
+    });
+    expect(r.status).toBe(201);
+    expect(r.body.data).toMatchObject({ videoProvider: 'YOUTUBE', videoId: 'PkZNo7MFNFg', videoLanguage: 'en', isPublished: false });
+    lessonId = r.body.data.id;
+
+    const s = await asStudent();
+    const list = await s.get(`${API}/courses/${course.id}/lessons`);
+    expect(list.body.data.find((l) => l.id === lessonId)).toBeUndefined();
+  });
+
+  it('nashr qilingach talaba videoni ko\'radi (faqat provider + videoId, iframe URL emas)', async () => {
+    const t = await asTeacher();
+    expect((await t.patch(`${API}/lessons/${lessonId}`).send({ isPublished: true })).status).toBe(200);
+    const s = await asStudent();
+    const l = (await s.get(`${API}/courses/${course.id}/lessons`)).body.data.find((x) => x.id === lessonId);
+    expect(l).toMatchObject({ videoProvider: 'YOUTUBE', videoId: 'PkZNo7MFNFg', videoAuthor: 'freeCodeCamp.org', hasVideo: true });
+  });
+
+  it('boshqa o\'qituvchi tahrirlay olmaydi (403), noto\'g\'ri havola 422', async () => {
+    const t2 = await asTeacher2();
+    expect((await t2.patch(`${API}/lessons/${lessonId}`).send({ title: 'Buzish urinishi' })).status).toBe(403);
+    const t = await asTeacher();
+    expect((await t.patch(`${API}/lessons/${lessonId}`).send({ videoUrl: 'https://evil.com/x' })).status).toBe(422);
+    expect((await t.patch(`${API}/lessons/${lessonId}`).send({ videoLanguage: 'klingon' })).status).toBe(422);
+  });
+
+  it('video olib tashlansa manba ma\'lumoti ham tozalanadi', async () => {
+    const t = await asTeacher();
+    const r = await t.patch(`${API}/lessons/${lessonId}`).send({ videoUrl: '' });
+    expect(r.body.data).toMatchObject({ videoId: null, videoTitle: null, videoAuthor: null, videoLanguage: null });
+  });
+});
