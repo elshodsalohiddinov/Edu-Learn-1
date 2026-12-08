@@ -77,3 +77,7 @@ Many-to-many munosabatlar oraliq jadvallar orqali qurilgan:
 
 [README → REST API](../README.md#rest-api) va [Postman to'plami](EduLearn.postman_collection.json).
 
+## F. Papkalar tuzilmasi
+
+[README → Loyiha tuzilmasi](../README.md#loyiha-tuzilmasi).
+
