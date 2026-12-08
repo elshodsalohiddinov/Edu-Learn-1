@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { BarChart3, GraduationCap, Mail, MapPin, Send, ShieldCheck, Users } from 'lucide-react';
+import { BarChart3, GraduationCap, Mail, Send, ShieldCheck, Users } from 'lucide-react';
 import { TextField, applyServerErrors } from '../../components/FormField';
 import { publicApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
