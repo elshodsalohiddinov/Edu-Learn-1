@@ -19,3 +19,10 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 ## 4. Dars materiallari
 - Fayl (10 MB, 11 ta format; kengaytma + MIME + fayl imzosi) yoki https havola. Fayl tasodifiy nom bilan `backend/uploads/materials` da (gitga kirmaydi), yuklab olish faqat API orqali va kirish huquqi bilan.
 
+## 5. Testlar va sertifikatlar
+- 4 variantli savollar, bitta to'g'ri javob. O'tish bali, urinishlar soni, vaqt chegarasi — hammasi serverda hisoblanadi; sahifa yangilansa urinish davom etadi.
+- To'g'ri javoblar topshirishdan oldin hech qachon yuborilmaydi; keyin ham faqat o'tganda yoki urinishlar tugaganda ko'rsatiladi.
+- Talabalar topshirgan testning savollarini o'zgartirib bo'lmaydi (eski natijalar buzilmasin).
+- Sertifikat: barcha darslar + yakuniy test (bo'lsa). PDF — A4, DejaVu shrifti (oʻ, gʻ, kirill harflari to'g'ri). Ochiq tekshirish sahifasi: `/certificates/verify/EL-XXXX-XXXX-XXXX` (email ko'rsatilmaydi).
+- Bu EduLearn ichki sertifikati, davlat namunasidagi hujjat emas (PDF da yozilgan).
+
