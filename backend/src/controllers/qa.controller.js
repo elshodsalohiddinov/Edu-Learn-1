@@ -135,3 +135,44 @@ async function deleteQuestion(req, res) {
   res.status(204).end();
 }
 
+// PATCH /api/v1/questions/:questionId/status — moderatsiya (kurs o'qituvchisi yoki admin)
+async function moderateQuestion(req, res) {
+  const { q, manager } = await findQuestion(req.user, req.valid.params.questionId);
+  if (!manager) throw ApiError.forbidden('Faqat kurs o\'qituvchisi yoki admin');
+  const updated = await prisma.lessonQuestion.update({ where: { id: q.id }, data: { status: req.valid.body.status }, include: INCLUDE });
+  sendSuccess(res, toQuestion(updated, req.user, true));
+}
+
+// POST /api/v1/questions/:questionId/answers — kurs o'qituvchisi yoki admin
+async function answer(req, res) {
+  const { q, manager } = await findQuestion(req.user, req.valid.params.questionId);
+  if (!manager) throw ApiError.forbidden('Javobni faqat kurs o\'qituvchisi yoki admin yozadi');
+  await prisma.lessonAnswer.create({ data: { questionId: q.id, userId: req.user.id, text: req.valid.body.text } });
+  await notifySafe([q.userId], {
+    type: 'QUESTION_ANSWERED',
+    title: `Savolingizga javob berildi: ${q.lesson.title}`,
+    body: req.valid.body.text.slice(0, 200),
+    link: `/student/learn/${q.lesson.courseId}/${q.lessonId}?tab=qa`,
+    dedupeKey: `answer:${q.id}:${Date.now()}`,
+  });
+  const updated = await prisma.lessonQuestion.findUnique({ where: { id: q.id }, include: INCLUDE });
+  sendSuccess(res, toQuestion(updated, req.user, true), { status: 201 });
+}
+
+async function findAnswer(user, answerId) {
+  const a = await prisma.lessonAnswer.findUnique({ where: { id: answerId }, include: { question: { include: { lesson: { include: { course: true } } } } } });
+  if (!a) throw ApiError.notFound('Javob topilmadi');
+  const manager = canManage(user, a.question.lesson.course);
+  if (!manager && a.question.userId !== user.id) throw ApiError.notFound('Javob topilmadi');
+  return { a, manager };
+}
+
+// PATCH /api/v1/answers/:answerId — javob muallifi
+async function editAnswer(req, res) {
+  const { a } = await findAnswer(req.user, req.valid.params.answerId);
+  if (a.userId !== req.user.id) throw ApiError.forbidden('Faqat o\'z javobingizni tahrirlay olasiz');
+  await prisma.lessonAnswer.update({ where: { id: a.id }, data: { text: req.valid.body.text } });
+  const q = await prisma.lessonQuestion.findUnique({ where: { id: a.questionId }, include: INCLUDE });
+  sendSuccess(res, toQuestion(q, req.user, true));
+}
+
