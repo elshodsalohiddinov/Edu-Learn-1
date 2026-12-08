@@ -1,11 +1,13 @@
 // Kurs kartasi va muqovasi (rasm bo'lmasa — kategoriya rangidagi gradient va ikon)
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { BookOpen, CheckCircle2, PlayCircle, Signal, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Signal, Star, Users } from 'lucide-react';
 import { LEVELS, categoryStyle, cn, fullName } from '../utils/format';
 import { Avatar } from './ui';
+import FavoriteButton from './FavoriteButton';
 
-// Muqova: rasm bo'lsa 16:9 kesib ko'rsatiladi, bo'lmasa yoki yuklanmasa — kategoriya rangidagi zaxira muqova
+// Muqova: rasm bo'lsa kesib ko'rsatiladi (object-cover), bo'lmasa yoki yuklanmasa — kategoriya rangidagi zaxira muqova.
+// O'lchamni chaqiruvchi beradi (masalan aspect-[16/10]) — rasm yuklanguncha joy band, sahifa "sakramaydi".
 export function CourseThumb({ course, className = 'h-40', iconSize = 'size-16' }) {
   const [broken, setBroken] = useState(false);
   const style = categoryStyle(course?.category?.slug);
