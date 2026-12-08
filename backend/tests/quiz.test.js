@@ -15,3 +15,10 @@ beforeAll(async () => {
   });
 });
 
+afterAll(async () => {
+  const me = await prisma.user.findUnique({ where: { email: 'talaba@edulearn.uz' } });
+  await prisma.quiz.deleteMany({ where: { courseId: course.id, title: { in: ['Oraliq test', 'Yakuniy test', 'Vaqtli test'] } } });
+  await prisma.certificate.deleteMany({ where: { userId: me.id, courseId: course.id } });
+  await prisma.notification.deleteMany({ where: { userId: me.id, type: { in: ['QUIZ_GRADED', 'CERTIFICATE_ISSUED'] } } });
+});
+
