@@ -130,3 +130,56 @@ describe('Video havolalar', () => {
   });
 });
 
+describe('Darslar: video va nashr holati', () => {
+  let courseId;
+  let draftLessonId;
+
+  beforeAll(async () => {
+    // Talaba yozilgan, sardorga tegishli nashr qilingan kurs
+    const s = await prisma.user.findUnique({ where: { email: 'talaba@edulearn.uz' } });
+    const course = await prisma.course.findFirst({
+      where: { status: 'PUBLISHED', teacher: { email: 'sardor@edulearn.uz' }, enrollments: { some: { studentId: s.id } } },
+    });
+    courseId = course.id;
+  });
+
+  it('o\'qituvchi YouTube havolali dars qo\'shadi — provider va videoId saqlanadi', async () => {
+    const t = await asTeacher();
+    const res = await t.post(`${API}/courses/${courseId}/lessons`).send({
+      title: 'Qoralama video dars', content: 'Matn', videoUrl: 'https://youtu.be/dQw4w9WgXcQ', isPublished: false,
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ videoProvider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ', isPublished: false });
+    draftLessonId = res.body.data.id;
+  });
+
+  it('noto\'g\'ri video havola -> 422', async () => {
+    const t = await asTeacher();
+    const res = await t.post(`${API}/courses/${courseId}/lessons`).send({ title: 'Xato video', content: 'Matn', videoUrl: 'https://evil.com/x' });
+    expect(res.status).toBe(422);
+  });
+
+  it('nashr qilinmagan dars talabaga ko\'rinmaydi, o\'qituvchiga ko\'rinadi', async () => {
+    const s = await asStudent();
+    const list = await s.get(`${API}/courses/${courseId}/lessons`);
+    expect(list.body.data.some((l) => l.id === draftLessonId)).toBe(false);
+    const detail = await guest().get(`${API}/courses/${courseId}`);
+    expect(detail.body.data.lessons.some((l) => l.id === draftLessonId)).toBe(false);
+    expect((await s.patch(`${API}/lessons/${draftLessonId}/progress`).send({ completed: true })).status).toBe(404);
+
+    const t = await asTeacher();
+    const own = await t.get(`${API}/courses/${courseId}/lessons`);
+    expect(own.body.data.some((l) => l.id === draftLessonId)).toBe(true);
+  });
+
+  it('PATCH faqat yuborilgan maydonni o\'zgartiradi (isPublished jimgina qaytmaydi)', async () => {
+    const t = await asTeacher();
+    const res = await t.patch(`${API}/lessons/${draftLessonId}`).send({ title: 'Yangi nomli qoralama' });
+    expect(res.body.data.isPublished).toBe(false);
+    expect(res.body.data.videoId).toBe('dQw4w9WgXcQ');
+    const pub = await t.patch(`${API}/lessons/${draftLessonId}`).send({ isPublished: true, videoUrl: '' });
+    expect(pub.body.data).toMatchObject({ isPublished: true, videoId: null, videoProvider: null });
+    expect((await t.delete(`${API}/lessons/${draftLessonId}`)).status).toBe(204);
+  });
+});
+
