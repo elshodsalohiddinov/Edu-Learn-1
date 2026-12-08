@@ -30,9 +30,13 @@ export function AdminUsers() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
+  const [provider, setProvider] = useState('');
   const [page, setPage] = useState(1);
   const q = useDebounce(search.trim());
-  const { data, meta, loading, error, reload } = useFetch(() => adminApi.users({ search: q || undefined, role: role || undefined, status: status || undefined, page, limit: 10 }), [q, role, status, page]);
+  const { data, meta, loading, error, reload } = useFetch(
+    () => adminApi.users({ search: q || undefined, role: role || undefined, status: status || undefined, provider: provider || undefined, page, limit: 10 }),
+    [q, role, status, provider, page],
+  );
 
   const changeRole = async (u, newRole) => {
     const ok = await confirm({
