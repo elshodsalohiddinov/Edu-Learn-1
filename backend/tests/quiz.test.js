@@ -104,3 +104,50 @@ describe('Testlar (quiz)', () => {
   });
 });
 
+describe('Sertifikatlar', () => {
+  it('shartlar bajarilmagan — 422; holat to\'g\'ri ko\'rsatiladi', async () => {
+    const t = await asTeacher();
+    const f = await t.post(`${API}/courses/${course.id}/quizzes`).send(body({ title: 'Yakuniy test', isFinal: true, maxAttempts: 0 }));
+    finalQuizId = f.body.data.id;
+    const s = await asStudent();
+    const st = await s.get(`${API}/courses/${course.id}/certificate`);
+    expect(st.body.data.finalQuiz).toMatchObject({ required: true, passed: false });
+    expect(st.body.data.eligible).toBe(false);
+    const c = await s.post(`${API}/courses/${course.id}/certificate`);
+    expect(c.status).toBe(422);
+    expect(c.body.code).toBe('CERT_NOT_ELIGIBLE');
+  });
+
+  it('barcha darslar + yakuniy test — sertifikat avtomatik beriladi; PDF; ochiq tekshirish', async () => {
+    const me = await prisma.user.findUnique({ where: { email: 'talaba@edulearn.uz' } });
+    for (const l of course.lessons) {
+      await prisma.lessonProgress.upsert({ where: { studentId_lessonId: { studentId: me.id, lessonId: l.id } }, create: { studentId: me.id, lessonId: l.id }, update: {} });
+    }
+    const s = await asStudent();
+    const full = await prisma.quiz.findUnique({ where: { id: finalQuizId }, include: { questions: { include: { options: true } } } });
+    const st = await s.post(`${API}/quizzes/${finalQuizId}/start`);
+    const r = await s.post(`${API}/quizzes/${finalQuizId}/submit`).send({ attemptId: st.body.data.attemptId, answers: full.questions.map((x) => ({ questionId: x.id, optionId: x.options.find((o) => o.isCorrect).id })) });
+    expect(r.body.data.passed).toBe(true);
+    const cert = r.body.data.certificate;
+    expect(cert.code).toMatch(/^EL-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    // Qayta so'rash — o'sha sertifikat
+    const again = await s.post(`${API}/courses/${course.id}/certificate`);
+    expect(again.body.data.code).toBe(cert.code);
+
+    const pdf = await s.get(`${API}/certificates/${cert.code}/pdf`).buffer(true).parse((res, cb) => { const ch = []; res.on('data', (d) => ch.push(d)); res.on('end', () => cb(null, Buffer.concat(ch))); });
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
+
+    // Begona foydalanuvchi PDF ni ololmaydi; ochiq tekshirish emailni oshkor qilmaydi
+    expect((await (await asStudent2()).get(`${API}/certificates/${cert.code}/pdf`)).status).toBe(404);
+    const v = await guest().get(`${API}/certificates/verify/${cert.code.toLowerCase()}`);
+    expect(v.status).toBe(200);
+    expect(v.body.data.valid).toBe(true);
+    expect(JSON.stringify(v.body)).not.toMatch(/@/);
+    expect((await guest().get(`${API}/certificates/verify/EL-AAAA-BBBB-CCCC`)).status).toBe(404);
+    expect((await guest().get(`${API}/certificates/verify/<script>`)).status).toBe(404);
+    const notes = await prisma.notification.findMany({ where: { userId: me.id, type: 'CERTIFICATE_ISSUED' } });
+    expect(notes.length).toBe(1);
+  });
+});
