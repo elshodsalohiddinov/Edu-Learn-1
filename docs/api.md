@@ -26,3 +26,16 @@ Rollar: **G** — mehmon, **S** — talaba, **T** — o'qituvchi, **A** — supe
 
 Katalog: `GET /courses?q=&hasVideo=true` — ko'p so'zli qidiruv (kirillcha ham), `%` va `_` oddiy belgi sifatida.
 
+## Savol-javob
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/lessons/:lessonId/questions?filter=all\|mine\|unanswered` | yozilgan S, egasi | Dars savollari va javoblari |
+| POST | `/lessons/:lessonId/questions` | yozilgan S (email tasdiqlangan) | `{ text }` 10–2000 belgi. O'qituvchiga bildirishnoma |
+| PATCH / DELETE | `/questions/:questionId` | muallif (15 daqiqa, javobsiz) / admin | Tahrirlash, o'chirish |
+| PATCH | `/questions/:questionId/status` | egasi | `{ status: VISIBLE\|HIDDEN }` |
+| POST | `/questions/:questionId/answers` | egasi | Javob. Talabaga bildirishnoma |
+| PATCH / DELETE | `/answers/:answerId` | javob muallifi / admin | |
+| PATCH | `/answers/:answerId/status` | egasi | Moderatsiya |
+| GET | `/teacher/questions?status=unanswered\|answered\|all` | T, A | Barcha kurslar bo'yicha savollar; `meta.unanswered` |
+
