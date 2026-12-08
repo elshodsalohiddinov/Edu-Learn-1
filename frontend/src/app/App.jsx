@@ -3,26 +3,40 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '../contexts/AuthContext';
+import { ThemeProvider } from '../contexts/ThemeContext';
+import { FavoritesProvider } from '../contexts/FavoritesContext';
 import { ConfirmProvider } from '../components/Modal';
 import ProtectedRoute, { GuestOnly } from '../components/ProtectedRoute';
 import PublicLayout from '../layouts/PublicLayout';
-import DashboardLayout from '../layouts/DashboardLayout';
 
+// Birinchi ochilishda faqat bosh sahifa va katalog kodi yuklanadi (eng ko'p ochiladigan sahifalar).
 import Home from '../pages/public/Home';
 import Courses from '../pages/public/Courses';
-import CourseDetail from '../pages/public/CourseDetail';
-import Teachers, { TeacherProfile } from '../pages/public/Teachers';
-import { About, Contact } from '../pages/public/Static';
 import NotFound from '../pages/public/NotFound';
-import { Login, Register } from '../pages/auth/AuthPages';
 import { PageLoader } from '../components/ui';
 
-// Panellar alohida fayllarga bo'linadi (code splitting): mehmon admin panel kodini yuklamaydi
+// Qolgan sahifalar alohida fayllarga bo'linadi (code splitting) va faqat ochilganda yuklanadi:
+// mehmon admin panel kodini, bosh sahifani ochgan odam esa login formalari (zod) kodini yuklamaydi — sayt tezroq ochiladi.
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
+const DashboardLayout = lazy(() => import('../layouts/DashboardLayout'));
+const CourseDetail = lazy(() => import('../pages/public/CourseDetail'));
+const Teachers = lazy(() => import('../pages/public/Teachers'));
+const TeacherProfile = named(() => import('../pages/public/Teachers'), 'TeacherProfile');
+const About = named(() => import('../pages/public/Static'), 'About');
+const Contact = named(() => import('../pages/public/Static'), 'Contact');
+const Privacy = named(() => import('../pages/public/Static'), 'Privacy');
+const Login = named(() => import('../pages/auth/AuthPages'), 'Login');
+const Register = named(() => import('../pages/auth/AuthPages'), 'Register');
+const ForgotPassword = named(() => import('../pages/auth/AuthPages'), 'ForgotPassword');
+const ResetPassword = named(() => import('../pages/auth/AuthPages'), 'ResetPassword');
+const AdminLogin = named(() => import('../pages/auth/AuthPages'), 'AdminLogin');
+const TeacherLogin = named(() => import('../pages/auth/AuthPages'), 'TeacherLogin');
+const VerifyEmail = lazy(() => import('../pages/auth/VerifyEmail'));
 const ProfilePage = lazy(() => import('../pages/ProfilePage'));
 const StudentDashboard = named(() => import('../pages/student/StudentPages'), 'StudentDashboard');
 const StudentCourses = named(() => import('../pages/student/StudentPages'), 'StudentCourses');
 const MyCourses = named(() => import('../pages/student/StudentPages'), 'MyCourses');
+const FavoritesPage = lazy(() => import('../pages/student/Favorites'));
 const StudentProgress = named(() => import('../pages/student/StudentPages'), 'StudentProgress');
 const Learn = lazy(() => import('../pages/student/Learn'));
 const TeacherDashboard = named(() => import('../pages/teacher/TeacherPages'), 'TeacherDashboard');
