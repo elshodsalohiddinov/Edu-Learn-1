@@ -36,3 +36,39 @@ async function eligibility(userId, courseId) {
   };
 }
 
+const toCert = (c) => ({ code: c.code, courseId: c.courseId, fullName: c.fullName, courseTitle: c.courseTitle, issuedAt: c.issuedAt });
+
+// Shartlar bajarilgan bo'lsa sertifikat yaratadi (yoki mavjudini qaytaradi); bajarilmagan bo'lsa null
+async function tryIssueCertificate(userId, courseId) {
+  const existing = await prisma.certificate.findUnique({ where: { userId_courseId: { userId, courseId } } });
+  if (existing) return toCert(existing);
+  const e = await eligibility(userId, courseId);
+  if (!e.eligible) return null;
+  const [user, course] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true } }),
+    prisma.course.findUnique({ where: { id: courseId }, select: { title: true } }),
+  ]);
+  let cert;
+  for (let i = 0; i < 3 && !cert; i++) {
+    try {
+      cert = await prisma.certificate.create({
+        data: { code: newCode(), userId, courseId, fullName: `${user.firstName} ${user.lastName}`.trim().slice(0, 130), courseTitle: course.title.slice(0, 150) },
+      });
+    } catch (err) {
+      if (err.code !== 'P2002') throw err;
+      // Parallel so'rov allaqachon yaratgan bo'lsa — o'shani qaytaramiz; aks holda kod to'qnashuvi — qayta urinamiz
+      const again = await prisma.certificate.findUnique({ where: { userId_courseId: { userId, courseId } } });
+      if (again) return toCert(again);
+    }
+  }
+  await notifySafe([userId], {
+    type: 'CERTIFICATE_ISSUED',
+    title: `Sertifikat berildi: ${cert.courseTitle}`,
+    body: `Tabriklaymiz! Sertifikat raqami: ${cert.code}`,
+    link: '/student/certificates',
+    dedupeKey: `certificate:${cert.id}`,
+  });
+  return toCert(cert);
+}
+
+module.exports = { eligibility, tryIssueCertificate, toCert, newCode };
