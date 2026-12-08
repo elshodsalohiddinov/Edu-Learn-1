@@ -7,7 +7,8 @@ export default defineConfig({
     environment: 'node',
     globals: true, // describe, it, expect — import qilmasdan
     globalSetup: './tests/globalSetup.mjs',
-    env: { NODE_ENV: 'test', DATABASE_URL: testDatabaseUrl() },
+    // Haqiqiy AI kaliti testlarda hech qachon ishlatilmaydi (.env da bo'lsa ham) — faqat soxta mijoz
+    env: { NODE_ENV: 'test', DATABASE_URL: testDatabaseUrl(), AI_API_KEY: '' },
     fileParallelism: false, // bitta baza — testlar ketma-ket
     testTimeout: 20000,
     hookTimeout: 120000,
