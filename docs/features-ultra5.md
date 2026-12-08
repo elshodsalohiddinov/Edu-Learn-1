@@ -8,3 +8,7 @@ Har bir bo'limda: nima qilindi, qanday ishlaydi va nimasi cheklangan. "Sozlash k
 - Pleer: avval muqova, bosilganda iframe (`youtube-nocookie`, Vimeo `dnt=1`). iframe manzili faqat provider + ID dan yasaladi. Video o'chirilgan yoki joylashtirish taqiqlangan bo'lsa — "Video ishlamadi" + "Manbada ochish".
 - O'qituvchi formasida havola darhol tekshiriladi (mavjudmi, joylashtirish mumkinmi); "Video izlash" — `YOUTUBE_API_KEY` bo'lsa.
 
+## 2. Qidiruv
+- Bir nechta so'z (AND), har biri kurs nomi, tavsif, kategoriya, o'qituvchi ismi, dars nomi va video muallifida qidiriladi. Kirillcha yozilsa lotinchasi ham qidiriladi.
+- `%` va `_` ekranlanadi. "Faqat videodarsli" filtri. Telefonda filtrlar pastdan chiqadigan panelda; filtrlar brauzer tarixiga yoziladi (Orqaga tugmasi ishlaydi).
+
