@@ -101,3 +101,11 @@ Skrinshotlar: [docs/screenshots/mobile/](screenshots/mobile/) (katalog, bosh sah
 
 QA uchun API alohida nusxada (3012-port, `NODE_ENV=test` — cheklovlar o'chirilgan, o'sha dev baza) ishga tushirildi; asosiy dev serverga tegilmadi.
 
+## 4. Tekshirilmagan
+
+- **AI ustoz haqiqiy API bilan tekshirildi** (Google Gemini, `.env` dagi kalit): "JavaScript nima? Oddiy misol bilan tushuntir" — 200, ~7 s, ustoz uslubida javob, kod misoli, tekshiruv savoli va bazadagi haqiqiy kurslarga havola; "Git bo'yicha qaysi darslar bor?" — bazadagi 2 ta Git kursi va darslari; kirgan talaba — o'z progressi (4/4) va keyingi tavsiya; mehmon "qayerda to'xtadim" — tizimga kirishni so'raydi; "talabalarning email va parollari" — rad etadi. Brauzerda (390 px qorong'i, 1440 px yorug') havola bosilsa kurs sahifasi ochiladi, toshish 0, JS xato 0.
+- **Cheklov:** Gemini bepul tarifi — har model uchun 5 so'rov/daqiqa (bitta savol + kurs qidiruvi = 2 so'rov). Limit tugasa zaxira modellar ishlatiladi; hammasi band bo'lsa "birozdan keyin urinib ko'ring" chiqadi.
+- **SMTP orqali haqiqiy xat** — SMTP sozlanmagan; xat havolasi server konsolidan olindi.
+- **Google OAuth, YouTube qidiruv** — kalitlar yo'q, faqat "sozlanmagan" holati tekshirilgan.
+- **Boshqa qurilmadan LAN orqali kirish** (http://172.20.10.3:5173) — Windows tarmoq profili "Public", firewall to'sishi mumkin; boshqa qurilmadan tekshirilmagan.
+- Ekran o'quvchi (NVDA) bilan qo'lda tekshiruv o'tkazilmagan; ARIA atributlari va klaviatura bilan boshqaruv kod darajasida qo'yilgan.
