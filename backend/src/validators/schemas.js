@@ -1,5 +1,6 @@
 // Har bir endpoint uchun kiruvchi ma'lumot sxemalari (validatsiya qoidalari).
 const { z, id, pagination, text, optionalUrl, email, password } = require('./common');
+const { parseVideoUrl } = require('../utils/video');
 
 const LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'];
 const STATUSES = ['DRAFT', 'PENDING', 'PUBLISHED', 'ARCHIVED'];
@@ -23,6 +24,23 @@ const register = z
 const login = z.object({
   email: z.string({ message: 'Email majburiy' }).trim().toLowerCase().min(1, { message: 'Email majburiy' }),
   password: z.string({ message: 'Parol majburiy' }).min(1, { message: 'Parol majburiy' }),
+});
+
+// ---------- Parolni tiklash ----------
+const forgotPassword = z.object({ email });
+const resetPassword = z
+  .object({
+    token: z.string({ message: 'Havola noto\'g\'ri' }).trim().regex(/^[a-f0-9]{64}$/, { message: 'Havola noto\'g\'ri yoki buzilgan' }),
+    password,
+    confirmPassword: z.string({ message: 'Parolni tasdiqlang' }),
+  })
+  .refine((d) => d.password === d.confirmPassword, { path: ['confirmPassword'], message: 'Parollar mos kelmadi' });
+
+// ---------- Google ----------
+// mode=link — kirgan foydalanuvchi o'z akkauntiga Google'ni ulaydi (profil sahifasidan)
+const googleStart = z.object({
+  mode: z.enum(['login', 'link']).default('login'),
+  returnTo: z.string().max(200).optional(),
 });
 
 // ---------- Profil ----------
@@ -50,6 +68,8 @@ const courseQuery = z.object({
   category: z.string().trim().max(80).optional(), // kategoriya slug yoki id
   level: z.enum(LEVELS, { message: 'Daraja noto\'g\'ri' }).optional(),
   teacher: id.optional(),
+  // "true" -> faqat videodarsli kurslar
+  hasVideo: z.enum(['true', 'false'], { message: 'true yoki false' }).optional().transform((v) => v === 'true'),
   sort: z.enum(['newest', 'oldest', 'popular', 'title'], { message: 'Saralash turi noto\'g\'ri' }).default('newest'),
   ...pagination,
 });
@@ -76,6 +96,35 @@ const courseIdOrSlug = z.object({ idOrSlug: z.string().trim().min(1).max(100) })
 const courseIdParam = z.object({ courseId: id });
 
 // ---------- Darslar ----------
+// Video havolasi: faqat YouTube (watch, youtu.be, shorts, embed) yoki Vimeo. Bo'sh — videosiz dars.
+const videoUrl = z
+  .union([
+    z.literal(''),
+    z.null(),
+    z.string().trim().max(500).refine((v) => parseVideoUrl(v) !== null, {
+      message: 'Faqat YouTube yoki Vimeo havolasi qabul qilinadi (masalan: https://youtu.be/dQw4w9WgXcQ)',
+    }),
+  ])
+  .optional();
+
+const minutes = z.coerce.number().int().min(1, { message: 'Kamida 1 daqiqa' }).max(600, { message: 'Ko\'pi bilan 600 daqiqa' });
+
+// Yangilashda standart qiymatlar qo'llanmasligi uchun maydonlar alohida: aks holda
+// PATCH { title } yuborilganda isPublished/isPreview jimgina standart qiymatga qaytib qolardi.
+// Video tili (atributsiya uchun): en, ru, uz va h.k.
+const videoLanguage = z.union([z.literal(''), z.null(), z.enum(['uz', 'ru', 'en', 'tr', 'other'], { message: "Video tili noto'g'ri" })]);
+const lessonFields = {
+  title: text(3, 150, 'Dars nomi'),
+  videoTitle: z.union([z.null(), z.string().trim().max(200)]),
+  videoAuthor: z.union([z.null(), z.string().trim().max(120)]),
+  videoLanguage,
+  content: z.string({ message: 'Dars matni majburiy' }).trim().min(1, { message: 'Dars matni bo\'sh bo\'lmasligi kerak' }).max(50000),
+  videoUrl,
+  durationMinutes: minutes,
+  orderIndex: z.coerce.number().int().min(1).max(1000),
+  isPreview: z.boolean({ message: 'true yoki false' }),
+  isPublished: z.boolean({ message: 'true yoki false' }),
+};
 const lessonCreate = z.object({
   title: text(3, 150, 'Dars nomi'),
   content: z.string({ message: 'Dars matni majburiy' }).trim().min(1, { message: 'Dars matni bo\'sh bo\'lmasligi kerak' }).max(50000),
