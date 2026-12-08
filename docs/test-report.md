@@ -84,3 +84,20 @@ Tuzatish: skript endi `.env` dagi qo'shtirnoqli qiymatlarni dotenv kabi o'qiydi 
 | Video: 27 ta video o'ynatildi; o'chirilgan video → "Video ishlamadi" | ✅ |
 | Qidiruv: ko'p so'z, kirillcha, filtrlar, Orqaga tugmasi | ✅ |
 
+## 3. Moslashuvchanlik (responsive)
+
+QA skripti 4 ta rol (mehmon, talaba, o'qituvchi, admin) uchun 46 ta sahifani 11 xil kenglikda ochadi: 320, 360, 375, 390, 430, 768, 844×390 (yotiq telefon), 1024, 1280, 1440, 1920. Har birida gorizontal toshib chiqish va JS xatolari tekshiriladi, 4 kenglikda skrinshot olinadi.
+
+**1-bosqich (ULTRA 5):** 506 holat. Topilgan va tuzatilgan muammolar:
+- o'qituvchi va admin kurs kartalari, katalog kartasi 320–375px da 330–424px ga kengayib ketardi (grid elementida `min-w-0` yo'q edi);
+- sayt sarlavhasi 1024px da 29px toshib chiqardi (mavzu tugmasi qo'shilgach);
+- o'qituvchining "AI yordamchi" sahifasi JS xato bilan ochilmasdi (`(mine.data || []).map is not a function`);
+- **haqiqiy xato:** API cheklovi (1000 so'rov / 15 daqiqa, IP bo'yicha) 429 qaytarsa yoki server vaqtincha ishlamasa, frontend foydalanuvchini "kirmagan" deb hisoblab login sahifasiga otardi. Endi faqat 401/403 da; boshqa xatolarda "Qayta urinish" ko'rsatiladi (3 ta yangi test).
+
+**2-bosqich (Mobile-first, ULTRA MOBILE prompt):** 13 o'lcham — 320×568, 360×800, 375×812, 390×844, 414×896, 430×932, 640×800, 768×1024, 820×1180, 1024×768, 1280×800, 1440×900, 1920×1080; 4 rol, 45 sahifa — **585 holat, butun hujjat bo'yicha gorizontal toshish: 0.** Skript karta ichida kesilib qolgan (overflow:hidden bilan yashiringan) elementlarni ham qidiradi — topilganlari (kurs sahifasi sarlavhasi 320px da, admin "e'tibor" kartalari, 1024–1280px dagi keng jadvallar) tuzatildi va qayta tekshirildi.
+
+Kartalar to'ri o'lchab tekshirildi (`.card-grid`): 320px — 2 ustun, karta 144px; 360 — 2×160; 390 — 2×175; 430 — 2×193; 640 — 3×187; 768 — 3×229; 1024 — 4×229; 1440/1920 — 4×293 (kontent markazda, max 1280px).
+Skrinshotlar: [docs/screenshots/mobile/](screenshots/mobile/) (katalog, bosh sahifa, kurs dasturi, dars sahifasi, talaba paneli — 320, 390, 768, 1440).
+
+QA uchun API alohida nusxada (3012-port, `NODE_ENV=test` — cheklovlar o'chirilgan, o'sha dev baza) ishga tushirildi; asosiy dev serverga tegilmadi.
+
