@@ -1,7 +1,7 @@
 // O'qituvchilar ro'yxati va o'qituvchi profili
 import { Link, useParams } from 'react-router';
 import { BookOpen, Users } from 'lucide-react';
-import CourseCard from '../../components/CourseCard';
+import CourseCard, { CourseGrid } from '../../components/CourseCard';
 import { Avatar, Breadcrumbs, EmptyState, ErrorState, PageLoader, SkeletonGrid } from '../../components/ui';
 import { publicApi } from '../../services/coursesApi';
 import { useFetch, useTitle } from '../../hooks/useFetch';
