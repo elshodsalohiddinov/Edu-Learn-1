@@ -12,3 +12,5 @@ const vimeo = (videoId, videoTitle, videoAuthor, seconds, title, content) => ({
   provider: 'VIMEO', videoId, url: `https://vimeo.com/${videoId}`, videoTitle, videoAuthor, seconds, title, content, videoLanguage: 'en',
 });
 
+const NOTE = "Video tili: inglizcha. O'zbekcha ovoz yo'q — tushunmagan joylaringizni «Savol-javob» bo'limida so'rang.";
+
