@@ -266,3 +266,37 @@ async function adminDeleteClub(req, res) {
   sendSuccess(res, { id, archived });
 }
 
+const adminApplications = (req, res) => listApplications(req, res, null);
+
+async function adminDecide(req, res) {
+  sendSuccess(res, await C.decide({ actor: req.user, appId: req.valid.params.id, ...req.valid.body }));
+}
+
+// GET /admin/clubs/statistics — haqiqiy agregatlar
+async function adminStats(_req, res) {
+  const [clubs, apps, top] = await Promise.all([
+    prisma.club.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.clubApplication.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.club.findMany({
+      where: { status: 'PUBLISHED' },
+      select: { id: true, title: true, slug: true, capacity: true, _count: { select: { applications: true } } },
+      orderBy: { applications: { _count: 'desc' } },
+      take: 6,
+    }),
+  ]);
+  const a = Object.fromEntries(apps.map((x) => [x.status, x._count._all]));
+  const decided = (a.APPROVED || 0) + (a.REJECTED || 0);
+  const approvedBy = await C.approvedCounts(top.map((t) => t.id));
+  sendSuccess(res, {
+    clubs: Object.fromEntries(clubs.map((x) => [x.status, x._count._all])),
+    applications: a,
+    approvalRate: decided ? Math.round(((a.APPROVED || 0) / decided) * 100) : null,
+    top: top.map((t) => ({ id: t.id, title: t.title, slug: t.slug, capacity: t.capacity, applications: t._count.applications, approved: approvedBy.get(t.id) || 0 })),
+  });
+}
+
+module.exports = {
+  list, getOne, apply, myApplications, cancelMine,
+  teacherClubs, teacherUpdateClub, teacherApplications, teacherDecide,
+  adminClubs, adminCreateClub, adminUpdateClub, adminDeleteClub, adminApplications, adminDecide, adminStats,
+};
