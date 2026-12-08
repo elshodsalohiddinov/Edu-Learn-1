@@ -1,16 +1,19 @@
 // Ommaviy sahifalar qolipi: header (telefonda ☰ menyu), sahifa, footer.
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { ChevronDown, LayoutDashboard, LogIn, LogOut, Mail, MapPin, Menu, UserPlus, UserRound, X } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, UserPlus, UserRound, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Logo from '../components/Logo';
-import { Avatar } from '../components/ui';
+import ThemeToggle from '../components/ThemeToggle';
+import NotificationBell from '../components/NotificationBell';
+import { Avatar, PageLoader } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLES, cn } from '../utils/format';
 
 const LINKS = [
   ['/', 'Bosh sahifa'],
   ['/courses', 'Kurslar'],
+  ['/clubs', "To'garaklar"],
   ['/teachers', 'O\'qituvchilar'],
   ['/about', 'Biz haqimizda'],
   ['/contact', 'Bog\'lanish'],
