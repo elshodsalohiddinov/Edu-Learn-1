@@ -14,3 +14,15 @@ Belgilar: **TL** — team lead, **BE** — backend, **DB** — ma'lumotlar bazas
 | 3 | Prisma sxemasi: users, categories, courses, lessons, enrollments, lesson_progress | DB | `feature/prisma-schema` |
 | 4 | Lokal PostgreSQL skripti va birinchi migratsiya | DB | `feature/local-db` |
 
+## Milestone: 12-hafta
+| # | Issue | Mas'ul | Branch |
+|---|---|---|---|
+| 5 | Express ilova: helmet, cors, cookie-parser, errorHandler, javob formati | BE | `feature/app-setup` |
+| 6 | Register / login / logout / me (bcrypt, JWT HttpOnly cookie) | BE | `feature/auth-api` |
+| 7 | RBAC middleware (requireRole) va rate limiting | BE | `feature/rbac` |
+| 8 | Seed: admin, 3 o'qituvchi, 4 talaba, 5 kategoriya, 10 kurs, darslar | DB | `feature/seed` |
+| 9 | Kategoriyalar CRUD API | BE | `feature/categories-api` |
+| 10 | Kurslar CRUD API: qidiruv, filtr, saralash, sahifalash, egalik tekshiruvi | BE | `feature/courses-api` |
+| 11 | React + Vite + Tailwind, router, AuthContext, axios | FE | `feature/frontend-setup` |
+| 12 | Login va Register sahifalari (rol tanlashsiz), ProtectedRoute | FE | `feature/auth-pages` |
+
