@@ -145,22 +145,24 @@ function UserMenu({ user, onLogout, dark = false }) {
   }, []);
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className="flex items-center gap-2.5 rounded-full p-1 pr-2 hover:bg-white" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
+      <button type="button" className={cn('flex min-h-11 items-center gap-2.5 rounded-full p-1 pr-2 transition-colors', dark ? 'hover:bg-slate-800 lg:hover:bg-surface' : 'hover:bg-surface')} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
         <Avatar user={user} />
         <span className="hidden text-left leading-tight sm:block">
-          <span className="block text-sm font-semibold">{user.firstName} {user.lastName}</span>
+          {/* Admin panelida telefondagi sarlavha to'q rangda — ism oq (kompyuterda och fonda — odatiy rang) */}
+          <span className={cn('block text-sm font-semibold', dark && 'text-white lg:text-ink')}>{user.firstName} {user.lastName}</span>
           <span className="badge mt-0.5 bg-brand-50 px-2 py-0 text-[11px] text-brand-700">{ROLES[user.role]}</span>
         </span>
-        <ChevronDown className="size-4 text-muted" aria-hidden="true" />
+        <ChevronDown className={cn('size-4', dark ? 'text-slate-400 lg:text-muted' : 'text-muted')} aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className="card absolute right-0 top-[calc(100%+8px)] z-50 w-52 p-1.5 shadow-pop">
+        <div role="menu" className="card menu-in absolute right-0 top-[calc(100%+8px)] z-50 w-52 p-1.5 shadow-pop">
           <Link role="menuitem" to={PROFILE[user.role]} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-700">
             <UserRound className="size-4" /> Profil
           </Link>
           <Link role="menuitem" to="/" className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-700">
             <Home className="size-4" /> Saytga qaytish
           </Link>
+          <ThemeToggle className="my-1" />
           <button role="menuitem" type="button" onClick={onLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
             <LogOut className="size-4" /> Chiqish
           </button>
