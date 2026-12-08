@@ -43,3 +43,56 @@ async function studentQuiz(user, quizId) {
   return quiz;
 }
 
+// Muddati o'tgan, topshirilmagan urinishlarni yopadi (0 ball) — urinish hisoblanadi
+async function closeExpired(quiz, userId) {
+  if (!quiz.timeLimitMinutes) return;
+  const open = await prisma.quizAttempt.findMany({ where: { quizId: quiz.id, userId, submittedAt: null } });
+  for (const a of open) {
+    const dl = deadlineOf(quiz, a);
+    if (dl && Date.now() > dl.getTime() + GRACE_MS) {
+      const total = await prisma.quizQuestion.count({ where: { quizId: quiz.id } });
+      await prisma.quizAttempt.update({ where: { id: a.id }, data: { submittedAt: dl, total, correct: 0, percent: 0, passed: false, answers: [] } });
+    }
+  }
+}
+
+function summary(quiz, attempts) {
+  const done = attempts.filter((a) => a.submittedAt);
+  const best = done.reduce((m, a) => Math.max(m, a.percent), 0);
+  const passed = done.some((a) => a.passed);
+  const used = attempts.length;
+  return {
+    attemptsUsed: used,
+    attemptsLeft: quiz.maxAttempts === 0 ? null : Math.max(0, quiz.maxAttempts - used),
+    bestPercent: done.length ? best : null,
+    passed,
+    openAttemptId: attempts.find((a) => !a.submittedAt)?.id ?? null,
+  };
+}
+
+// GET /api/v1/courses/:courseId/quizzes
+async function listForCourse(req, res) {
+  const course = await findVisibleCourse(req.user, req.valid.params.courseId);
+  if (canManage(req.user, course)) {
+    const quizzes = await prisma.quiz.findMany({
+      where: { courseId: course.id }, orderBy: { createdAt: 'asc' },
+      include: { _count: { select: { questions: true, attempts: true } } },
+    });
+    return sendSuccess(res, quizzes.map(toManage), { meta: { canManage: true } });
+  }
+  if (req.user.role !== 'STUDENT' || !(await isEnrolled(req.user.id, course.id))) {
+    throw ApiError.forbidden('Testlar faqat kursga yozilgan talabalar uchun');
+  }
+  const quizzes = await prisma.quiz.findMany({
+    where: { courseId: course.id, isPublished: true }, orderBy: { createdAt: 'asc' },
+    include: { _count: { select: { questions: true } }, attempts: { where: { userId: req.user.id }, orderBy: { startedAt: 'asc' } } },
+  });
+  for (const q of quizzes) await closeExpired(q, req.user.id);
+  const fresh = await prisma.quizAttempt.findMany({ where: { userId: req.user.id, quizId: { in: quizzes.map((q) => q.id) } }, orderBy: { startedAt: 'asc' } });
+  sendSuccess(res, quizzes.map((q) => ({
+    id: q.id, title: q.title, description: q.description, passPercent: q.passPercent, maxAttempts: q.maxAttempts,
+    timeLimitMinutes: q.timeLimitMinutes, isFinal: q.isFinal, questionCount: q._count.questions,
+    ...summary(q, fresh.filter((a) => a.quizId === q.id)),
+  })), { meta: { canManage: false } });
+}
+
