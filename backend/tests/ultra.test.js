@@ -38,3 +38,40 @@ describe('Admin kirishi alohida', () => {
   });
 });
 
+describe('Parolni tiklash', () => {
+  it('forgot-password har doim bir xil javob qaytaradi (email borligini oshkor qilmaydi)', async () => {
+    const a = await guest().post(`${API}/auth/forgot-password`).send({ email: 'talaba@edulearn.uz' });
+    const b = await guest().post(`${API}/auth/forgot-password`).send({ email: 'yoq-bunday@edulearn.uz' });
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(a.body.data.message).toBe(b.body.data.message);
+    const user = await prisma.user.findUnique({ where: { email: 'talaba@edulearn.uz' } });
+    expect(await prisma.passwordResetToken.count({ where: { userId: user.id, usedAt: null } })).toBe(1);
+  });
+
+  it('token bir martalik: parol yangilanadi, ikkinchi marta ishlamaydi', async () => {
+    const user = await prisma.user.create({
+      data: { firstName: 'Tiklash', lastName: 'Test', email: 'reset-test@edulearn.uz', passwordHash: await bcrypt.hash('Eski12345', 10) },
+    });
+    const token = crypto.randomBytes(32).toString('hex');
+    await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60000) } });
+
+    const body = { token, password: 'Yangi12345', confirmPassword: 'Yangi12345' };
+    expect((await guest().post(`${API}/auth/reset-password`).send(body)).status).toBe(200);
+    expect((await guest().post(`${API}/auth/reset-password`).send(body)).status).toBe(400);
+    await loginAs('reset-test@edulearn.uz', 'Yangi12345'); // yangi parol ishlaydi
+    const old = await guest().post(`${API}/auth/login`).send({ email: 'reset-test@edulearn.uz', password: 'Eski12345' });
+    expect(old.status).toBe(401);
+  });
+
+  it('muddati o\'tgan va soxta token rad etiladi', async () => {
+    const user = await prisma.user.findUnique({ where: { email: 'reset-test@edulearn.uz' } });
+    const token = crypto.randomBytes(32).toString('hex');
+    await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() - 1000) } });
+    const expired = await guest().post(`${API}/auth/reset-password`).send({ token, password: 'Boshqa12345', confirmPassword: 'Boshqa12345' });
+    expect(expired.status).toBe(400);
+    const fake = await guest().post(`${API}/auth/reset-password`).send({ token: 'abc', password: 'Boshqa12345', confirmPassword: 'Boshqa12345' });
+    expect(fake.status).toBe(422);
+  });
+});
+
