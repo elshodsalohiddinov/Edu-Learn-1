@@ -123,9 +123,13 @@ model Course {
 
   teacher      User             @relation("TeacherCourses", fields: [teacherId], references: [id], onDelete: Restrict)
   // Kurslari bor kategoriyani o'chirib bo'lmaydi — avval kurslarni boshqa kategoriyaga o'tkazish kerak.
-  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  lessons     Lesson[]
-  enrollments Enrollment[]
+  category     Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  lessons      Lesson[]
+  enrollments  Enrollment[]
+  favoritedBy  FavoriteCourse[]
+  quizzes      Quiz[]
+  certificates Certificate[]
+  reviews      CourseReview[]
 
   @@index([status])
   @@index([teacherId])
