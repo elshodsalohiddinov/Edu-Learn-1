@@ -104,3 +104,34 @@ async function ask(req, res) {
   sendSuccess(res, toQuestion(q, req.user, false), { status: 201 });
 }
 
+async function findQuestion(user, questionId) {
+  const q = await prisma.lessonQuestion.findUnique({ where: { id: questionId }, include: { ...INCLUDE, lesson: { include: { course: true } } } });
+  if (!q) throw ApiError.notFound('Savol topilmadi');
+  const manager = canManage(user, q.lesson.course);
+  // Boshqa kursning savoli: faqat egasi, kurs o'qituvchisi yoki admin ko'ra oladi
+  if (!manager && q.userId !== user.id) throw ApiError.notFound('Savol topilmadi');
+  return { q, manager };
+}
+
+// PATCH /api/v1/questions/:questionId — egasi, 15 daqiqa ichida, javob bo'lmasa
+async function editQuestion(req, res) {
+  const { q, manager } = await findQuestion(req.user, req.valid.params.questionId);
+  if (q.userId !== req.user.id) throw ApiError.forbidden('Faqat o\'z savolingizni tahrirlay olasiz');
+  if (q.answers.some((a) => a.status === 'VISIBLE')) throw ApiError.unprocessable('Javob berilgan savolni tahrirlab bo\'lmaydi');
+  if (Date.now() - q.createdAt.getTime() > EDIT_WINDOW_MS) throw ApiError.unprocessable('Savolni faqat 15 daqiqa ichida tahrirlash mumkin');
+  const updated = await prisma.lessonQuestion.update({ where: { id: q.id }, data: { text: req.valid.body.text }, include: INCLUDE });
+  sendSuccess(res, toQuestion(updated, req.user, manager));
+}
+
+// DELETE /api/v1/questions/:questionId — egasi (javob bo'lmasa) yoki admin
+async function deleteQuestion(req, res) {
+  const { q } = await findQuestion(req.user, req.valid.params.questionId);
+  const isAdmin = req.user.role === ROLES.SUPER_ADMIN;
+  if (!isAdmin) {
+    if (q.userId !== req.user.id) throw ApiError.forbidden('Savolni o\'chirish huquqi yo\'q (o\'qituvchi uni yashira oladi)');
+    if (q.answers.length) throw ApiError.unprocessable('Javob berilgan savolni o\'chirib bo\'lmaydi');
+  }
+  await prisma.lessonQuestion.delete({ where: { id: q.id } });
+  res.status(204).end();
+}
+
