@@ -133,3 +133,73 @@ export function QuizTake() {
   const total = data.questions.length;
   const reviewBy = new Map((result?.review || []).map((r) => [r.questionId, r]));
 
+  const submit = async () => {
+    if (answered < total && !(await confirm({ title: 'Testni yakunlash', message: `${total - answered} ta savolga javob bermadingiz. Baribir yuborasizmi?`, confirmText: 'Yuborish' }))) return;
+    send(false);
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <Link to="/student/quizzes" className="mb-4 inline-flex text-sm font-medium text-muted hover:text-brand-700">← Testlar</Link>
+      <div className="card sticky top-14 z-10 mb-4 flex flex-wrap items-center justify-between gap-3 p-4 lg:top-2">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold">{data.quiz.title}</h1>
+          <p className="text-sm text-muted">{total} savol · o'tish {data.quiz.passPercent}%{!result && ` · javob berildi: ${answered}/${total}`}</p>
+        </div>
+        {!result && data.deadline && <Timer deadline={data.deadline} offset={offset} onExpire={onExpire} />}
+      </div>
+
+      {result && (
+        <div role="status" className={cn('mb-5 rounded-2xl p-5', result.passed ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900')}>
+          <p className="flex items-center gap-2 text-lg font-bold">{result.passed ? <CheckCircle2 className="size-6" /> : <XCircle className="size-6" />} {result.passed ? "Tabriklaymiz, testdan o'tdingiz!" : "Bu safar o'ta olmadingiz"}</p>
+          <p className="mt-1">Natija: <b>{result.correct}/{result.total}</b> ({result.percent}%). O'tish uchun {result.passPercent}% kerak.{result.late && ' Vaqt tugaganidan keyin yuborilgani uchun javoblar hisobga olinmadi.'}</p>
+          {!result.passed && result.attemptsLeft !== 0 && <p className="mt-1 text-sm">To'g'ri javoblar qolgan urinishlaringiz uchun yashirin. {result.attemptsLeft != null && `Qolgan urinishlar: ${result.attemptsLeft}.`}</p>}
+          {result.certificate && <p className="mt-2 font-semibold">🎓 Sertifikat berildi: {result.certificate.code} — <Link to="/student/certificates" className="underline">Sertifikatlar</Link></p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link to="/student/quizzes" className="btn btn-outline btn-sm">Testlar ro'yxati</Link>
+            {!result.passed && result.attemptsLeft !== 0 && <button type="button" className="btn btn-primary btn-sm" onClick={load}><RotateCcw className="size-4" /> Qayta topshirish</button>}
+          </div>
+        </div>
+      )}
+
+      <ol className="grid gap-4">
+        {data.questions.map((q, i) => {
+          const r = reviewBy.get(q.id);
+          return (
+            <li key={q.id} className="card p-4 sm:p-5">
+              <fieldset disabled={Boolean(result)}>
+                <legend className="font-semibold"><span className="text-muted">{i + 1}.</span> <span className="whitespace-pre-line">{q.text}</span></legend>
+                <div className="mt-3 grid gap-2">
+                  {q.options.map((o) => {
+                    const mine = answers[q.id] === o.id;
+                    const isRight = r?.correctOptionId === o.id;
+                    const wrongMine = r && mine && !r.correct;
+                    return (
+                      <label key={o.id} className={cn(
+                        'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition',
+                        isRight ? 'border-emerald-400 bg-emerald-50' : wrongMine ? 'border-red-300 bg-red-50' : mine ? 'border-brand-400 bg-brand-50' : 'border-line hover:border-brand-200',
+                      )}>
+                        <input type="radio" name={`q-${q.id}`} className="size-4 accent-brand-600" checked={mine} onChange={() => setAnswers((a) => ({ ...a, [q.id]: o.id }))} />
+                        <span className="flex-1">{o.text}</span>
+                        {isRight && <CheckCircle2 className="size-4 text-emerald-600" aria-label="To'g'ri javob" />}
+                        {wrongMine && <XCircle className="size-4 text-red-600" aria-label="Noto'g'ri" />}
+                      </label>
+                    );
+                  })}
+                </div>
+                {r && !('correctOptionId' in r) && <p className={cn('mt-2 text-sm font-semibold', r.correct ? 'text-emerald-700' : 'text-red-700')}>{r.correct ? "To'g'ri" : r.optionId ? "Noto'g'ri" : 'Javob berilmagan'}</p>}
+              </fieldset>
+            </li>
+          );
+        })}
+      </ol>
+
+      {!result && (
+        <div className="mt-5 flex justify-end">
+          <button type="button" className="btn btn-primary btn-lg" onClick={submit} disabled={busy}>{busy && <Spinner className="size-4" />} Testni yakunlash</button>
+        </div>
+      )}
+      {result && <button type="button" className="btn btn-ghost mt-4" onClick={() => navigate('/student/quizzes')}>Orqaga</button>}
+    </div>
+  );
+}
