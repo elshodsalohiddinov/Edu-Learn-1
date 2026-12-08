@@ -86,3 +86,14 @@ Shart: barcha nashr qilingan darslar tugatilgan (kamida 1 ta) + nashr qilingan y
 
 Kurs kartalari va kurs sahifasida `rating: { average, count }` qaytadi.
 
+## Bildirishnomalar
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/notifications?unread=true&page=` | kirgan | `meta.unread` |
+| GET | `/notifications/unread-count` | kirgan | Qo'ng'iroqcha uchun |
+| PATCH | `/notifications/:notificationId/read` | egasi | Begonaniki — 404 |
+| POST | `/notifications/read-all` | kirgan | |
+
+Turlari: `NEW_LESSON` (dars nashr qilinganda, bir marta), `NEW_QUESTION`, `QUESTION_ANSWERED`, `ENROLLED` (o'qituvchiga), `ROLE_CHANGED` (admin rol o'zgartirganda, ariza qarori), `QUIZ_GRADED`, `CERTIFICATE_ISSUED`.
+
