@@ -172,51 +172,137 @@ function UserMenu({ user, onLogout, dark = false }) {
   );
 }
 
+// Panel menyusi: kompyuterda chap sidebar, telefon/planshetda chapdan chiqadigan "drawer" ichida bir xil ro'yxat
+function SidebarContent({ user, theme, menu, linkCls, onLogout, onNavigate }) {
+  return (
+    <div className="flex h-full flex-col p-4">
+      <div className="px-2 pb-6 pt-1">
+        {theme.dark ? (
+          <Link to="/admin/dashboard" className="flex items-center gap-3" onClick={onNavigate}>
+            <LogoMark />
+            <span className="leading-tight">
+              <span className="block text-lg font-extrabold text-white">EduLearn</span>
+              <span className="flex items-center gap-1 text-xs text-slate-400"><ShieldCheck className="size-3.5" /> {theme.title}</span>
+            </span>
+          </Link>
+        ) : (
+          <>
+            <Logo subtitle={false} />
+            <p className="mt-2 px-0.5 text-xs font-semibold uppercase tracking-wider text-brand-700/80">{theme.title}</p>
+          </>
+        )}
+      </div>
+      <nav className="flex flex-col gap-1.5 overflow-y-auto" aria-label="Panel menyusi">
+        {menu.map(([to, Icon, label]) => (
+          <NavLink key={to} to={to} end className={linkCls} onClick={onNavigate}>
+            <Icon className="size-5" aria-hidden="true" /> {label}
+          </NavLink>
+        ))}
+      </nav>
+      <div className={cn('mt-auto space-y-1 border-t pt-4', theme.footer)}>
+        <Link to="/" className={cn('flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium', theme.link)}>
+          <ArrowLeft className="size-5" aria-hidden="true" /> Saytga qaytish
+        </Link>
+        <button type="button" onClick={onLogout} className={cn('flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left font-medium', theme.dark ? 'text-red-400 hover:bg-slate-800' : 'text-red-600 hover:bg-red-50')}>
+          <LogOut className="size-5" aria-hidden="true" /> Chiqish
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const menu = MENUS[user.role];
+  const [drawer, setDrawer] = useState(false);
+  const closeBtn = useRef(null);
+  const typing = useTyping();
+  const isStudent = user.role === 'STUDENT';
+
+  // Sahifa almashsa drawer yopiladi; ochiq paytda Escape bilan yopiladi va orqadagi sahifa aylanmaydi
+  useEffect(() => { setDrawer(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setDrawer(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtn.current?.focus();
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [drawer]);
 
   const onLogout = async () => {
     await logout();
     toast.success('Tizimdan chiqdingiz');
-    navigate('/');
+    navigate(user.role === 'SUPER_ADMIN' ? '/admin/login' : '/');
   };
 
+  const theme = THEMES[user.role];
   const linkCls = ({ isActive }) => cn(
-    'flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 font-medium transition lg:py-3',
-    isActive ? 'bg-brand-600 text-white shadow-[0_6px_16px_rgb(98_54_245/0.28)]' : 'text-ink/80 hover:bg-brand-50 hover:text-brand-700',
+    'flex min-h-11 shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 font-medium transition',
+    isActive ? 'bg-brand-600 text-white shadow-[0_6px_16px_rgb(79_70_229/0.28)]' : theme.link,
   );
+  // Joriy sahifa nomi — telefondagi yuqori panelda ko'rsatiladi
+  const current = menu.find(([to]) => location.pathname.startsWith(to))?.[2] || theme.title;
+  const sidebarProps = { user, theme, menu, linkCls, onLogout };
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className="sticky top-0 z-30 border-b border-line bg-white lg:h-screen lg:border-b-0 lg:border-r">
-        <div className="flex h-full flex-col lg:p-4">
-          <div className="hidden px-2 pb-6 pt-1 lg:block"><Logo /></div>
-          <nav className="flex gap-1.5 overflow-x-auto px-3 py-2.5 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:p-0" aria-label="Panel menyusi">
-            {menu.map(([to, Icon, label]) => (
-              <NavLink key={to} to={to} end className={linkCls}>
-                <Icon className="size-5" aria-hidden="true" /> {label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="mt-auto hidden space-y-1 border-t border-line pt-4 lg:block">
-            <Link to="/" className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-ink/80 hover:bg-brand-50 hover:text-brand-700">
-              <ArrowLeft className="size-5" aria-hidden="true" /> Saytga qaytish
-            </Link>
-            <button type="button" onClick={onLogout} className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left font-medium text-red-600 hover:bg-red-50">
-              <LogOut className="size-5" aria-hidden="true" /> Chiqish
-            </button>
-          </div>
-        </div>
+    <div className={cn('min-h-screen lg:grid lg:grid-cols-[264px_1fr]', theme.main)}>
+      {/* Kompyuter: doimiy sidebar */}
+      <aside className={cn('sticky top-0 hidden h-screen border-r lg:block', theme.aside)}>
+        <SidebarContent {...sidebarProps} />
       </aside>
 
-      <div className="min-w-0">
-        <header className="flex items-center justify-end gap-3 px-4 pt-4 sm:px-8 sm:pt-6">
-          <UserMenu user={user} onLogout={onLogout} />
-        </header>
-        <main id="main" className="px-4 pb-12 pt-4 sm:px-8"><Outlet /></main>
+      {/* Telefon va planshet: chapdan chiqadigan menyu */}
+      <div className={cn('fixed inset-0 z-50 lg:hidden', !drawer && 'pointer-events-none')} aria-hidden={!drawer}>
+        <div
+          className={cn('absolute inset-0 bg-slate-950/50 transition-opacity duration-200', drawer ? 'opacity-100' : 'opacity-0')}
+          onClick={() => setDrawer(false)}
+        />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Panel menyusi"
+          className={cn('absolute inset-y-0 left-0 w-[min(288px,85vw)] border-r pb-[env(safe-area-inset-bottom)] shadow-2xl transition-[transform,visibility] duration-[240ms] ease-out', theme.aside, drawer ? 'visible translate-x-0' : 'invisible -translate-x-full')}
+        >
+          <button
+            ref={closeBtn}
+            type="button"
+            onClick={() => setDrawer(false)}
+            className={cn('absolute right-3 top-3 grid size-11 place-items-center rounded-xl', theme.dark ? 'text-slate-300 hover:bg-slate-800' : 'text-muted hover:bg-brand-50')}
+            aria-label="Menyuni yopish"
+            tabIndex={drawer ? 0 : -1}
+          >
+            <X className="size-5" />
+          </button>
+          {drawer && <SidebarContent {...sidebarProps} onNavigate={() => setDrawer(false)} />}
+        </aside>
       </div>
+
+      <div className="min-w-0">
+        <header className={cn('sticky top-0 z-40 flex h-14 items-center gap-1.5 border-b px-2 backdrop-blur sm:h-16 sm:gap-2 sm:px-6 lg:static lg:h-auto lg:border-0 lg:bg-transparent lg:px-8 lg:pt-6 lg:backdrop-blur-none', theme.dark ? 'border-slate-800 bg-slate-950/95 lg:bg-transparent' : 'border-line bg-surface/90')}>
+          <button
+            type="button"
+            onClick={() => setDrawer(true)}
+            className={cn('grid size-11 shrink-0 place-items-center rounded-xl lg:hidden', theme.dark ? 'text-white hover:bg-slate-800' : 'text-ink hover:bg-brand-50')}
+            aria-label="Menyuni ochish"
+            aria-expanded={drawer}
+          >
+            <Menu className="size-6" />
+          </button>
+          <p className={cn('min-w-0 flex-1 truncate font-semibold lg:hidden', theme.dark ? 'text-white' : 'text-ink')}>{current}</p>
+          <div className="ml-auto flex items-center gap-1"><NotificationBell /><UserMenu user={user} onLogout={onLogout} dark={theme.dark} /></div>
+        </header>
+        <main
+          id="main"
+          className={cn('px-3 pb-12 pt-4 min-[360px]:px-4 sm:px-6 sm:pt-5 lg:px-8 lg:pt-4', isStudent && 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-12')}
+        >
+          <EmailVerifyBanner /><Suspense fallback={<PageLoader />}><Outlet /></Suspense>
+        </main>
+      </div>
+      {isStudent && <BottomNav hidden={typing || drawer} />}
     </div>
   );
 }
