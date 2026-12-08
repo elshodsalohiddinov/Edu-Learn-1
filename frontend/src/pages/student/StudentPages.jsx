@@ -124,7 +124,7 @@ export function MyCourses() {
         actions={<Link to="/student/courses" className="btn btn-primary"><Layers /> Yangi kurs topish</Link>}
       />
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="flex gap-1.5" role="tablist" aria-label="Holat bo'yicha filtr">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Holat bo'yicha filtr">
           {FILTERS.map(([key, label]) => (
             <button
               key={key}
