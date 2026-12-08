@@ -71,18 +71,29 @@ function buildWhere({ search, category, level, teacher, hasVideo }) {
   if (category) where.category = /^\d+$/.test(category) ? { id: Number(category) } : { slug: category };
   if (level) where.level = level;
   if (teacher) where.teacherId = teacher;
+  // Faqat videodarsi bor kurslar
+  if (hasVideo) where.lessons = { some: { isPublished: true, videoId: { not: null } } };
   return where;
 }
 
-// Ro'yxatdagi kurslardan qaysilariga joriy talaba yozilganini belgilaydi
-async function markEnrolled(user, cards) {
+// Ro'yxatdagi kurslardan qaysilariga joriy talaba yozilganini va qaysilarini sevimlilarga saqlaganini belgilaydi.
+// Ikkalasi ham bitta-bitta so'rov bilan (har bir kurs uchun alohida so'rov emas).
+// Kartalarga o'rtacha baho qo'shadi (faqat ko'rinadigan sharhlar): rating = { average, count }
+async function withRatings(cards) {
+  const map = await require('./reviews.controller').ratingsFor(cards.map((c) => c.id));
+  return cards.map((c) => ({ ...c, rating: map.get(c.id) || { average: null, count: 0 } }));
+}
+
+async function markEnrolled(user, rawCards) {
+  const cards = await withRatings(rawCards);
   if (user?.role !== ROLES.STUDENT || !cards.length) return cards;
-  const rows = await prisma.enrollment.findMany({
-    where: { studentId: user.id, courseId: { in: cards.map((c) => c.id) } },
-    select: { courseId: true },
-  });
+  const ids = cards.map((c) => c.id);
+  const [rows, favs] = await Promise.all([
+    prisma.enrollment.findMany({ where: { studentId: user.id, courseId: { in: ids } }, select: { courseId: true } }),
+    favoriteIdSet(user.id, ids),
+  ]);
   const set = new Set(rows.map((r) => r.courseId));
-  return cards.map((c) => ({ ...c, isEnrolled: set.has(c.id) }));
+  return cards.map((c) => ({ ...c, isEnrolled: set.has(c.id), isFavorite: favs.has(c.id) }));
 }
 
 // GET /api/v1/courses — ommaviy katalog: faqat NASHR QILINGAN kurslar
@@ -107,23 +118,30 @@ async function getOne(req, res) {
     include: {
       ...CARD_INCLUDE,
       lessons: {
-        select: { id: true, title: true, durationMinutes: true, orderIndex: true, isPreview: true },
+        select: { id: true, title: true, durationMinutes: true, orderIndex: true, isPreview: true, isPublished: true },
         orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
       },
     },
   });
   if (!course || !canView(req.user, course)) throw ApiError.notFound('Kurs topilmadi');
 
-  const enrolled = req.user?.role === ROLES.STUDENT ? await isEnrolled(req.user.id, course.id) : false;
+  const isStudent = req.user?.role === ROLES.STUDENT;
+  const enrolled = isStudent ? await isEnrolled(req.user.id, course.id) : false;
+  const favorite = isStudent ? (await favoriteIdSet(req.user.id, [course.id])).has(course.id) : false;
+  // Nashr qilinmagan (qoralama) darslarni faqat kurs egasi va admin ko'radi
+  const lessons = canManage(req.user, course) ? course.lessons : course.lessons.filter((l) => l.isPublished);
   const data = {
     ...toCard(course),
     description: course.description, // to'liq tavsif
     categoryId: course.categoryId,
     teacherId: course.teacherId,
-    lessons: course.lessons,
-    totalMinutes: course.lessons.reduce((s, l) => s + l.durationMinutes, 0),
+    lessons,
+    totalMinutes: lessons.reduce((s, l) => s + l.durationMinutes, 0),
+    rating: (await require('./reviews.controller').ratingsFor([course.id])).get(course.id) || { average: null, count: 0 },
     viewer: {
       isEnrolled: enrolled,
+      isFavorite: favorite,
+      canFavorite: isStudent && course.status === 'PUBLISHED',
       canManage: canManage(req.user, course),
       canEnroll: req.user?.role === ROLES.STUDENT && course.status === 'PUBLISHED' && !enrolled,
       progress: enrolled ? await getCourseProgress(req.user.id, course.id) : null,
@@ -146,7 +164,7 @@ const slugTaken = (exceptId) => async (s) => {
 // Biznes qoidasi: darsi yo'q kursni nashr qilib bo'lmaydi (talaba bo'sh kursga yozilmasin)
 function assertPublishable(lessonCount) {
   if (lessonCount < 1) {
-    throw ApiError.unprocessable('Nashr qilish uchun kursda kamida bitta dars bo\'lishi kerak', [
+    throw ApiError.unprocessable('Nashr qilish uchun kursda kamida bitta nashr qilingan dars bo\'lishi kerak', [
       { field: 'status', message: 'Avval kamida bitta dars qo\'shing' },
     ]);
   }
@@ -177,7 +195,7 @@ async function update(req, res) {
     if (course.status === 'ARCHIVED' && req.user.role !== ROLES.SUPER_ADMIN) {
       throw ApiError.forbidden('Bu kurs administrator tomonidan yashirilgan. Admin bilan bog\'laning.');
     }
-    if (data.status === 'PUBLISHED') assertPublishable(await prisma.lesson.count({ where: { courseId: id } }));
+    if (data.status === 'PUBLISHED') assertPublishable(await prisma.lesson.count({ where: { courseId: id, isPublished: true } }));
   }
   await assertCategory(data.categoryId);
   if (data.title && data.title !== course.title) data.slug = await uniqueSlug(data.title, slugTaken(id));
@@ -203,4 +221,4 @@ async function teacherCourses(req, res) {
   sendSuccess(res, rows.map(toCard));
 }
 
-module.exports = { list, getOne, create, update, remove, teacherCourses, toCard, CARD_INCLUDE };
+module.exports = { withRatings, list, getOne, create, update, remove, teacherCourses, toCard, buildWhere, CARD_INCLUDE };
