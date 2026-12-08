@@ -71,3 +71,6 @@ async function main() {
   console.log(`Muallif: ${DEMO_TEACHER_EMAIL}`);
 }
 
+main()
+  .catch((e) => { console.error(e.message); process.exitCode = 1; })
+  .finally(() => prisma.$disconnect());
