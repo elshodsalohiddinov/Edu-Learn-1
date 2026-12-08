@@ -90,14 +90,30 @@ describe('ProgressBar', () => {
   });
 });
 
-describe('toEmbedUrl', () => {
-  it('YouTube havolasini embed ga aylantiradi', () => {
-    expect(toEmbedUrl('https://www.youtube.com/watch?v=abc123')).toBe('https://www.youtube-nocookie.com/embed/abc123');
-    expect(toEmbedUrl('https://youtu.be/abc123')).toBe('https://www.youtube-nocookie.com/embed/abc123');
+describe('Video havolalar', () => {
+  it('YouTube (watch, youtu.be, shorts) va Vimeo havolalarini taniydi', () => {
+    expect(parseVideoUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toEqual({ provider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ' });
+    expect(parseVideoUrl('https://youtu.be/dQw4w9WgXcQ')).toEqual({ provider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ' });
+    expect(parseVideoUrl('https://youtube.com/shorts/dQw4w9WgXcQ')).toEqual({ provider: 'YOUTUBE', videoId: 'dQw4w9WgXcQ' });
+    expect(parseVideoUrl('https://vimeo.com/76979871')).toEqual({ provider: 'VIMEO', videoId: '76979871' });
   });
-  it('begona saytlarni iframe ga qo\'ymaydi', () => {
-    expect(toEmbedUrl('https://evil.example.com/video')).toBeNull();
-    expect(toEmbedUrl('javascript:alert(1)')).toBeNull();
+  it('begona saytlar va noto\'g\'ri ID rad etiladi', () => {
+    expect(parseVideoUrl('https://evil.example.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+    expect(parseVideoUrl('javascript:alert(1)')).toBeNull();
+    expect(parseVideoUrl('https://www.youtube.com/watch?v=abc')).toBeNull();
+  });
+  it('iframe manzili faqat provider + ID dan yasaladi', () => {
+    expect(embedUrl('YOUTUBE', 'dQw4w9WgXcQ')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&playsinline=1&enablejsapi=1');
+    expect(embedUrl('VIMEO', '76979871')).toBe('https://player.vimeo.com/video/76979871?dnt=1');
+    expect(embedUrl('YOUTUBE', '"><script>')).toBeNull();
+    expect(embedUrl('OTHER', 'dQw4w9WgXcQ')).toBeNull();
+  });
+  it('VideoPlayer xavfsiz iframe chiqaradi', () => {
+    // autoLoad — muqovasiz, darhol iframe (o'qituvchi ko'rinishi va testlar uchun)
+    const { container } = render(<VideoPlayer provider="YOUTUBE" videoId="dQw4w9WgXcQ" title="Test" autoLoad />);
+    const iframe = container.querySelector('iframe');
+    expect(iframe.getAttribute('src')).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?rel=0/);
+    expect(iframe.getAttribute('sandbox')).toContain('allow-scripts');
   });
 });
 
