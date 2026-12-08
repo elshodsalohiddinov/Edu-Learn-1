@@ -144,12 +144,12 @@ export function MyCourses() {
           <input type="search" className="input pl-11" placeholder="Kurs yoki o'qituvchi..." value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </div>
-      {loading && <SkeletonGrid count={4} className="h-36" />}
+      {loading && <SkeletonGrid variant="course" count={4} />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.length === 0 ? (
         <div className="card"><EmptyState icon={BookOpen} title="Hali kursga yozilmagansiz" text="Katalogdan o'zingizga yoqqan kursni tanlang." action={<Link to="/student/courses" className="btn btn-primary">Kurslarni ko'rish</Link>} /></div>
       ) : items.length ? (
-        <div className="grid gap-4 xl:grid-cols-2">{items.map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</div>
+        <CourseGrid>{items.map((i) => <MyCourseCard key={i.enrollmentId} item={i} />)}</CourseGrid>
       ) : (
         <div className="card"><EmptyState icon={Search} title="Mos kurs topilmadi" text="Filtrni yoki qidiruv so'zini o'zgartirib ko'ring." /></div>
       ))}
