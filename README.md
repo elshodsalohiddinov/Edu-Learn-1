@@ -333,3 +333,32 @@ Bu test ishlab turgan API'da seed hisoblari bilan to'liq ssenariyni bajaradi (36
 
 Test tugagach yaratilgan vaqtinchalik kurs o'chiriladi, foydalanuvchi esa avvalgi holatiga qaytariladi.
 
+## Loyiha tuzilmasi
+
+```
+backend/
+  prisma/            schema.prisma, migrations/, seed.js
+  src/
+    config/          .env ni o'qish va tekshirish
+    controllers/     har bir resurs uchun biznes-logika
+    routes/          barcha marshrutlar va ularning ruxsatlari (index.js)
+    services/        kursga kirish huquqi, progress, google (OAuth), audit (amallar tarixi), adminAccount
+    middleware/      auth (JWT + RBAC), validate (Zod), errorHandler, rateLimit
+    validators/      Zod sxemalari
+    utils/           ApiError, javob formati, slug, rollar, video (YouTube/Vimeo havolasini tekshirish)
+    app.js, server.js
+  scripts/           db.mjs (lokal PostgreSQL), setup-db.mjs, create-admin.js, e2e-roles.mjs
+  tests/             Vitest + Supertest
+frontend/
+  src/
+    app/             marshrutlar (App.jsx)
+    components/      CourseCard, CourseCatalog, Modal, FormField, ProtectedRoute, VideoPlayer, ui
+    layouts/         PublicLayout, DashboardLayout
+    pages/           public/, auth/ (login, register, parolni tiklash, /admin/login), student/, teacher/, admin/
+    services/        axios mijoz va API funksiyalari
+    contexts/        AuthContext
+    hooks/, utils/, styles/
+  tests/
+docs/                PLAN.md, HIMOYA.md, ISSUES.md, Postman to'plami
+```
+
