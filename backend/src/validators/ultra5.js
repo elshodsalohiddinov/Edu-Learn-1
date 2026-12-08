@@ -56,3 +56,28 @@ const quizSubmit = z.object({
   answers: z.array(z.object({ questionId: id, optionId: id })).max(50),
 });
 
+// ---------- Sharh ----------
+const reviewBody = z.object({
+  rating: z.coerce.number().int().min(1, { message: '1 dan 5 gacha' }).max(5, { message: '1 dan 5 gacha' }),
+  comment: z.string().trim().max(1000, { message: "Ko'pi bilan 1000 ta belgi" }).default('')
+    // eslint-disable-next-line no-control-regex
+    .transform((s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')),
+});
+const reviewIdParam = z.object({ reviewId: id });
+const reviewQuery = z.object({ ...pagination, limit: z.coerce.number().int().min(1).max(30).default(10) });
+
+// ---------- Material ----------
+const materialLink = z.object({
+  title: cleanText(2, 150, 'Material nomi'),
+  url: z.url({ protocol: /^https$/, message: 'Faqat https:// bilan boshlanadigan havola' }).max(500),
+});
+const materialIdParam = z.object({ materialId: id });
+
+// ---------- Bildirishnomalar ----------
+const notificationQuery = z.object({
+  unread: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
+  ...pagination,
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+const notificationIdParam = z.object({ notificationId: id });
+
