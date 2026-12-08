@@ -81,3 +81,22 @@ Many-to-many munosabatlar oraliq jadvallar orqali qurilgan:
 
 [README → Loyiha tuzilmasi](../README.md#loyiha-tuzilmasi).
 
+## G. Jamoa va 5 haftalik reja
+
+| Rol | Mas'ul qismlar (fayllar) |
+|---|---|
+| **Team lead** (+ bitta rol) | GitHub Issues/Projects, PR review va merge, `README.md`, `docs/`, taqdimot, deploy |
+| **Backend** | `backend/src/routes`, `controllers`, `middleware`, `validators`, `services`, `tests/` |
+| **Ma'lumotlar bazasi** | `backend/prisma/schema.prisma`, `migrations/`, `seed.js`, `scripts/db.mjs`, admin statistikasi so'rovlari |
+| **Frontend** | `frontend/src` — sahifalar, komponentlar, API bilan bog'lanish, responsive |
+
+| Hafta | Sana | Natija |
+|---|---|---|
+| 11 | 23–28-noyabr | Repo, rollar, mavzu, texnologiya, DB sxemasi, endpointlar ro'yxati, Issues — **28-noyabrgacha o'qituvchiga** |
+| 12 | 30-noyabr – 5-dekabr | Prisma sxema + seed, auth (register/login/me), RBAC, kategoriyalar va kurslar CRUD, frontend layout va auth sahifalari |
+| 13 | 7–12-dekabr | Darslar, yozilish, progress API; katalog, kurs sahifasi, talaba paneli. **Checkpoint (8–10-dekabr):** API ishlaydi, PR'lar bor |
+| 14 | 14–19-dekabr | O'qituvchi va admin panellari, testlar, README, slaydlar. **Code freeze 19-dekabr** |
+| 15 | 21–26-dekabr | Taqdimot va himoya |
+
+Issue'lar ro'yxati: [ISSUES.md](ISSUES.md).
+
