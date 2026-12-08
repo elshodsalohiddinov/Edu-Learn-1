@@ -3,8 +3,10 @@
 //                                   -> yoki rad etadi (REJECTED, rol STUDENT bo'lib qoladi)
 // Rolni foydalanuvchi o'zi tanlay olmaydi — faqat admin qarori bilan o'zgaradi.
 const prisma = require('../lib/prisma');
+const { notifySafe } = require('../services/notify');
 const ApiError = require('../utils/ApiError');
 const { sendSuccess, paginate, pageMeta } = require('../utils/http');
+const { audit } = require('../services/audit');
 
 const USER_BRIEF = { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true, role: true } };
 
@@ -54,14 +56,23 @@ async function decide(req, res) {
   if (request.status !== 'PENDING') throw ApiError.conflict('Bu ariza allaqachon ko\'rib chiqilgan');
   if (!request.user.isActive) throw ApiError.conflict('Foydalanuvchi bloklangan');
 
-  // Ariza holati va foydalanuvchi roli bitta tranzaksiyada o'zgaradi: yo ikkalasi, yo hech biri
-  const ops = [
-    prisma.teacherRequest.update({ where: { id }, data: { status, reviewedAt: new Date() }, include: { user: USER_BRIEF } }),
-  ];
-  if (status === 'APPROVED' && request.user.role === 'STUDENT') {
-    ops.push(prisma.user.update({ where: { id: request.userId }, data: { role: 'TEACHER' } }));
-  }
-  const [updated] = await prisma.$transaction(ops);
+  // Ariza holati, foydalanuvchi roli va audit yozuvi bitta tranzaksiyada o'zgaradi: yo hammasi, yo hech biri
+  const updated = await prisma.$transaction(async (tx) => {
+    const promote = status === 'APPROVED' && request.user.role === 'STUDENT';
+    if (promote) await tx.user.update({ where: { id: request.userId }, data: { role: 'TEACHER' } });
+    await audit(tx, {
+      actorId: req.user.id,
+      targetUserId: request.userId,
+      action: status === 'APPROVED' ? 'TEACHER_REQUEST_APPROVED' : 'TEACHER_REQUEST_REJECTED',
+      oldValue: request.user.role,
+      newValue: promote ? 'TEACHER' : request.user.role,
+    });
+    return tx.teacherRequest.update({ where: { id }, data: { status, reviewedAt: new Date() }, include: { user: USER_BRIEF } });
+  });
+  // Ariza natijasi haqida foydalanuvchiga xabar (rol o'zgargan bo'lsa — ROLE_CHANGED)
+  await notifySafe([request.userId], status === 'APPROVED'
+    ? { type: 'ROLE_CHANGED', title: "Arizangiz tasdiqlandi — endi siz o'qituvchisiz", body: 'Birinchi kursingizni yarating.', link: '/teacher/dashboard', dedupeKey: `teacher-request:${request.id}:APPROVED` }
+    : { type: 'ROLE_CHANGED', title: "O'qituvchi arizangiz rad etildi", body: "Batafsil ma'lumot uchun administratorga murojaat qiling.", link: '/student/profile', dedupeKey: `teacher-request:${request.id}:${status}` });
   sendSuccess(res, updated);
 }
 
