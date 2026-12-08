@@ -49,3 +49,27 @@ function toClub(club, approved = 0, { full = false } = {}) {
   };
 }
 
+async function toClubs(rows) {
+  const counts = await approvedCounts(rows.map((c) => c.id));
+  return rows.map((c) => toClub(c, counts.get(c.id) || 0));
+}
+
+// Ariza raqami: "TG-" + 8 ta tasodifiy belgi (chalkash 0/O, 1/I yo'q). Ketma-ket emas — taxmin qilib bo'lmaydi.
+const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+function newCode() {
+  const bytes = crypto.randomBytes(8);
+  return `TG-${[...bytes].map((b) => ALPHABET[b % ALPHABET.length]).join('')}`;
+}
+
+// Bitta odam = bitta to'garak + ism + familiya + telefon (katta-kichik harf farqi yo'q). Telefon o'zi saqlanadigan kalit emas.
+const dedupeKey = (clubId, firstName, lastName, phone) => crypto.createHash('sha256')
+  .update(`${clubId}|${firstName.toLocaleLowerCase('uz')}|${lastName.toLocaleLowerCase('uz')}|${phone}`).digest('hex');
+
+async function adminIds() {
+  const rows = await prisma.user.findMany({ where: { role: 'SUPER_ADMIN', isActive: true }, select: { id: true } });
+  return rows.map((r) => r.id);
+}
+
+// Ko'rib chiquvchi (admin yoki to'garak o'qituvchisi) uchun ruxsat etilgan o'tishlar
+const REVIEW_TRANSITIONS = { PENDING: ['APPROVED', 'REJECTED'], APPROVED: ['CANCELLED'] };
+
