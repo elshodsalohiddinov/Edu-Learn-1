@@ -36,3 +36,38 @@ Muhit: Windows 10, Node 24, embedded PostgreSQL (port 5433), Microsoft Edge (hea
 
 Sana: 2026-12-04. Muhit: Windows 10, Node 22, embedded PostgreSQL (port 5433), Microsoft Edge (headless, playwright-core).
 
+## 1. Avtomatik testlar
+
+### Backend — `npm test --prefix backend` (Vitest + Supertest, alohida `edulearn_test` bazasi)
+
+**16 fayl, 174 test — hammasi o'tdi.**
+
+| Fayl | Testlar | Nimani tekshiradi |
+|---|---:|---|
+| auth.test.js | 15 | Ro'yxat, kirish, admin kirishi, parol tiklash, sessiyalarni bekor qilish |
+| courses.test.js | 20 | Kurslar CRUD, rollar, nashr qilish, IDOR |
+| teacherRequests.test.js | 4 | O'qituvchi arizasi |
+| favorites.test.js | 9 | Sevimlilar |
+| ultra.test.js | 25 | ULTRA 4 imkoniyatlari |
+| video.test.js | 32 | Video havolalarni tahlil qilish, oEmbed, xavfli URL'lar, seed |
+| search.test.js | 11 | Ko'p so'zli/kirillcha qidiruv, `%`/`_` ekranlash, video filtri |
+| qa.test.js | 8 | Savol-javob, moderatsiya, email tasdiqlanmagan talaba |
+| materials.test.js | 5 | Fayl turi/imzosi, havola, kirish huquqi |
+| stats.test.js | 5 | Talaba/o'qituvchi statistikasi, begona kurslar ko'rinmaydi |
+| email-verify.test.js | 8 | Token (bir martalik, muddati), qayta yuborish cheklovi |
+| ai.test.js | 10 | Sozlanmagan holat (503), mehmon (umumiy suhbat — ha, dars matni — 403), kirish huquqi AI'dan oldin, asboblar zanjiri (qidiruv → haqiqiy kurs, havola va karta), noto'g'ri asbob kirishi, talabaning o'z kurslari, xatolar (soxta mijoz) |
+| ai-gemini.test.js | 5 | Gemini: asboblar zanjiri (functionCall → bazadan kurs → functionResponse), kalit faqat sarlavhada, `thoughtSignature` saqlanadi, 429 da zaxira model, kalit yaroqsiz — 503, SAFETY — halol rad (soxta fetch) |
+| quiz.test.js | 8 | To'g'ri javob yashirinligi, vaqt, takroriy topshirish, urinishlar, sertifikat |
+| reviews-notifications.test.js | 7 | Bitta sharh, yashirish, bildirishnoma egaligi |
+| system.test.js | 2 | Tizim holati faqat admin uchun, kalitlar chiqmaydi |
+
+### Frontend — `npm test --prefix frontend` (Vitest + Testing Library)
+
+**39 test — hammasi o'tdi.** `npm run build` — xatosiz.
+Yangi: `tests/ultra5.test.jsx` (4) — xavfsiz markdown (HTML/skript bajarilmaydi), mavzu almashtirgich, AI "sozlanmagan" holati; `tests/auth-session.test.jsx` (3) — 401 da login sahifasiga, 429 va "server bilan aloqa yo'q" holatida esa sessiya o'chirilmaydi, "Qayta urinish" ishlaydi.
+
+### Integratsiya — `npm run test:e2e --prefix backend` (ishlab turgan API'ga haqiqiy so'rovlar)
+
+**36/36 o'tdi** (mobil o'zgarishlardan keyin qayta ishga tushirildi, test bazasidagi vaqtinchalik API'da). O'qituvchi → admin → talaba zanjiri, rollar chegarasi, bloklash. Test o'zidan keyin bazani tozalaydi.
+Tuzatish: skript endi `.env` dagi qo'shtirnoqli qiymatlarni dotenv kabi o'qiydi (avval qo'shtirnoqli parol bilan login xato berardi).
+
