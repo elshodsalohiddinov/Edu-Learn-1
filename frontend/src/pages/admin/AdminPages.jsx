@@ -104,7 +104,7 @@ export function AdminUsers() {
                 const locked = u.id === me.id || u.role === 'SUPER_ADMIN';
                 return (
                   <tr key={u.id} className="border-b border-line last:border-0">
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar user={u} size="size-9 text-xs" />
                         <div>
