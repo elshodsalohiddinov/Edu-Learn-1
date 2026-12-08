@@ -26,3 +26,13 @@ Belgilar: **TL** — team lead, **BE** — backend, **DB** — ma'lumotlar bazas
 | 11 | React + Vite + Tailwind, router, AuthContext, axios | FE | `feature/frontend-setup` |
 | 12 | Login va Register sahifalari (rol tanlashsiz), ProtectedRoute | FE | `feature/auth-pages` |
 
+## Milestone: 13-hafta (checkpoint 8–10-dekabr)
+| # | Issue | Mas'ul | Branch |
+|---|---|---|---|
+| 13 | Darslar API: CRUD, tartiblash, yopiq dars matnini himoyalash | BE | `feature/lessons-api` |
+| 14 | Yozilish va progress API (takroriy yozuvsiz, 0 dars = 0%) | BE + DB | `feature/enrollment-api` |
+| 15 | Bosh sahifa (landing) va kurslar katalogi | FE | `feature/landing-catalog` |
+| 16 | Kurs sahifasi: syllabus, yozilish tugmasi, preview dars | FE | `feature/course-detail` |
+| 17 | Talaba paneli va dars sahifasi (Learn) | FE | `feature/student-panel` |
+| 18 | Backend testlari: auth, RBAC, CRUD, enrollment | BE | `test/api` |
+
