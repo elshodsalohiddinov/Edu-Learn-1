@@ -64,3 +64,16 @@ export const adminApi = {
   messages: (params) => api.get('/admin/messages', { params }).then(unwrap),
   markRead: (id) => api.patch(`/admin/messages/${id}/read`).then(dataOf),
 };
+
+// Sevimli kurslar (faqat talaba). userId yuborilmaydi — server uni cookie'dagi sessiyadan oladi.
+export const favoritesApi = {
+  list: (params) => api.get('/favorites', { params }).then(unwrap),
+  add: (courseId) => api.post(`/favorites/${courseId}`).then(dataOf),
+  remove: (courseId) => api.delete(`/favorites/${courseId}`),
+};
+
+// Video yordamchi (o'qituvchi): havolani server orqali tekshirish va YouTube qidiruvi
+export const videosApi = {
+  preview: (url, signal) => api.get('/videos/preview', { params: { url }, signal }).then(dataOf),
+  search: (params) => api.get('/videos/search', { params }).then(dataOf),
+};
