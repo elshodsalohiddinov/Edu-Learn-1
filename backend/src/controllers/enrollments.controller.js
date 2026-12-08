@@ -1,5 +1,6 @@
 // Kursga yozilish, kursdan chiqish, progress.
 const prisma = require('../lib/prisma');
+const { notifySafe } = require('../services/notify');
 const ApiError = require('../utils/ApiError');
 const { sendSuccess } = require('../utils/http');
 const { TEACHER_BRIEF_SELECT } = require('../utils/roles');
@@ -9,12 +10,19 @@ const { getCourseProgress, getProgressMap } = require('../services/progress');
 // POST /api/v1/courses/:courseId/enroll — faqat talaba, faqat nashr qilingan kursga
 async function enroll(req, res) {
   const { courseId } = req.valid.params;
-  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, status: true } });
+  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, status: true, title: true, teacherId: true } });
   if (!course || course.status !== 'PUBLISHED') throw ApiError.notFound('Kurs topilmadi');
   if (await isEnrolled(req.user.id, courseId)) throw ApiError.conflict('Siz bu kursga allaqachon yozilgansiz');
 
   // Ikki so'rov bir vaqtda kelsa ham bazadagi UNIQUE(studentId, courseId) takrorlanishga yo'l qo'ymaydi (P2002 -> 409)
   const enrollment = await prisma.enrollment.create({ data: { studentId: req.user.id, courseId } });
+  await notifySafe([course.teacherId], {
+    type: 'ENROLLED',
+    title: `Yangi talaba: ${req.user.firstName} ${req.user.lastName}`,
+    body: `«${course.title}» kursiga yozildi.`,
+    link: `/teacher/courses/${course.id}/students`,
+    dedupeKey: `enrolled:${enrollment.id}`,
+  });
   sendSuccess(res, enrollment, { status: 201 });
 }
 
@@ -74,8 +82,9 @@ async function setLessonProgress(req, res) {
   const { completed } = req.valid.body;
   const studentId = req.user.id;
 
-  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId }, select: { id: true, courseId: true } });
-  if (!lesson) throw ApiError.notFound('Dars topilmadi');
+  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId }, select: { id: true, courseId: true, isPublished: true } });
+  // Nashr qilinmagan dars talaba uchun "yo'q" hisoblanadi
+  if (!lesson || !lesson.isPublished) throw ApiError.notFound('Dars topilmadi');
   if (!(await isEnrolled(studentId, lesson.courseId))) throw ApiError.forbidden('Avval kursga yoziling');
 
   if (completed) {
