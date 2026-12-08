@@ -200,3 +200,10 @@ async function chatOnce({ apiKey, model, timeoutMs, firstByteMs, system, message
   };
 }
 
+// Bepul tarifda har bir model uchun daqiqalik limit alohida (masalan, 5 so'rov/daqiqa).
+// Model limiti tugasa (429), band bo'lsa (500/503) yoki firstByteMs ichida javob boshlamasa (SLOW) —
+// suhbat keyingi model bilan boshidan bajariladi (asboblar faqat o'qiydi, qayta chaqirish xavfsiz).
+// Kalit va boshqa xatolarda darhol to'xtaydi.
+// Oqimda foydalanuvchi matnni ko'rib bo'lgan bo'lsa — boshqa modelga o'tilmaydi (matn ikki marta chiqmasin).
+const BUSY_COOLDOWN_SEC = 30; // band/sekin model shuncha vaqt chetlab o'tiladi
+
