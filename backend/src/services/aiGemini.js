@@ -96,3 +96,53 @@ async function readStream(res, onText) {
   return out;
 }
 
+// firstByteMs — shu vaqt ichida Gemini javob BOSHLAMASA (sarlavhalar kelmasa), so'rov to'xtatiladi va
+// zaxira modelga o'tiladi. Google band paytda "503" ni ham 20–30 soniyada qaytaradi — foydalanuvchi buni kutmasin.
+async function generate({ apiKey, model, system, contents, tools, timeoutMs, firstByteMs, thinking, signal, onText }) {
+  const stream = Boolean(onText);
+  const url = `${BASE}/${encodeURIComponent(model)}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`;
+  const cfg = thinkingFor(model, thinking);
+  const slow = new AbortController();
+  const slowTimer = firstByteMs ? setTimeout(() => slow.abort(), firstByteMs) : null;
+  let res;
+  try {
+    res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        ...(tools ? { tools: [{ functionDeclarations: DECLARATIONS }] } : {}),
+        generationConfig: generationConfig(model, cfg),
+      }),
+      signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), slow.signal, ...(signal ? [signal] : [])]),
+    });
+  } catch (err) {
+    if (signal?.aborted) throw aborted();
+    if (slow.signal.aborted) throw new GeminiError(504, `Gemini ${firstByteMs} ms ichida javob boshlamadi`, 'SLOW');
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') throw new GeminiError(504, 'Gemini javob bermadi (vaqt tugadi)', 'TIMEOUT');
+    throw new GeminiError(0, `Gemini bilan aloqa yo'q: ${err.message}`, 'CONNECTION');
+  } finally {
+    clearTimeout(slowTimer); // javob boshlandi — endi faqat umumiy vaqt chegarasi amal qiladi
+  }
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    const reason = json.error?.details?.find((d) => d.reason)?.reason || json.error?.status;
+    // Model fikrlash sozlamasini qo'llamaydi — usiz qayta so'raymiz
+    if (res.status === 400 && cfg && /think/i.test(json.error?.message || '')) {
+      noThinkingConfig.add(model);
+      return generate({ apiKey, model, system, contents, tools, timeoutMs, firstByteMs, thinking, signal, onText });
+    }
+    const retry = json.error?.details?.find((d) => d.retryDelay)?.retryDelay; // masalan "66097s"
+    throw new GeminiError(res.status, json.error?.message || `Gemini xatosi ${res.status}`, reason, retry ? parseFloat(retry) : undefined);
+  }
+  if (!stream) return res.json().catch(() => ({}));
+  try {
+    return await readStream(res, onText);
+  } catch (err) {
+    if (signal?.aborted) throw aborted();
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') throw new GeminiError(504, 'Gemini javob bermadi (vaqt tugadi)', 'TIMEOUT');
+    throw new GeminiError(0, `Gemini oqimi uzildi: ${err.message}`, 'CONNECTION');
+  }
+}
+
