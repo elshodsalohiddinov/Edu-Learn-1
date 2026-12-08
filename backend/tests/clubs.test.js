@@ -24,3 +24,20 @@ beforeAll(async () => {
   closed = await mk({ title: `Test yopiq ${Date.now()}`, enrollmentOpen: false });
 });
 
+describe("To'garaklar — katalog", () => {
+  it('mehmon faqat nashr qilinganlarni ko\'radi; qoralama sahifasi 404', async () => {
+    const r = await guest().get(`${API}/clubs?limit=50`);
+    expect(r.status).toBe(200);
+    const slugs = r.body.data.map((c) => c.slug);
+    expect(slugs).toContain(pub.slug);
+    expect(slugs).not.toContain(draft.slug);
+    const one = r.body.data.find((c) => c.slug === pub.slug);
+    expect(one).toMatchObject({ enrollment: 'OPEN', seatsLeft: 2, capacity: 2, scheduleText: 'Dushanba 16:00' });
+    expect(one.teacher.firstName).toBe(teacher.firstName);
+    expect(JSON.stringify(r.body)).not.toMatch(/phone|email/);
+    expect((await guest().get(`${API}/clubs/${draft.slug}`)).status).toBe(404);
+    expect((await guest().get(`${API}/clubs/${pub.slug}`)).body.data.description).toContain('amaliy');
+    expect((await admin.get(`${API}/clubs/${draft.slug}`)).status).toBe(200); // admin oldindan ko'radi
+  });
+});
+
