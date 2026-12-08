@@ -8,13 +8,13 @@ export default function HeroIllustration() {
       <svg viewBox="0 0 540 440" className="h-auto w-full" role="presentation">
         <defs>
           <linearGradient id="hero-blob" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#cbc1fd" />
-            <stop offset="0.55" stopColor="#8a6af8" />
-            <stop offset="1" stopColor="#6236f5" />
+            <stop offset="0" stopColor="#c7d2fe" />
+            <stop offset="0.55" stopColor="#818cf8" />
+            <stop offset="1" stopColor="#4f46e5" />
           </linearGradient>
           <linearGradient id="hero-sweater" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#a78bfa" />
-            <stop offset="1" stopColor="#7c5cf0" />
+            <stop offset="0" stopColor="#a5b4fc" />
+            <stop offset="1" stopColor="#6366f1" />
           </linearGradient>
         </defs>
 
