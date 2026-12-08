@@ -1,16 +1,18 @@
-// Profil (barcha rollar uchun umumiy): ism, familiya, bio, avatar va parolni o'zgartirish.
+// Profil (barcha rollar uchun umumiy): ism, familiya, bio, avatar, parolni o'zgartirish va Google'ni ulash.
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Clock, GraduationCap, KeyRound, Save, Send, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, GraduationCap, KeyRound, Link2, Save, Send, XCircle } from 'lucide-react';
 import { PasswordField, TextField, applyServerErrors } from '../components/FormField';
 import { Avatar, PageHeader, RoleBadge } from '../components/ui';
-import { usersApi } from '../services/authApi';
+import { authApi, googleUrl, usersApi } from '../services/authApi';
 import { teacherRequestsApi } from '../services/coursesApi';
 import { useAuth } from '../contexts/AuthContext';
 import { useFetch, useTitle } from '../hooks/useFetch';
-import { formatDate } from '../utils/format';
+import { PROVIDERS, formatDate } from '../utils/format';
 
 const profileSchema = z.object({
   firstName: z.string().trim().min(2, 'Kamida 2 ta harf').max(60),
@@ -30,6 +32,32 @@ const passwordSchema = z
 export default function ProfilePage() {
   useTitle('Profil');
   const { user, setUser } = useAuth();
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    authApi.config().then((c) => setGoogleEnabled(Boolean(c?.google))).catch(() => {});
+  }, []);
+
+  // Google'ni ulashdan qaytganda natija URL'da keladi: ?google=linked yoki ?google_error=...
+  useEffect(() => {
+    const ok = params.get('google');
+    const err = params.get('google_error');
+    if (!ok && !err) return;
+    if (ok === 'linked') {
+      toast.success('Google akkaunt ulandi');
+      usersApi.me().then(({ user: u }) => setUser((prev) => ({ ...prev, ...u }))).catch(() => {});
+    } else {
+      const texts = {
+        email_mismatch: 'Google akkaunt emaili sizning emailingiz bilan bir xil bo\'lishi kerak.',
+        already_linked: 'Bu Google akkaunt boshqa foydalanuvchiga ulangan.',
+        cancelled: 'Google ulash bekor qilindi.',
+      };
+      toast.error(texts[err] || 'Google akkauntni ulab bo\'lmadi.');
+    }
+    setParams({}, { replace: true });
+  }, [params, setParams, setUser]);
 
   const profile = useForm({
     resolver: zodResolver(profileSchema),
@@ -40,7 +68,7 @@ export default function ProfilePage() {
   const saveProfile = async (values) => {
     try {
       const { user: u } = await usersApi.update(values);
-      setUser(u);
+      setUser((prev) => ({ ...prev, ...u }));
       toast.success('Profil saqlandi');
     } catch (e) {
       applyServerErrors(e, profile.setError);
@@ -85,13 +113,39 @@ export default function ProfilePage() {
           <button type="submit" className="btn btn-primary" disabled={profile.formState.isSubmitting}><Save /> Saqlash</button>
         </form>
 
-        <form className="card p-6" onSubmit={pwd.handleSubmit(savePassword)} noValidate>
-          <h2 className="mb-4 text-lg font-bold">Parolni o'zgartirish</h2>
-          <PasswordField label="Joriy parol" autoComplete="current-password" {...pwd.register('currentPassword')} error={pwd.formState.errors.currentPassword?.message} />
-          <PasswordField label="Yangi parol" autoComplete="new-password" {...pwd.register('newPassword')} error={pwd.formState.errors.newPassword?.message} />
-          <PasswordField label="Yangi parolni tasdiqlang" autoComplete="new-password" {...pwd.register('confirmPassword')} error={pwd.formState.errors.confirmPassword?.message} />
-          <button type="submit" className="btn btn-outline" disabled={pwd.formState.isSubmitting}><KeyRound /> Parolni yangilash</button>
-        </form>
+        <div className="space-y-6">
+          {user.hasPassword === false ? (
+            // Google orqali ochilgan akkauntda parol yo'q — joriy parolni so'rash ma'nosiz
+            <div className="card p-6">
+              <h2 className="mb-2 text-lg font-bold">Parol</h2>
+              <p className="mb-4 text-sm text-muted">Siz Google orqali ro'yxatdan o'tgansiz, akkauntingizda hali parol yo'q. Email orqali parol o'rnatishingiz mumkin.</p>
+              <Link to="/forgot-password" className="btn btn-outline"><KeyRound /> Parol o'rnatish</Link>
+            </div>
+          ) : (
+            <form className="card p-6" onSubmit={pwd.handleSubmit(savePassword)} noValidate>
+              <h2 className="mb-4 text-lg font-bold">Parolni o'zgartirish</h2>
+              <PasswordField label="Joriy parol" autoComplete="current-password" {...pwd.register('currentPassword')} error={pwd.formState.errors.currentPassword?.message} />
+              <PasswordField label="Yangi parol" autoComplete="new-password" {...pwd.register('newPassword')} error={pwd.formState.errors.newPassword?.message} />
+              <PasswordField label="Yangi parolni tasdiqlang" autoComplete="new-password" {...pwd.register('confirmPassword')} error={pwd.formState.errors.confirmPassword?.message} />
+              <button type="submit" className="btn btn-outline" disabled={pwd.formState.isSubmitting}><KeyRound /> Parolni yangilash</button>
+            </form>
+          )}
+
+          <div className="card p-6">
+            <h2 className="mb-2 text-lg font-bold">Kirish usullari</h2>
+            <p className="text-sm text-muted">Akkaunt ochilgan usul: <span className="font-semibold text-ink">{PROVIDERS[user.provider] || 'Email va parol'}</span></p>
+            {user.googleLinked ? (
+              <p className="mt-3 flex items-center gap-2 text-sm font-medium text-emerald-700"><CheckCircle2 className="size-4" /> Google akkaunt ulangan</p>
+            ) : googleEnabled && user.role !== 'SUPER_ADMIN' ? (
+              <>
+                <p className="mt-3 text-sm text-muted">Google'ni ulasangiz, keyingi safar bir tugma bilan kirasiz. Faqat {user.email} emailli Google akkaunt ulanadi.</p>
+                <a href={googleUrl({ mode: 'link', returnTo: location.pathname })} className="btn btn-outline mt-3"><Link2 /> Google akkauntni ulash</a>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-muted">Google akkaunt ulanmagan.</p>
+            )}
+          </div>
+        </div>
       </div>
       {user.role === 'STUDENT' && <TeacherRequestCard />}
     </div>
