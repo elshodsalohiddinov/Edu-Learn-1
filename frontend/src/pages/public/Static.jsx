@@ -76,8 +76,9 @@ export function Contact() {
         <h1 className="text-3xl font-bold sm:text-4xl">Bog'lanish</h1>
         <p className="mt-3 text-ink/75">Savol yoki taklifingiz bormi? Xabar qoldiring — u administrator paneliga tushadi.</p>
         <ul className="mt-6 space-y-3">
-          <li className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600"><Mail className="size-5" /></span> info@edulearn.uz</li>
-          <li className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600"><MapPin className="size-5" /></span> Toshkent, O'zbekiston</li>
+          {/* Tasdiqlanmagan email/manzil ko'rsatilmaydi — murojaat faqat shu forma orqali */}
+          <li className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><Mail className="size-5" aria-hidden="true" /></span><span className="text-sm text-ink/75">Javob siz ko'rsatgan email manzilga yuboriladi.</span></li>
+          <li className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><ShieldCheck className="size-5" aria-hidden="true" /></span><span className="text-sm text-ink/75">Ma'lumotlaringiz faqat murojaatingizga javob berish uchun ishlatiladi. <a href="/privacy" className="font-semibold text-brand-700 hover:underline">Maxfiylik siyosati</a></span></li>
         </ul>
       </div>
       <form className="card p-6" onSubmit={handleSubmit(onSubmit)} noValidate>
