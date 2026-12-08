@@ -111,3 +111,10 @@ async function apply(req, res) {
   sendSuccess(res, { ...app, club: { id: club.id, title: club.title, slug: club.slug } }, { status: 201 });
 }
 
+// ---------- Talaba ----------
+const APP_PUBLIC = {
+  id: true, code: true, status: true, firstName: true, lastName: true, phone: true, email: true, ageGroup: true, note: true,
+  decisionNote: true, reviewedAt: true, createdAt: true,
+  club: { select: { id: true, slug: true, title: true, mode: true, scheduleText: true, locationText: true } },
+};
+
