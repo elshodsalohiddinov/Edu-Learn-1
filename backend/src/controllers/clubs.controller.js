@@ -167,3 +167,26 @@ async function listApplications(req, res, scopeTeacherId) {
   sendSuccess(res, rows, { meta: { ...pageMeta(pg, total), byStatus } });
 }
 
+// ---------- O'qituvchi ----------
+async function teacherClubs(req, res) {
+  const rows = await prisma.club.findMany({ where: { teacherId: req.user.id }, include: C.CLUB_INCLUDE, orderBy: { createdAt: 'desc' } });
+  const clubs = await C.toClubs(rows);
+  const pending = await prisma.clubApplication.groupBy({ by: ['clubId'], where: { clubId: { in: rows.map((r) => r.id) }, status: 'PENDING' }, _count: { _all: true } });
+  const pm = new Map(pending.map((p) => [p.clubId, p._count._all]));
+  sendSuccess(res, clubs.map((c, i) => ({ ...c, status: rows[i].status, enrollmentOpen: rows[i].enrollmentOpen, pendingCount: pm.get(c.id) || 0 })));
+}
+
+async function teacherUpdateClub(req, res) {
+  const club = await prisma.club.findFirst({ where: { id: req.valid.params.id, teacherId: req.user.id } });
+  if (!club) throw ApiError.notFound("To'garak topilmadi");
+  const row = await prisma.club.update({ where: { id: club.id }, data: req.valid.body, include: C.CLUB_INCLUDE });
+  sendSuccess(res, C.toClub(row, 0, { full: true }));
+}
+
+const teacherApplications = (req, res) => listApplications(req, res, req.user.id);
+
+async function teacherDecide(req, res) {
+  const row = await C.decide({ actor: req.user, appId: req.valid.params.id, ...req.valid.body, scopeTeacherId: req.user.id });
+  sendSuccess(res, row);
+}
+
