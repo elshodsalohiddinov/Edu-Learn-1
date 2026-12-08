@@ -93,3 +93,27 @@ const teacherClubUpdate = z.object({
   locationText: clubFields.locationText, scheduleText: clubFields.scheduleText,
 }).partial();
 
+const decisionBody = z.object({
+  status: z.enum(['APPROVED', 'REJECTED', 'CANCELLED'], { message: "Holat noto'g'ri" }),
+  note: optClean(300, 'Izoh'),
+});
+
+const applicationsQuery = z.object({
+  status: z.enum(APP_STATUSES, { message: "Holat noto'g'ri" }).optional(),
+  clubId: id.optional(),
+  search: z.string().trim().max(80).optional(),
+  ...pagination,
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+const adminClubsQuery = z.object({
+  status: z.enum(STATUSES).optional(),
+  search: z.string().trim().max(100).optional(),
+  ...pagination,
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+module.exports = {
+  normalizePhone, applicationBody, clubsQuery, slugParam, idParam, clubCreate, clubUpdate, teacherClubUpdate,
+  decisionBody, applicationsQuery, adminClubsQuery,
+};
