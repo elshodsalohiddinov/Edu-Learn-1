@@ -180,3 +180,61 @@ describe('SafeMarkdown — to\'garak havolasi va kodni nusxalash', () => {
   });
 });
 
+describe('AiWidget (o\'ng burchakdagi AI ustoz)', () => {
+  beforeEach(() => { sessionStorage.clear(); localStorage.setItem('edulearn-ai-hint-seen', '1'); aiApi.chat.mockReset(); });
+  it('tugma bosilsa panel ochiladi, Esc bilan yopiladi; admin panelida ko\'rinmaydi', async () => {
+    aiApi.status.mockResolvedValue({ configured: true });
+    const { unmount } = render(<MemoryRouter initialEntries={['/courses']}><AiWidget /></MemoryRouter>);
+    const btn = screen.getByRole('button', { name: 'AI ustozni ochish' });
+    fireEvent.click(btn);
+    expect(await screen.findByRole('dialog', { name: 'EduLearn AI ustoz' })).toBeInTheDocument();
+    expect(btn).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(btn).toHaveAttribute('aria-expanded', 'false'));
+    unmount();
+    render(<MemoryRouter initialEntries={['/admin/dashboard']}><AiWidget /></MemoryRouter>);
+    expect(screen.queryByRole('button', { name: 'AI ustozni ochish' })).toBeNull();
+  });
+
+  it('telefonda — pastdan chiquvchi panel (to\'liq ekran emas), fon bosilsa yopiladi', async () => {
+    const orig = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: q.includes('max-width: 639'), addEventListener() {}, removeEventListener() {} });
+    aiApi.status.mockResolvedValue({ configured: true });
+    const { container } = render(<MemoryRouter initialEntries={['/clubs']}><AiWidget /></MemoryRouter>);
+    const btn = screen.getByRole('button', { name: 'AI ustozni ochish' });
+    fireEvent.click(btn);
+    const panel = await screen.findByRole('dialog', { name: 'EduLearn AI ustoz' });
+    expect(panel).toHaveAttribute('aria-modal', 'true');
+    const h = parseInt(panel.style.height, 10);
+    expect(h).toBeGreaterThan(0);
+    expect(h).toBeLessThan(window.innerHeight); // ekranni to'liq egallamaydi — tepada sahifa ko'rinadi
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(await screen.findByRole('button', { name: /Menga mos to'garak/ })).toBeInTheDocument();
+    fireEvent.click(container.querySelector('button[aria-hidden="true"]')); // qoraytirilgan fon
+    await waitFor(() => expect(btn).toHaveAttribute('aria-expanded', 'false'));
+    expect(document.body.style.overflow).toBe('');
+    window.matchMedia = orig;
+  });
+
+  it('openAiTutor({ message }) — panelni ochib, savolni darhol yuboradi', async () => {
+    aiApi.status.mockResolvedValue({ configured: true });
+    aiApi.chat.mockResolvedValueOnce({ reply: 'Tushuntiraman', courses: [] });
+    render(<MemoryRouter initialEntries={['/']}><AiWidget /></MemoryRouter>);
+    openAiTutor({ action: 'explain', message: 'Shu darsni tushuntirib bering' });
+    expect(await screen.findByText('Tushuntiraman')).toBeInTheDocument();
+    expect(aiApi.chat.mock.calls[0][0]).toMatchObject({ action: 'explain', message: 'Shu darsni tushuntirib bering', page: '/' });
+  });
+});
+
+describe('ThemeToggle', () => {
+  beforeEach(() => { localStorage.clear(); document.documentElement.className = ''; });
+  it('Qorong\'i tanlansa <html> ga dark klassi qo\'yiladi va saqlanadi', async () => {
+    if (!window.matchMedia) window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+    render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
+    fireEvent.click(screen.getByRole('radio', { name: /Qorong'i/ }));
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true));
+    expect(localStorage.getItem('edulearn-theme')).toBe('dark');
+    fireEvent.click(screen.getByRole('radio', { name: /Yorug'/ }));
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(false));
+  });
+});
