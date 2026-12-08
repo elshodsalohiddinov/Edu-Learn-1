@@ -79,11 +79,26 @@ function LessonModal({ open, onClose, lesson, courseId, onSaved }) {
     <Modal open={open} onClose={onClose} title={lesson ? 'Darsni tahrirlash' : 'Yangi dars'} size="max-w-2xl">
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <TextField label="Dars nomi" {...register('title')} error={errors.title?.message} />
-        <TextField label="Dars matni" as="textarea" rows={8} {...register('content')} error={errors.content?.message} />
-        <div className="grid gap-x-4 sm:grid-cols-[1fr_180px]">
-          <TextField label="Video havolasi (YouTube/Vimeo, ixtiyoriy)" placeholder="https://youtu.be/..." {...register('videoUrl')} error={errors.videoUrl?.message} />
+        <div className="grid gap-x-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <TextField label="Video havolasi (YouTube yoki Vimeo, ixtiyoriy)" placeholder="https://youtu.be/... yoki https://vimeo.com/..." {...register('videoUrl')} error={errors.videoUrl?.message} />
+          <button type="button" className="btn btn-outline mb-4" onClick={() => setSearchOpen(true)}><Search /> Video izlash</button>
+        </div>
+        <VideoCheck url={videoUrl} onMeta={onMeta} />
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <label className="mb-4 block">
+            <span className="label">Video tili</span>
+            <select className="input" {...register('videoLanguage')} disabled={!videoUrl}>
+              <option value="">Ko'rsatilmagan</option>
+              {Object.entries(VIDEO_LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
           <TextField label="Davomiyligi (daqiqa)" type="number" min={1} {...register('durationMinutes')} error={errors.durationMinutes?.message} />
         </div>
+        <TextField label="Dars matni (tavsif, konspekt)" as="textarea" rows={6} {...register('content')} error={errors.content?.message} />
+        <label className="mb-3 flex items-center gap-2.5 text-sm">
+          <input type="checkbox" className="size-4 accent-brand-600" {...register('isPublished')} />
+          Nashr qilish (belgi olib tashlansa — dars qoralama bo'ladi va talabalarga ko'rinmaydi)
+        </label>
         <label className="mb-5 flex items-center gap-2.5 text-sm">
           <input type="checkbox" className="size-4 accent-brand-600" {...register('isPreview')} />
           Ochiq dars (kursga yozilmaganlar ham ko'ra oladi)
