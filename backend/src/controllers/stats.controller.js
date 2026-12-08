@@ -39,3 +39,60 @@ function streak(daySet) {
   return n;
 }
 
+// GET /api/v1/stats/student
+async function student(req, res) {
+  const userId = req.user.id;
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  const [enrollments, allProgress, questions, passedQuizzes, certificates] = await Promise.all([
+    prisma.enrollment.findMany({
+      where: { studentId: userId },
+      orderBy: { enrolledAt: 'desc' },
+      select: {
+        enrolledAt: true,
+        course: { select: { id: true, title: true, slug: true, lessons: { where: { isPublished: true }, select: { id: true } } } },
+      },
+    }),
+    prisma.lessonProgress.findMany({ where: { studentId: userId }, select: { lessonId: true, completedAt: true } }),
+    prisma.lessonQuestion.count({ where: { userId } }),
+    prisma.quizAttempt.count({ where: { userId, passed: true } }),
+    prisma.certificate.count({ where: { userId } }),
+  ]);
+
+  const doneIds = new Set(allProgress.map((p) => p.lessonId));
+  const courses = enrollments.map((e) => {
+    const total = e.course.lessons.length;
+    const completed = e.course.lessons.filter((l) => doneIds.has(l.id)).length;
+    return {
+      courseId: e.course.id, title: e.course.title, slug: e.course.slug,
+      total, completed, percent: total ? Math.round((completed / total) * 100) : 0,
+    };
+  });
+
+  const days = lastDays(14);
+  for (const p of allProgress) {
+    if (p.completedAt < since) continue;
+    const d = days.find((x) => x.key === dayKey(p.completedAt));
+    if (d) d.count += 1;
+  }
+  const activeDays = new Set(allProgress.map((p) => dayKey(p.completedAt)));
+  const totalLessons = courses.reduce((s, c) => s + c.total, 0);
+  const doneLessons = courses.reduce((s, c) => s + c.completed, 0);
+
+  sendSuccess(res, {
+    totals: {
+      courses: courses.length,
+      completedCourses: courses.filter((c) => c.total > 0 && c.completed === c.total).length,
+      lessonsCompleted: doneLessons,
+      lessonsTotal: totalLessons,
+      overallPercent: totalLessons ? Math.round((doneLessons / totalLessons) * 100) : 0,
+      last7Days: days.slice(-7).reduce((s, d) => s + d.count, 0),
+      streakDays: streak(activeDays),
+      questionsAsked: questions,
+      quizzesPassed: passedQuizzes,
+      certificates,
+    },
+    activityByDay: days.map(({ label, count, key }) => ({ day: label, date: key, count })),
+    courses,
+  });
+}
+
