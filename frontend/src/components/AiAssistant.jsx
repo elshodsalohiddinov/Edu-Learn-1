@@ -208,3 +208,59 @@ const AiAssistant = forwardRef(function AiAssistant({ ctx = {}, status = { loadi
     }
   }, [configured]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const retry = () => {
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+    if (!lastUser) return;
+    // Oxirgi savol va undan keyingi (xato/yarim) javoblar olib tashlanadi — savol qayta yuboriladi
+    setMessages((m) => (m.at(-1)?.error ? m.slice(0, m.map((x) => x.role).lastIndexOf('user')) : m));
+    setTimeout(() => send('chat', lastUser.content), 0);
+  };
+
+  if (status.loading) return <div className={cn('grid flex-1 place-items-center', className)}><Spinner /></div>;
+
+  if (status.error) {
+    return (
+      <div className={cn('flex flex-1 flex-col items-center justify-center px-6 py-10 text-center', className)} role="alert">
+        <p className="font-bold">Server bilan aloqa yo'q</p>
+        <p className="mt-1.5 max-w-xs text-sm text-muted">Internet aloqasini tekshirib, qayta urinib ko'ring.</p>
+        <button type="button" className="btn btn-soft btn-sm mt-4" onClick={status.reload}><RotateCcw className="size-4" /> Qayta urinish</button>
+      </div>
+    );
+  }
+
+  if (!configured) {
+    return (
+      <div className={cn('flex flex-1 flex-col items-center justify-center px-6 py-10 text-center', className)} role="status">
+        <span className="grid size-16 place-items-center rounded-2xl bg-brand-50 text-brand-700"><GraduationCap className="size-8" aria-hidden="true" /></span>
+        <p className="mt-4 font-bold">AI ustoz hozircha sozlanmagan</p>
+        <p className="mt-1.5 max-w-xs text-sm text-muted">Administrator serverda AI kalitini o'rnatgach, shu yerda savol berishingiz mumkin bo'ladi. Hozircha kurslarni katalogdan qidirib ko'ring.</p>
+        <Link to="/courses" onClick={onLink} className="btn btn-soft btn-sm mt-4"><Search className="size-4" /> Kurslar katalogi</Link>
+      </div>
+    );
+  }
+
+  const chips = starters(ctx, user?.role);
+
+  return (
+    <div className={cn('flex min-h-0 flex-1 flex-col', className)}>
+      <div ref={scroller} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4" aria-live="polite" aria-busy={busy}>
+        {messages.length === 0 && (
+          <div className="px-1 pb-2">
+            <div className="flex gap-2.5">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-white"><GraduationCap className="size-4" aria-hidden="true" /></span>
+              <div className="rounded-2xl rounded-tl-md bg-canvas px-3.5 py-2.5 text-sm leading-6">
+                <p className="font-semibold">Assalomu alaykum{user?.firstName ? `, ${user.firstName}` : ''}! 👋</p>
+                <p className="mt-1">Men EduLearn yordamchisiman. Sayt, kurslar va to'garaklar haqida, shuningdek platformadagi yo'nalishlar (dasturlash, dizayn va boshqalar) bo'yicha istalgan savolingizga javob beraman — bemalol yozing.</p>
+              </div>
+            </div>
+            <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Yoki shulardan boshlang:</p>
+            <div className="grid gap-2">
+              {chips.map(([a, Icon, label, msg]) => (
+                <button key={label} type="button" onClick={() => send(a, msg)} className="flex min-h-11 items-center gap-2.5 rounded-xl border border-line bg-surface px-3 text-left text-sm font-medium transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.99]">
+                  <Icon className="size-4 shrink-0 text-brand-600" aria-hidden="true" /> {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
