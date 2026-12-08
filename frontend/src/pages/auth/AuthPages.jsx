@@ -103,6 +103,8 @@ export function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [params] = useSearchParams();
+  const googleError = googleErrorText(params.get('google_error') || params.get('error'));
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(loginSchema) });
 
   const onSubmit = async (values) => {
