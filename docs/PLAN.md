@@ -73,3 +73,7 @@ Many-to-many munosabatlar oraliq jadvallar orqali qurilgan:
 - User ↔ Course: `enrollments` jadvali
 - User ↔ Lesson: `lesson_progress` jadvali
 
+## E. API
+
+[README → REST API](../README.md#rest-api) va [Postman to'plami](EduLearn.postman_collection.json).
+
