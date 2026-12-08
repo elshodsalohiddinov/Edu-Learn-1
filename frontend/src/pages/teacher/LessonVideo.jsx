@@ -58,3 +58,63 @@ export function VideoCheck({ url, onMeta }) {
   );
 }
 
+export function VideoSearchModal({ open, onClose, onPick }) {
+  const [q, setQ] = useState('');
+  const [language, setLanguage] = useState('');
+  const [st, setSt] = useState({ loading: false, items: [], next: null, error: null, code: null });
+
+  const run = async (pageToken) => {
+    if (q.trim().length < 2) return;
+    setSt((s) => ({ ...s, loading: true, error: null }));
+    try {
+      const r = await videosApi.search({ q: q.trim(), language: language || undefined, pageToken });
+      setSt((s) => ({ loading: false, items: pageToken ? [...s.items, ...r.items] : r.items, next: r.nextPageToken, error: null, code: null }));
+    } catch (e) {
+      setSt((s) => ({ ...s, loading: false, error: e.message, code: e.code }));
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="Video izlash (YouTube)" size="max-w-3xl">
+      <form className="mb-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(); }}>
+        <label className="sr-only" htmlFor="vsq">Qidiruv so'zi</label>
+        <input id="vsq" className="input min-w-0 flex-1" placeholder="Masalan: HTML tutorial for beginners" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input w-auto" value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Video tili">
+          <option value="">Har qanday til</option>
+          <option value="uz">O'zbekcha</option>
+          <option value="ru">Ruscha</option>
+          <option value="en">Inglizcha</option>
+        </select>
+        <button type="submit" className="btn btn-primary" disabled={st.loading || q.trim().length < 2}><Search /> Izlash</button>
+      </form>
+
+      {st.code === 'YOUTUBE_SEARCH_NOT_CONFIGURED' ? (
+        <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">Avtomatik qidiruv hozircha sozlanmagan.</p>
+          <p className="mt-1">Administrator serverdagi <code>YOUTUBE_API_KEY</code> ni sozlashi kerak. Ungacha YouTube yoki Vimeo'dan video havolasini nusxalab, «Video havolasi» maydoniga qo'yishingiz mumkin — bu doim ishlaydi.</p>
+        </div>
+      ) : st.error ? (
+        <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700" role="alert">{st.error}</p>
+      ) : null}
+
+      <ul className="grid gap-3">
+        {st.items.map((v) => (
+          <li key={v.videoId} className="flex flex-col gap-3 rounded-xl border border-line p-3 sm:flex-row">
+            <img src={v.thumbnailUrl} alt="" loading="lazy" className="aspect-video w-full shrink-0 rounded-lg object-cover sm:w-44" />
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-2 font-semibold">{v.title}</p>
+              <p className="mt-1 text-sm text-muted">{v.author} · YouTube{v.publishedAt ? ` · ${formatDate(v.publishedAt)}` : ''}</p>
+              {v.durationSeconds && <p className="mt-1 flex items-center gap-1 text-xs text-muted"><Clock className="size-3.5" /> {durationLabel(v.durationSeconds)}</p>}
+            </div>
+            <button type="button" className="btn btn-soft btn-sm self-start" onClick={() => { onPick(v); onClose(); }}><Plus /> Darsga qo'shish</button>
+          </li>
+        ))}
+      </ul>
+      {st.loading && <p className="mt-3 flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> Yuklanmoqda...</p>}
+      {st.next && !st.loading && <button type="button" className="btn btn-outline mt-3 w-full" onClick={() => run(st.next)}>Yana ko'rsatish</button>}
+      {!st.loading && !st.error && st.items.length === 0 && (
+        <p className="text-sm text-muted">Mavzu bo'yicha so'z yozing. Natijalarda faqat boshqa saytlarga joylashtirish ruxsat etilgan videolar ko'rsatiladi; baribir qo'shishdan oldin ko'rib chiqing.</p>
+      )}
+    </Modal>
+  );
+}
