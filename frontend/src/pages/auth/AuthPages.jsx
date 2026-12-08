@@ -194,6 +194,7 @@ export function Register() {
         <button type="submit" className="btn btn-primary btn-lg mt-1 w-full" disabled={isSubmitting}>
           <UserPlus /> {isSubmitting ? 'Yaratilmoqda...' : 'Akkaunt yaratish'}
         </button>
+        <GoogleButton label="Google orqali ro'yxatdan o'tish" />
         <p className="mt-6 text-center text-sm text-muted">
           Akkauntingiz bormi? <Link to="/login" state={location.state} className="font-semibold text-brand-700 hover:underline">Kirish</Link>
         </p>
