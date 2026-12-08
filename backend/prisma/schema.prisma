@@ -137,6 +137,12 @@ model Course {
   @@map("courses")
 }
 
+// Qo'llab-quvvatlanadigan video xizmatlari. Ixtiyoriy iframe qabul qilinmaydi.
+enum VideoProvider {
+  YOUTUBE
+  VIMEO
+}
+
 model Lesson {
   id              Int      @id @default(autoincrement())
   courseId        Int
