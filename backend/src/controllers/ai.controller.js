@@ -123,3 +123,61 @@ function payload(r, tools, ctx, action) {
   };
 }
 
+async function prepare(req) {
+  const { courseId, lessonId, courseSlug, clubSlug, page, action } = req.valid.body;
+  // Kirish huquqi AI sozlanganligidan OLDIN tekshiriladi (begona dars matni hech qachon modelga ketmaydi)
+  const ctx = await buildContext(req.user, { courseId, lessonId, courseSlug, clubSlug, page, action });
+  if (!ai.isConfigured()) throw new ApiError(503, 'AI ustoz hozircha sozlanmagan', undefined, 'AI_NOT_CONFIGURED');
+  return ctx;
+}
+
+// POST /api/v1/ai/chat — butun javob bitta JSON'da
+async function chat(req, res) {
+  const { action, message, history } = req.valid.body;
+  const ctx = await prepare(req);
+  const tools = createToolRunner(req.user);
+  try {
+    const r = await ai.chat({ action, message, history, tools, context: ctx });
+    sendSuccess(res, payload(r, tools, ctx, action));
+  } catch (err) {
+    throw toApiError(err) || err;
+  }
+}
+
+// POST /api/v1/ai/chat/stream — javob yozilayotgan paytdayoq bo'laklab keladi (Server-Sent Events).
+// Hodisalar: {t:'delta', v} — matn bo'lagi; {t:'tool'} — sayt bazasidan qidirilmoqda;
+//            {t:'done', data} — yakuniy javob (/ai/chat bilan bir xil shakl); {t:'error', status, code, message}.
+// Oqim boshlanishidan oldingi xatolar (validatsiya, ruxsat, limit, sozlanmagan) — oddiy JSON javob.
+async function chatStream(req, res) {
+  const { action, message, history } = req.valid.body;
+  const ctx = await prepare(req);
+  const tools = createToolRunner(req.user);
+
+  res.status(200).set({
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no', // nginx kabi proksilar bo'laklarni ushlab qolmasin
+  });
+  res.flushHeaders();
+  const send = (obj) => { if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(obj)}\n\n`); };
+  // Foydalanuvchi oynani yopsa yoki "To'xtatish" ni bossa — AI so'rovi ham to'xtatiladi (limit behuda sarflanmaydi)
+  const ac = new AbortController();
+  res.on('close', () => { if (!res.writableFinished) ac.abort(); });
+
+  try {
+    const r = await ai.chat({
+      action, message, history, tools, context: ctx, signal: ac.signal,
+      onText: (v) => send({ t: 'delta', v }),
+      onTool: () => send({ t: 'tool' }),
+    });
+    send({ t: 'done', data: payload(r, tools, ctx, action) });
+  } catch (err) {
+    if (ac.signal.aborted) return void res.end();
+    const e = toApiError(err);
+    if (!e) console.error('[ai:stream] kutilmagan xato:', err?.message);
+    send({ t: 'error', status: e?.status || 500, code: e?.code, message: e?.message || "Javob olishda xato yuz berdi. Qayta urinib ko'ring." });
+  }
+  res.end();
+}
+
