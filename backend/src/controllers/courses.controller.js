@@ -1,17 +1,20 @@
 // Kurslar — to'liq CRUD (2-resurs).
 const prisma = require('../lib/prisma');
 const ApiError = require('../utils/ApiError');
+const { escapeLike, searchTerms } = require('../utils/search');
 const { sendSuccess, paginate, pageMeta } = require('../utils/http');
 const { uniqueSlug } = require('../utils/slugify');
 const { ROLES, TEACHER_BRIEF_SELECT } = require('../utils/roles');
 const { canManage, canView, isEnrolled, findManageableCourse } = require('../services/courseAccess');
 const { getCourseProgress } = require('../services/progress');
+const { favoriteIdSet } = require('../services/favorites');
 
 // Kurs kartasi uchun kerakli maydonlar
 const CARD_INCLUDE = {
   teacher: { select: TEACHER_BRIEF_SELECT },
   category: { select: { id: true, name: true, slug: true } },
-  _count: { select: { lessons: true, enrollments: true } },
+  // Kartada faqat NASHR QILINGAN darslar soni (talabaga ko'rinadiganlari)
+  _count: { select: { lessons: { where: { isPublished: true } }, enrollments: true } },
 };
 
 function toCard(c) {
@@ -30,6 +33,7 @@ function toCard(c) {
     category: c.category,
     lessonCount: c._count.lessons,
     studentCount: c._count.enrollments,
+    isDemo: c.isDemo, // namuna kurs (ochiq videodarslar asosida)
   };
 }
 
@@ -41,16 +45,29 @@ const SORTS = {
 };
 
 // Qidiruv/filtr shartlarini Prisma `where` ga aylantiradi
-function buildWhere({ search, category, level, teacher }) {
-  const where = {};
-  if (search) {
-    where.OR = [
-      { title: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-      { teacher: { firstName: { contains: search, mode: 'insensitive' } } },
-      { teacher: { lastName: { contains: search, mode: 'insensitive' } } },
-    ];
+// Qidiruv: har bir so'z kurs nomi, qisqa/to'liq tavsif, kategoriya, o'qituvchi ismi yoki nashr qilingan
+// dars nomlaridan birida uchrashi kerak (so'zlar orasida AND, maydonlar orasida OR).
+function wordFilter(variants) {
+  const OR = [];
+  for (const v of variants) {
+    const c = { contains: escapeLike(v), mode: 'insensitive' };
+    OR.push(
+      { title: c },
+      { shortDescription: c },
+      { description: c },
+      { category: { name: c } },
+      { teacher: { firstName: c } },
+      { teacher: { lastName: c } },
+      { lessons: { some: { isPublished: true, OR: [{ title: c }, { videoAuthor: c }] } } },
+    );
   }
+  return { OR };
+}
+
+function buildWhere({ search, category, level, teacher, hasVideo }) {
+  const where = {};
+  const terms = searchTerms(search);
+  if (terms.length) where.AND = terms.map(wordFilter);
   if (category) where.category = /^\d+$/.test(category) ? { id: Number(category) } : { slug: category };
   if (level) where.level = level;
   if (teacher) where.teacherId = teacher;
