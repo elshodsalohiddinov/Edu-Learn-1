@@ -207,3 +207,34 @@ async function chatOnce({ apiKey, model, timeoutMs, firstByteMs, system, message
 // Oqimda foydalanuvchi matnni ko'rib bo'lgan bo'lsa — boshqa modelga o'tilmaydi (matn ikki marta chiqmasin).
 const BUSY_COOLDOWN_SEC = 30; // band/sekin model shuncha vaqt chetlab o'tiladi
 
+async function chatGemini({ model, fallbackModels = [], firstByteMs, ...rest }) {
+  const all = [model, ...fallbackModels.filter((m) => m && m !== model)];
+  // Limiti tugagan/band modellar navbat oxiriga suriladi (hammasi shunday bo'lsa ham urinib ko'riladi — tiklangan bo'lishi mumkin)
+  const models = [...all.filter((m) => !cooling(m)), ...all.filter(cooling)];
+  const state = { emitted: false };
+  let lastErr;
+  for (const [i, m] of models.entries()) {
+    const last = i === models.length - 1;
+    try {
+      // Oxirgi modelda "tez boshlash" chegarasi yo'q — boshqa iloj qolmagan, javobni kutamiz
+      const r = await chatOnce({ ...rest, model: m, state, firstByteMs: last ? undefined : firstByteMs });
+      cooldown.delete(m);
+      return r;
+    } catch (err) {
+      const isSlow = err instanceof GeminiError && err.reason === 'SLOW';
+      if (!(err instanceof GeminiError) || !([429, 500, 503].includes(err.status) || isSlow) || state.emitted) throw err;
+      // 429 — Google aytgan muddat (aytmasa 1 daqiqa, ko'pi bilan 24 soat); band yoki sekin — 30 soniya
+      const sec = err.status === 429 ? Math.min(err.retryAfterSec || 60, 86400) : BUSY_COOLDOWN_SEC;
+      cooldown.set(m, Date.now() + sec * 1000);
+      console.warn(`[ai:gemini] ${m} ${isSlow ? 'sekin' : `band (${err.status})`}, ~${sec >= 120 ? `${Math.round(sec / 60)} daq.` : `${sec} s`} chetlab o'tiladi — keyingi model`);
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+module.exports = {
+  chatGemini, GeminiError, DECLARATIONS, thinkingFor,
+  _setFetch: (f) => { fetchImpl = f || ((...a) => globalThis.fetch(...a)); },
+  _resetThinking: () => { noThinkingConfig.clear(); cooldown.clear(); },
+};
