@@ -62,3 +62,44 @@ Boshqa variant: `pg` kutubxonasi bilan qo'lda SQL yozish.
 **Kurs o'chirilsa darslari nima bo'ladi?**
 `onDelete: Cascade` tufayli darslar, yozilishlar va progress ham o'chadi. O'qituvchi yoki kategoriya uchun esa `Restrict` qo'yilgan: kursi bor kategoriyani o'chirishga urinilsa 409 qaytadi.
 
+## Jonli topshiriq namunalari
+
+### 1. Kursga yangi maydon qo'shish (masalan, `language` — kurs tili)
+
+1. **DB:** [schema.prisma](../backend/prisma/schema.prisma) dagi `Course` modeliga qator qo'shing:
+   ```prisma
+   language String @default("uz") @db.VarChar(10)
+   ```
+2. Migratsiya yarating: `npx prisma migrate dev --name add_course_language` (backend papkasida).
+3. **Validatsiya:** [schemas.js](../backend/src/validators/schemas.js) dagi `courseCreate` ga qo'shing:
+   ```js
+   language: z.enum(['uz', 'ru', 'en']).default('uz'),
+   ```
+   `courseUpdate` avtomatik `partial()` bo'ladi.
+4. **Javob:** [courses.controller.js](../backend/src/controllers/courses.controller.js) dagi `toCard` ga `language: c.language` qo'shing.
+5. **Frontend:** [TeacherPages.jsx](../frontend/src/pages/teacher/TeacherPages.jsx) dagi `courseSchema` va formaga `<TextField as="select" {...register('language')}>` qo'shing.
+
+### 2. Mavjud endpointga filtr qo'shish (masalan, `/courses?teacher=2`)
+
+Bu filtr allaqachon bor, uning qanday ishlashini tushuntiring:
+1. `courseQuery` sxemasida `teacher: id.optional()` qatori bor.
+2. `buildWhere` funksiyasi `where.teacherId = teacher` shartini qo'shadi.
+
+Yangi filtr qo'shishning namunasi — "faqat darsi bor kurslar":
+```js
+// schemas.js -> courseQuery
+hasLessons: z.coerce.boolean().optional(),
+// courses.controller.js -> buildWhere
+if (q.hasLessons) where.lessons = { some: {} };
+```
+
+### 3. Yangi endpoint qo'shish (masalan, `GET /api/v1/courses/:courseId/lessons/count`)
+
+```js
+// routes/index.js
+r.get('/courses/:courseId/lessons/count', validate({ params: s.courseIdParam }), async (req, res) => {
+  const count = await prisma.lesson.count({ where: { courseId: req.valid.params.courseId } });
+  res.json({ success: true, data: { count } });
+});
+```
+
