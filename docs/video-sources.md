@@ -97,3 +97,14 @@ Ro'yxatning o'zi kodda: [`backend/prisma/video-lessons.data.js`](../backend/pris
 Qo'shimcha tasdiqlangan, lekin seed'ga kiritilmagan Figma videolari: `HoKD1qIcchQ`, `WqWldGvZdNw`, `zbVrPZeXZc0`, `G2SacVzoqCs`, `iNXO24JFZy8`.
 Ular oEmbed 200 bergan, lekin brauzerda o'ynatib tekshirilmagan.
 
+## Muhim eslatmalar
+
+- Videolar **asl mualliflarniki** (freeCodeCamp.org, Programming with Mosh, Traversy Media, AJ&Smart, Kevin Stratvert, Woz U).
+  EduLearn ularni yuklab olmaydi va nusxalamaydi, faqat rasmiy pleer orqali ko'rsatadi. Har bir darsda manba, muallif va «Manbada ochish» havolasi bor.
+- Barcha videolar **ingliz tilida**. Kurs va dars tavsiflari o'zbekcha, lekin o'zbekcha ovoz yo'q (darsda «Video tili: Inglizcha» deb yozilgan).
+- Video keyinchalik o'chirilishi yoki yopilishi mumkin. Unda plyer «Video ishlamadi» deb halol xabar beradi.
+  Ro'yxatni vaqti-vaqti bilan qayta tekshiring.
+- Demo kurslar `isDemo = true` bilan belgilangan (katalogda «Namuna» belgisi chiqadi) va alohida
+  `demo.oqituvchi@edulearn.uz` akkauntiga tegishli. Haqiqiy o'qituvchilarning kurslariga tegilmagan.
+- `seed:video-lessons` productionda `--force` bayrog'isiz ishlamaydi.
+
