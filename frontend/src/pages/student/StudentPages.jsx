@@ -169,17 +169,18 @@ export function StudentProgress() {
   return (
     <div>
       <PageHeader title="Progress" subtitle="Har bir kurs bo'yicha o'qish natijalaringiz" />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
         <StatCard icon={BarChart3} label="Umumiy progress" value={loading ? '—' : `${overall}%`} />
         <StatCard icon={PlayCircle} label="Tugatilgan darslar" value={loading ? '—' : `${doneLessons} / ${totalLessons}`} tone="blue" />
         <StatCard icon={CheckCircle2} label="Yakunlangan kurslar" value={meta?.completed ?? '—'} tone="green" />
       </div>
+      <StudentActivity />
       <div className="mt-6">
         {loading && <SkeletonGrid count={1} className="h-64" />}
         {error && <ErrorState error={error} onRetry={reload} />}
         {data && (items.length ? (
-          <div className="card overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+          <div className="card table-wrap overflow-x-auto">
+            <table className="w-full text-sm table-stack">
               <thead className="text-left text-muted">
                 <tr className="border-b border-line">
                   <th className="px-4 py-3 font-semibold">Kurs</th>
