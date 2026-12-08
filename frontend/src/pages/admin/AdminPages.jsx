@@ -1,8 +1,8 @@
-// Super admin: foydalanuvchilar (rol, bloklash), kurslar (tasdiqlash/yashirish), kategoriyalar CRUD, xabarlar.
+// Super admin: foydalanuvchilar (rol, bloklash), o'qituvchilar, amallar tarixi, kurslar (tasdiqlash/yashirish), kategoriyalar CRUD, xabarlar.
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
-import { Ban, Check, CheckCircle2, Eye, EyeOff, FolderTree, Mail, Pencil, Plus, Rocket, Search, Trash2, UserCheck, Users, X } from 'lucide-react';
+import { Ban, Check, CheckCircle2, Eye, EyeOff, FolderTree, History, Mail, Pencil, Plus, Rocket, Search, Trash2, UserCheck, Users, X } from 'lucide-react';
 import { Modal, useConfirm } from '../../components/Modal';
 import { TextField } from '../../components/FormField';
 import { CourseThumb } from '../../components/CourseCard';
