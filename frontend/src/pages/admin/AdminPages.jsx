@@ -113,10 +113,15 @@ export function AdminUsers() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3"><RoleBadge role={u.role} /></td>
-                    <td className="px-4 py-3 text-muted">{u.role === 'TEACHER' ? `${u._count.courses} kurs` : u.role === 'STUDENT' ? `${u._count.enrollments} ta yozilish` : '—'}</td>
-                    <td className="px-4 py-3 text-muted">{formatDate(u.createdAt)}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Rol" className="px-4 py-3"><RoleBadge role={u.role} /></td>
+                    <td data-label="Kirish usuli" className="px-4 py-3 text-muted">
+                      {PROVIDERS[u.provider] || u.provider}
+                      {u.provider === 'PASSWORD' && u.googleLinked && <span className="block text-xs">+ Google ulangan</span>}
+                    </td>
+                    <td data-label="Faollik" className="px-4 py-3 text-muted">{u.role === 'TEACHER' ? `${u._count.courses} kurs` : u.role === 'STUDENT' ? `${u._count.enrollments} ta yozilish` : '—'}</td>
+                    <td data-label="Oxirgi kirish" className="px-4 py-3 text-muted">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Hali kirmagan'}</td>
+                    <td data-label="Ro'yxatdan o'tgan" className="px-4 py-3 text-muted">{formatDate(u.createdAt)}</td>
+                    <td data-label="Amallar" className="px-4 py-3">
                       {locked ? <p className="text-right text-xs text-muted">O'zgartirib bo'lmaydi</p> : (
                         <div className="flex justify-end gap-2">
                           {u.role === 'STUDENT'
