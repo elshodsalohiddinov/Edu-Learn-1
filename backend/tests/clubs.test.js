@@ -165,3 +165,30 @@ describe("To'garaklar — o'qituvchi va admin", () => {
   });
 });
 
+describe("To'garaklar — AI asbobi", () => {
+  it("togaraklarni_qidirish: faqat nashr qilingan, shaxsiy ma'lumotsiz; javobda karta va /clubs havola", async () => {
+    const ai = require('../src/services/ai');
+    const pubClub = await (await asAdmin()).post(`${API}/admin/clubs`).send({ ...base, title: `AI test shaxmat ${Date.now()}` });
+    const club = pubClub.body.data;
+    await guest().post(`${API}/clubs/${club.id}/applications`).send(form({ firstName: 'Maxfiy', phone: '+998977777777' }));
+    let toolOut;
+    let step = 0;
+    ai._setTestClient({ beta: { messages: { create: async (body) => {
+      step += 1;
+      if (step === 1) return { model: 'm', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't', name: 'togaraklarni_qidirish', input: { soz: 'shaxmat' } }] };
+      toolOut = body.messages.at(-1).content[0].content;
+      return { model: 'm', stop_reason: 'end_turn', content: [{ type: 'text', text: `Mos: [${club.title}](/clubs/${club.slug})` }] };
+    } } } });
+    try {
+      const r = await guest().post(`${API}/ai/chat`).send({ message: "Menga qaysi to'garak mos?", page: '/clubs' });
+      expect(r.status).toBe(200);
+      expect(r.body.data.clubs.map((c) => c.slug)).toContain(club.slug);
+      const data = JSON.parse(toolOut);
+      expect(data.togaraklar.map((t) => t.url)).toContain(`/clubs/${club.slug}`);
+      expect(data.togaraklar.map((t) => t.slug)).not.toContain(draft.slug);
+      expect(toolOut).not.toMatch(/998977777777|Maxfiy|phone|email/);
+    } finally {
+      ai._setTestClient(null);
+    }
+  });
+});
