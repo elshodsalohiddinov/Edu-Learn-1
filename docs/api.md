@@ -107,3 +107,12 @@ Turlari: `NEW_LESSON` (dars nashr qilinganda, bir marta), `NEW_QUESTION`, `QUEST
 
 Cheklov: 10 daqiqada 20 so'rov.
 
+## Statistika va tizim
+
+| Metod | Yo'l | Kim | Tavsif |
+|---|---|---|---|
+| GET | `/stats/student` | S | Kurslar bo'yicha progress, 14 kunlik faollik, ketma-ket kunlar, testlar, sertifikatlar |
+| GET | `/stats/teacher` | T (o'z kurslari), A (hammasi) | Talabalar, o'rtacha progress, tugatganlar, 6 oylik yozilishlar, savollar, test o'tish ulushi, o'rtacha baho |
+| GET | `/admin/stats` | A | Platforma statistikasi (oldindan bor) |
+| GET | `/admin/system` | A | Baza va papka tekshiruvi, integratsiyalar holati (kalitlarsiz), sonlar |
+
