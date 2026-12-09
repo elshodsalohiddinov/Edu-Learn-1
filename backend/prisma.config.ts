@@ -9,6 +9,9 @@ export default defineConfig({
     seed: 'node prisma/seed.js',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    // Migratsiya (prisma migrate) uchun to'g'ridan-to'g'ri ulanish kerak: pooled (PgBouncer) ulanishda
+    // "advisory lock" ishlamay, migratsiya yiqilishi mumkin. Neon/Vercel DATABASE_URL_UNPOOLED ni beradi;
+    // u yo'q bo'lsa (lokal) — oddiy DATABASE_URL. Ilovaning o'zi doim DATABASE_URL bilan ishlaydi.
+    url: process.env.DATABASE_URL_UNPOOLED || env('DATABASE_URL'),
   },
 });
