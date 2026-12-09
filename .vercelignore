@@ -1,0 +1,5 @@
+.pgdata
+data
+backend/.pgdata
+backend/backups
+docs/screenshots
