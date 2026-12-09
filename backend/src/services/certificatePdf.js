@@ -1,11 +1,20 @@
 // Sertifikat PDF (pdfkit). Shrift — DejaVu Sans (lotin, kirill va o'zbekcha ʻ belgilarini to'liq qo'llaydi).
 const path = require('node:path');
-const PDFDocument = require('pdfkit');
 const config = require('../config/env');
 
-// pdfkit hujjat ochilganda standart Helvetica'ni o'z papkasidagi fayldan o'qiydi — serverless build'da
-// (Vercel) u fayl bo'lmaydi. Shrift ma'lumoti JS moduldan oldindan ro'yxatdan o'tkaziladi.
-PDFDocument.registerStdFonts(require('pdfkit/standard-fonts/Helvetica'));
+// pdfkit faqat sertifikat so'ralganda yuklanadi: u ichida ES modul (fontkit) ishlatadi va ba'zi
+// serverless muhitlarda (Vercel) yuklanmasa, butun backend emas — faqat shu PDF ishlamay qoladi.
+let PDFDocument = null;
+function pdfkit() {
+  if (!PDFDocument) {
+    const Doc = require('pdfkit');
+    // pdfkit standart Helvetica'ni o'z papkasidagi fayldan o'qiydi — serverless build'da u fayl bo'lmaydi.
+    // Shrift ma'lumoti JS moduldan oldindan ro'yxatdan o'tkaziladi.
+    Doc.registerStdFonts(require('pdfkit/standard-fonts/Helvetica'));
+    PDFDocument = Doc;
+  }
+  return PDFDocument;
+}
 
 // Shriftlar loyihaning o'zida (backend/assets/fonts, DejaVu litsenziyasi yonida).
 // Aniq fayl yo'li bilan berilgan — Vercel kabi serverless build'lar ularni funksiyaga qo'shadi
@@ -16,7 +25,8 @@ const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avg
 const uzDate = (d) => `${d.getDate()}-${MONTHS[d.getMonth()]}, ${d.getFullYear()}-yil`;
 
 function renderCertificate(cert, stream) {
-  const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: { Title: `Sertifikat ${cert.code}`, Author: 'EduLearn' } });
+  const Doc = pdfkit();
+  const doc = new Doc({ size: 'A4', layout: 'landscape', margin: 0, info: { Title: `Sertifikat ${cert.code}`, Author: 'EduLearn' } });
   doc.registerFont('regular', FONT_REGULAR);
   doc.registerFont('bold', FONT_BOLD);
   doc.pipe(stream);
@@ -49,4 +59,4 @@ function renderCertificate(cert, stream) {
   doc.end();
 }
 
-module.exports = { renderCertificate };
+module.exports = { renderCertificate, loadPdfKit: pdfkit };

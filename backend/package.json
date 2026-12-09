@@ -23,7 +23,7 @@
     "seed:demo-clubs": "node scripts/seed-demo-clubs.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

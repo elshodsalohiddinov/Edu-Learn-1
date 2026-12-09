@@ -4,7 +4,7 @@ const ApiError = require('../utils/ApiError');
 const { sendSuccess } = require('../utils/http');
 const { findVisibleCourse } = require('../services/courseAccess');
 const { eligibility, tryIssueCertificate, toCert } = require('../services/certificates');
-const { renderCertificate } = require('../services/certificatePdf');
+const { renderCertificate, loadPdfKit } = require('../services/certificatePdf');
 
 // GET /api/v1/courses/:courseId/certificate — holat: shartlar va (bo'lsa) sertifikat
 async function status(req, res) {
@@ -45,6 +45,7 @@ async function pdf(req, res) {
   if (!CODE_RE.test(code)) throw ApiError.notFound('Sertifikat topilmadi');
   const cert = await prisma.certificate.findUnique({ where: { code } });
   if (!cert || (cert.userId !== req.user.id && req.user.role !== 'SUPER_ADMIN')) throw ApiError.notFound('Sertifikat topilmadi');
+  loadPdfKit(); // PDF kutubxonasi yuklanmasa — oddiy JSON xato qaytadi (yarim PDF fayl emas)
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="EduLearn-sertifikat-${cert.code}.pdf"`);
   res.setHeader('Cache-Control', 'private, no-store');
