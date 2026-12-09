@@ -3,14 +3,22 @@ const path = require('node:path');
 const PDFDocument = require('pdfkit');
 const config = require('../config/env');
 
-const FONT_DIR = path.join(path.dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
+// pdfkit hujjat ochilganda standart Helvetica'ni o'z papkasidagi fayldan o'qiydi — serverless build'da
+// (Vercel) u fayl bo'lmaydi. Shrift ma'lumoti JS moduldan oldindan ro'yxatdan o'tkaziladi.
+PDFDocument.registerStdFonts(require('pdfkit/standard-fonts/Helvetica'));
+
+// Shriftlar loyihaning o'zida (backend/assets/fonts, DejaVu litsenziyasi yonida).
+// Aniq fayl yo'li bilan berilgan — Vercel kabi serverless build'lar ularni funksiyaga qo'shadi
+// (node_modules ichidagi JS'siz paket esa tashlab ketilib, butun backend ishga tushmay qolardi).
+const FONT_REGULAR = path.join(__dirname, '../../assets/fonts/DejaVuSans.ttf');
+const FONT_BOLD = path.join(__dirname, '../../assets/fonts/DejaVuSans-Bold.ttf');
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 const uzDate = (d) => `${d.getDate()}-${MONTHS[d.getMonth()]}, ${d.getFullYear()}-yil`;
 
 function renderCertificate(cert, stream) {
   const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: { Title: `Sertifikat ${cert.code}`, Author: 'EduLearn' } });
-  doc.registerFont('regular', path.join(FONT_DIR, 'DejaVuSans.ttf'));
-  doc.registerFont('bold', path.join(FONT_DIR, 'DejaVuSans-Bold.ttf'));
+  doc.registerFont('regular', FONT_REGULAR);
+  doc.registerFont('bold', FONT_BOLD);
   doc.pipe(stream);
   const W = doc.page.width;
   const H = doc.page.height;
