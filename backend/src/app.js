@@ -9,7 +9,7 @@ const compression = require('compression');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const config = require('./config/env');
-const routes = require('./routes');
+const routes = require('./routes/index'); // Vercel papka nomini (./routes) .cjs ga o'girganda topa olmaydi — fayl aniq ko'rsatiladi
 const { apiLimiter } = require('./middleware/rateLimit');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
