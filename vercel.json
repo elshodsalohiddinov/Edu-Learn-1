@@ -5,7 +5,7 @@
       "root": "backend",
       "framework": "express",
       "entrypoint": "src/vercel.js",
-      "buildCommand": "npx prisma migrate deploy"
+      "buildCommand": "PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 npx prisma migrate deploy"
     },
     "frontend": {
       "root": "frontend",
